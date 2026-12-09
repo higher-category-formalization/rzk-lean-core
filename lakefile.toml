@@ -1,0 +1,15 @@
+name = "rzk-lean-core"
+version = "0.1.0"
+defaultTargets = ["RzkCore", "Semantics"]
+
+# NOTE: RzkCore MUST remain strictly Mathlib-free for fast iteration and minimal TCB.
+# Semantics may optionally require `lean-formalizations` / `mathlib` (`v4.35.0`)
+# when fleshing out concrete Reedy-fibrant bisimplicial sets and Complete Segal Spaces.
+
+[[lean_lib]]
+name = "RzkCore"
+globs = ["RzkCore", "RzkCore.+"]
+
+[[lean_lib]]
+name = "Semantics"
+globs = ["Semantics", "Semantics.+"]
