@@ -8,3 +8,4 @@ import RzkCore.ShapeSubstitution
 import RzkCore.Scope
 import RzkCore.TermSubstitution
 import RzkCore.Bounded
+import RzkCore.Instantiation
