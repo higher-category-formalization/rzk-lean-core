@@ -9,3 +9,4 @@ import RzkCore.Scope
 import RzkCore.TermSubstitution
 import RzkCore.Bounded
 import RzkCore.Instantiation
+import RzkCore.Declarations
