@@ -15,41 +15,6 @@ have a separate scope. All checks here operate on raw syntax before type checkin
 
 namespace RzkCore
 
-/-- Equalities compare cube terms of the same sort; inequalities compare interval terms. -/
-def Tope.checkScope (Ξ : CubeCtx) : Tope → Bool
-  | .top | .bot => true
-  | .eq s t =>
-      match inferCubeType Ξ s, inferCubeType Ξ t with
-      | some I, some J => decide (I = J)
-      | _, _ => false
-  | .le s t => checkCubeTyping Ξ s .interval && checkCubeTyping Ξ t .interval
-  | .conj φ ψ | .disj φ ψ => φ.checkScope Ξ && ψ.checkScope Ξ
-
-private theorem inferCubeType_subst {Ξ' Ξ : CubeCtx} (σ : CubeSubst Ξ' Ξ)
-    {t : CubeTerm} {I : Cube} (h : inferCubeType Ξ t = some I) :
-    inferCubeType Ξ' (t.subst σ) = some I :=
-  inferCubeType_complete ((inferCubeType_sound h).subst σ)
-
-/-- Cube substitution preserves the scope and operand sorts of a tope formula. -/
-theorem Tope.checkScope_subst {Ξ' Ξ : CubeCtx} (σ : CubeSubst Ξ' Ξ) {φ : Tope}
-    (h : φ.checkScope Ξ = true) : (φ.subst σ).checkScope Ξ' = true := by
-  induction φ with
-  | top | bot => rfl
-  | eq s t =>
-      cases hs : inferCubeType Ξ s <;> cases ht : inferCubeType Ξ t <;>
-        simp [checkScope, hs, ht] at h
-      simpa [Tope.subst, checkScope, inferCubeType_subst σ hs, inferCubeType_subst σ ht]
-        using h
-  | le s t =>
-      simp only [checkScope, Bool.and_eq_true] at h
-      simp only [Tope.subst, checkScope, Bool.and_eq_true]
-      exact ⟨checkCubeTyping_complete ((checkCubeTyping_sound h.1).subst σ),
-        checkCubeTyping_complete ((checkCubeTyping_sound h.2).subst σ)⟩
-  | conj φ ψ ihφ ihψ | disj φ ψ ihφ ihψ =>
-      simp only [checkScope, Bool.and_eq_true] at h
-      simp only [Tope.subst, checkScope, Bool.and_eq_true]
-      exact ⟨ihφ h.1, ihψ h.2⟩
-
 /-- Check a raw expression at a cube context and ordinary variable depth. Ordinary binders
 extend only the depth. Shape binders extend the cube context for their extent and body. -/
 def Expr.checkScope (Ξ : CubeCtx) (depth : Nat) : Expr → Bool

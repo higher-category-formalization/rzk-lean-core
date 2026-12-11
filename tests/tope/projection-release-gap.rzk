@@ -1,0 +1,5 @@
+#lang rzk-1
+
+-- Rzk v0.11.4 reports TypeErrorTopeNotSatisfied.
+#define project (p : 2 * 2) (q : 2 * 2 | p === q) : U
+  := recOR(first p === first q |-> Unit)
