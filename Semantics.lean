@@ -1,6 +1,9 @@
 import Semantics.CCTT
 import Semantics.Comprehension
 import Semantics.DecodedUniverses
+import Semantics.DependentTypes
+import Semantics.DependentValidity
+import Semantics.Examples.DependentTypes
 import Semantics.Soundness
 import Semantics.Examples.FiniteUniverses
 import Semantics.Bisimplicial
