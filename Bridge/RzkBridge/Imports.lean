@@ -29,4 +29,4 @@ example {P X Z Y : BisimplicialSet.{u}}
     (square : IsPullback a p f g) (hf : IsReedyFibration f) : IsReedyFibration p :=
   isReedyFibration_of_isPullback square hf
 
-#check Semantics.reindex_generic_pair
+#check Semantics.Comprehension.reindex_generic_pair
