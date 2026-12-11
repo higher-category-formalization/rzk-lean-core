@@ -1,5 +1,5 @@
 import Semantics.Examples.HorizontalInterval
-import Semantics.Restriction
+import Semantics.CoercionCoherence
 
 open RzkCore Semantics Semantics.ShapeContexts Semantics.RestrictionModel
 
@@ -96,6 +96,89 @@ example : DisplaySection
   apply extendSection a a
   intro p q x h
   exact congrArg (a.lift.app p q) (Subtype.ext rfl)
+
+-- The outer restriction selects true at zero. Its true section on the
+-- total face supplies a second boundary in the already restricted family.
+private def outerBoundary := faceValue zeroFace true
+
+private def innerBoundary : DisplaySection (restrict outerBoundary) totalFace.inclusion :=
+  extendSection outerBoundary (faceValue totalFace true) (by intro p q x h; rfl)
+
+private def removeOuter : ForgettingPath (restrict outerBoundary) colors := .forget outerBoundary
+private def removeInner : ForgettingPath (restrict innerBoundary) (restrict outerBoundary) :=
+  .forget innerBoundary
+
+private def chain : ForgettingPath (restrict innerBoundary) colors := .comp removeOuter removeInner
+
+private def withIdentity : ForgettingPath (restrict innerBoundary) colors :=
+  .comp (.comp removeOuter (.id _)) removeInner
+
+example : withIdentity.denote = chain.denote := ForgettingPath.coherent rfl
+
+example : (.comp removeOuter (.comp (.id _) removeInner) :
+    ForgettingPath (restrict innerBoundary) colors).denote = withIdentity.denote :=
+  ForgettingPath.coherent rfl
+
+-- Independently form the two forgetful arrows from the freshly reindexed
+-- sections. The intermediate display is the pullback of the outer restriction.
+example :
+    chain.denote.pullback zeroMap terminalLaws =
+      (DisplayHom.reindexedForget outerBoundary zeroMap terminalLaws).comp
+        (DisplayHom.reindexedForget innerBoundary zeroMap terminalLaws) := by
+  rw [ForgettingPath.denote_pullback]
+  change ((DisplayHom.id _).comp
+    (DisplayHom.reindexedForget outerBoundary zeroMap terminalLaws)).comp
+      (DisplayHom.reindexedForget innerBoundary zeroMap terminalLaws) = _
+  rw [DisplayHom.id_comp]
+
+private def edgeInBoth : (restrict innerBoundary).total.obj 1 0 :=
+  ⟨innerBoundary.lift.app 1 0 ⟨edge, trivial⟩, by
+    intro p q f g h
+    rfl⟩
+
+example : (chain.denote.hom.app 1 0 edgeInBoth).2 = true := rfl
+
+-- A variable A : U and its element a are realized here by the colors
+-- family and the constant true section.
+private def limits : UniverseLimits := ⟨0, fun _ => 0, 2⟩
+private def cubeCtx : Context := ⟨[.interval], [], []⟩
+private def afterA := cubeCtx.withTerm (.univ .zero)
+private def ctx := afterA.withTerm (.var 0)
+private def A : Expr := .var 1
+private def a : Expr := .var 0
+private def zeroGuard : Tope := .eq (.var 0) .zero
+private def outer := Expr.restrict A zeroGuard a
+private def inner := Expr.restrict outer .top a
+
+private theorem afterAChecked : CheckedContext limits afterA :=
+  .extendContext (.boundedContext rfl .nil)
+    (.univForm (.boundedContext rfl .nil) ⟨trivial, by decide⟩) rfl
+
+private theorem ctxChecked : CheckedContext limits ctx :=
+  .extendContext afterAChecked
+    (.typeOfMember (.var (A := .univ .zero) afterAChecked rfl) ⟨trivial, by decide⟩) rfl
+
+private theorem typeForm : Derivable limits (.isType ctx A .zero) :=
+  .typeOfMember (.var (A := .univ .zero) ctxChecked rfl) ⟨trivial, by decide⟩
+
+private theorem valueTyped : Derivable limits (.hasType ctx a A) :=
+  .var (A := .var 0) ctxChecked rfl
+
+private theorem outerForm : Derivable limits (.isType ctx outer .zero) :=
+  .restrictForm typeForm (valueTyped.assumeFace rfl)
+
+private theorem innerForm : Derivable limits (.isType ctx inner .zero) :=
+  .restrictForm outerForm
+    ((Derivable.restrictSelf typeForm valueTyped (φ := zeroGuard) rfl).assumeFace rfl)
+
+private def realized : RealizedForgetting limits ctx inner (restrict innerBoundary) A colors :=
+  .comp (.forget outerForm outerBoundary) (.forget innerForm innerBoundary)
+
+example : realized.path.denote = chain.denote := rfl
+
+#print axioms ForgettingChain.append_assoc
+#print axioms ForgettingPath.coherent
+#print axioms ForgettingPath.denote_pullback
 
 #print axioms restrict
 #print axioms forget_agrees

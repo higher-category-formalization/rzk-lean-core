@@ -7,3 +7,4 @@ import Semantics.Bisimplicial
 import Semantics.ShapeContexts
 import Semantics.Examples.HorizontalInterval
 import Semantics.Restriction
+import Semantics.CoercionCoherence

@@ -32,7 +32,6 @@ typed ambient section and a checked boundary equation under that
 intersection. Elaborator correspondence retains this diagnostic as a
 separate obligation. [Source correspondence](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/557)
 
-Direct model interpretation and coherence
-for restriction coercions remain in the single-face semantics and coercion
-work units. [Restriction semantics](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/551)
-· [Coercion coherence](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/554)
+The concrete model and the fixed-chain coherence of restriction forgetting
+are exercised in [Model.lean](Model.lean). The source replay also covers the
+invariance of lambda boundaries. [Model and replay](MODEL.md)
