@@ -208,7 +208,9 @@ private def replaySchemaReferences (earlier : List CheckedDeclaration) (d : Decl
   | [], _ :: _ | .decl _ :: _, [] => none
   | .decl i :: args, ref :: refs => do
       let binding ← d.schemaBindings[i]?
-      guard (decide (ref.use.key.source = binding.identity))
+      -- A binding identifies a named value. A concrete application gets its own
+      -- binding before it can be used as a named argument.
+      guard (decide (ref.use.key.source = binding.identity) && ref.use.key.args.isEmpty)
       let checked ← replayReference d.instanceData.limits earlier ref
       let rest ← replaySchemaReferences earlier d args refs
       return checked.dependencies.append rest

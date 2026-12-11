@@ -96,6 +96,32 @@ example : checkDeclarations boundedDeclarationVerifier [badPremise]
     [submit (declaration "badPremise" premisedGoal) (.subRefl (.reference (.external badPremise)))] =
     none := rfl
 
+private def application (argument : Expr) : DeclarationInstance :=
+  ⟨(declaration "applied").source, [], ⟨0, [], [], [.objectType]⟩,
+    ⟨[], 2, [.objectType argument], goal⟩⟩
+
+private def applicationZero := application (.univ .zero)
+private def applicationOne := application (.univ (.succ .zero))
+private def useApplicationZero : DeclarationUse := ⟨applicationZero.key, goal⟩
+private def useApplicationOne : DeclarationUse := ⟨applicationOne.key, goal⟩
+private def namedApplied := withNamed "namedApplied" applicationZero.source
+private def applications : List (DeclarationSubmission BoundedDeclarationCertificate) :=
+  [submit applicationZero form, submit applicationOne assumes]
+
+example : checkDeclarations boundedDeclarationVerifier [assumption]
+    (applications ++ [submit namedApplied form [.earlier useApplicationZero]]) = none := rfl
+example : checkDeclarations boundedDeclarationVerifier [assumption]
+    (applications ++ [submit namedApplied form [.earlier useApplicationOne]]) = none := rfl
+
+private def rebound := declaration "A-at-zero"
+private def useRebound : DeclarationUse := ⟨rebound.key, goal⟩
+
+example : Option.map (List.map (·.dependencyClosure))
+    (checkDeclarations boundedDeclarationVerifier [assumption] (applications ++
+      [submit rebound (.reference (.earlier useApplicationZero)),
+       submit (withNamed "namedRebound" rebound.source) form [.earlier useRebound]])) =
+    some [[rebound.key, applicationZero.key], [applicationZero.key], [], []] := rfl
+
 #print axioms boundedCertifyingChecker
 #print axioms boundedDeclarationVerifier
 #print axioms checkDeclarations_sound
