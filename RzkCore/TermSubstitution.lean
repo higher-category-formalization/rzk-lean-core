@@ -35,6 +35,9 @@ def Expr.renameTerm (ρ : TermRenaming) : Expr → Expr
   | .fst t => .fst (t.renameTerm ρ)
   | .snd t => .snd (t.renameTerm ρ)
   | .id A t u => .id (A.renameTerm ρ) (t.renameTerm ρ) (u.renameTerm ρ)
+  | .idElim A a B d y p =>
+      .idElim (A.renameTerm ρ) (a.renameTerm ρ) (B.renameTerm ρ.lift.lift)
+        (d.renameTerm ρ) (y.renameTerm ρ) (p.renameTerm ρ)
   | .refl t => .refl (t.renameTerm ρ)
   | .shapePi J φ A => .shapePi J φ (A.renameTerm ρ)
   | .shapeLam J φ t => .shapeLam J φ (t.renameTerm ρ)
@@ -72,6 +75,9 @@ def Expr.substTerm (Ξ : CubeCtx) (τ : TermSubst) : Expr → Expr
   | .fst t => .fst (t.substTerm Ξ τ)
   | .snd t => .snd (t.substTerm Ξ τ)
   | .id A t u => .id (A.substTerm Ξ τ) (t.substTerm Ξ τ) (u.substTerm Ξ τ)
+  | .idElim A a B d y p =>
+      .idElim (A.substTerm Ξ τ) (a.substTerm Ξ τ) (B.substTerm Ξ τ.lift.lift)
+        (d.substTerm Ξ τ) (y.substTerm Ξ τ) (p.substTerm Ξ τ)
   | .refl t => .refl (t.substTerm Ξ τ)
   | .shapePi J φ A => .shapePi J φ (A.substTerm (J :: Ξ) (τ.reindexCube (CubeSubst.weaken J Ξ)))
   | .shapeLam J φ t => .shapeLam J φ (t.substTerm (J :: Ξ) (τ.reindexCube (CubeSubst.weaken J Ξ)))
@@ -226,6 +232,12 @@ theorem Expr.checkScope_renameTerm {Ξ : CubeCtx} {source target : Nat} {e : Exp
       simp only [checkScope, Bool.and_eq_true] at h
       simp only [renameTerm, checkScope, Bool.and_eq_true]
       exact ⟨⟨ihA hρ h.1.1, iht hρ h.1.2⟩, ihu hρ h.2⟩
+  | idElim _ _ _ _ _ _ ihA iha ihB ihd ihy ihp =>
+      simp only [checkScope, Bool.and_eq_true] at h
+      simp only [renameTerm, checkScope, Bool.and_eq_true]
+      obtain ⟨⟨⟨⟨⟨hA, ha⟩, hB⟩, hd⟩, hy⟩, hp⟩ := h
+      exact ⟨⟨⟨⟨⟨ihA hρ hA, iha hρ ha⟩, ihB (TermRenaming.lift_scoped (TermRenaming.lift_scoped hρ)) hB⟩,
+        ihd hρ hd⟩, ihy hρ hy⟩, ihp hρ hp⟩
   | shapePi J φ A ih | shapeLam J φ A ih =>
       simp only [checkScope, Bool.and_eq_true] at h
       simp only [renameTerm, checkScope, Bool.and_eq_true]
@@ -282,6 +294,11 @@ theorem Expr.checkScope_substTerm {Ξ : CubeCtx} {source target : Nat} {e : Expr
       simp only [checkScope, Bool.and_eq_true] at h
       simp only [substTerm, checkScope, Bool.and_eq_true]
       exact ⟨⟨ihA hτ h.1.1, iht hτ h.1.2⟩, ihu hτ h.2⟩
+  | idElim _ _ _ _ _ _ ihA iha ihB ihd ihy ihp =>
+      simp only [checkScope, Bool.and_eq_true] at h
+      simp only [substTerm, checkScope, Bool.and_eq_true]
+      obtain ⟨⟨⟨⟨⟨hA, ha⟩, hB⟩, hd⟩, hy⟩, hp⟩ := h
+      exact ⟨⟨⟨⟨⟨ihA hτ hA, iha hτ ha⟩, ihB hτ.lift.lift hB⟩, ihd hτ hd⟩, ihy hτ hy⟩, ihp hτ hp⟩
   | shapePi J φ A ih | shapeLam J φ A ih =>
       simp only [checkScope, Bool.and_eq_true] at h
       simp only [substTerm, checkScope, Bool.and_eq_true]

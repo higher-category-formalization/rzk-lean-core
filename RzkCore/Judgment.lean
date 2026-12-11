@@ -83,6 +83,19 @@ def TermSubst.single (arg : Expr) : TermSubst
   | 0 => arg
   | i + 1 => .var i
 
+/-- The path annotation in the context extended by the endpoint. -/
+def Expr.pathBinder (A a : Expr) : Expr :=
+  .id (A.renameTerm Nat.succ) (a.renameTerm Nat.succ) (.var 0)
+
+def Context.withPath (ctx : Context) (A a : Expr) : Context :=
+  (ctx.withTerm A).withTerm (A.pathBinder a)
+
+/-- Instantiate a motive's endpoint and path, retaining its ambient context. -/
+def TermSubst.forPath (y p : Expr) : TermSubst
+  | 0 => p
+  | 1 => y
+  | i + 2 => .var i
+
 theorem TermSubst.single_scoped {Ξ : CubeCtx} {n : Nat} {a : Expr}
     (hs : a.checkScope Ξ n = true) : (TermSubst.single a).Scoped Ξ (n + 1) n := by
   intro i hi
@@ -307,6 +320,33 @@ inductive Derivable (limits : UniverseLimits) : Judgment → Prop where
       Derivable limits (.hasType (ctx.withFace ψ) b A) →
       TopeEntails ctx.cubes ctx.topes ψ →
       Derivable limits (.convTerm ctx (.recOr φ a ψ b) b A)
+  | idForm {ctx : Context} {A a y : Expr} {l : Level} :
+      Derivable limits (.isType ctx A l) →
+      Derivable limits (.hasType ctx a A) →
+      Derivable limits (.hasType ctx y A) →
+      Derivable limits (.isType ctx (.id A a y) l)
+  | idRefl {ctx : Context} {A a : Expr} {l : Level} :
+      Derivable limits (.isType ctx A l) →
+      Derivable limits (.hasType ctx a A) →
+      Derivable limits (.hasType ctx (.refl a) (.id A a a))
+  /-- The motive has its own permitted classifier, independent of the domain. -/
+  | idElim {ctx : Context} {A a B d y p : Expr} {l k : Level} :
+      Derivable limits (.isType ctx A l) →
+      Derivable limits (.hasType ctx a A) →
+      Derivable limits (.isType (ctx.withTerm A) (A.pathBinder a) l) →
+      Derivable limits (.isType (ctx.withPath A a) B k) →
+      Derivable limits (.hasType ctx d (B.substTerm ctx.cubes (TermSubst.forPath a (.refl a)))) →
+      Derivable limits (.hasType ctx y A) →
+      Derivable limits (.hasType ctx p (.id A a y)) →
+      Derivable limits (.hasType ctx (.idElim A a B d y p) (B.substTerm ctx.cubes (TermSubst.forPath y p)))
+  | idBeta {ctx : Context} {A a B d : Expr} {l k : Level} :
+      Derivable limits (.isType ctx A l) →
+      Derivable limits (.hasType ctx a A) →
+      Derivable limits (.isType (ctx.withTerm A) (A.pathBinder a) l) →
+      Derivable limits (.isType (ctx.withPath A a) B k) →
+      Derivable limits (.hasType ctx d (B.substTerm ctx.cubes (TermSubst.forPath a (.refl a)))) →
+      Derivable limits (.convTerm ctx (.idElim A a B d a (.refl a)) d
+        (B.substTerm ctx.cubes (TermSubst.forPath a (.refl a))))
 
 /-- Cube sorts are intrinsically scoped. The judgment checks the topes and the telescope. -/
 abbrev CheckedContext (limits : UniverseLimits) (ctx : Context) : Prop :=

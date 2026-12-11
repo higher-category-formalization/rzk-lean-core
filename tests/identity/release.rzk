@@ -1,0 +1,6 @@
+#lang rzk-1
+
+#def transport (A : U) (C : A → U) (a : A) (d : C a) (y : A) (p : a =_{A} y)
+  : C y := idJ(A, a, (\ z _ → C z), d, y, p)
+#def transport-beta (A : U) (C : A → U) (a : A) (d : C a)
+  : transport A C a d a refl = d := refl

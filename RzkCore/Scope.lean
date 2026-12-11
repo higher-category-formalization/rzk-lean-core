@@ -26,6 +26,9 @@ def Expr.checkScope (Ξ : CubeCtx) (depth : Nat) : Expr → Bool
   | .fst t | .snd t | .refl t | .modal _ t | .modIntro _ t => t.checkScope Ξ depth
   | .id A t u | .coerce A t u =>
       A.checkScope Ξ depth && t.checkScope Ξ depth && u.checkScope Ξ depth
+  | .idElim A a B d y p =>
+      A.checkScope Ξ depth && a.checkScope Ξ depth && B.checkScope Ξ (depth + 2) &&
+        d.checkScope Ξ depth && y.checkScope Ξ depth && p.checkScope Ξ depth
   | .shapePi J φ A | .shapeLam J φ A => φ.checkScope (J :: Ξ) && A.checkScope (J :: Ξ) depth
   | .shapeApp f s => f.checkScope Ξ depth && (inferCubeType Ξ s).isSome
   | .restrict A φ a => A.checkScope Ξ depth && φ.checkScope Ξ && a.checkScope Ξ depth
@@ -50,6 +53,11 @@ theorem Expr.checkScope_substCube {Ξ' Ξ : CubeCtx} (σ : CubeSubst Ξ' Ξ) {de
       simp only [checkScope, Bool.and_eq_true] at h
       simp only [substCube, checkScope, Bool.and_eq_true]
       exact ⟨⟨ihA σ h.1.1, iht σ h.1.2⟩, ihu σ h.2⟩
+  | idElim _ _ _ _ _ _ ihA iha ihB ihd ihy ihp =>
+      simp only [checkScope, Bool.and_eq_true] at h
+      simp only [substCube, checkScope, Bool.and_eq_true]
+      obtain ⟨⟨⟨⟨⟨hA, ha⟩, hB⟩, hd⟩, hy⟩, hp⟩ := h
+      exact ⟨⟨⟨⟨⟨ihA σ hA, iha σ ha⟩, ihB σ hB⟩, ihd σ hd⟩, ihy σ hy⟩, ihp σ hp⟩
   | shapePi J φ A ih | shapeLam J φ A ih =>
       simp only [checkScope, Bool.and_eq_true] at h
       simp only [substCube, checkScope, Bool.and_eq_true]

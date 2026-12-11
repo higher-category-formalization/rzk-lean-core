@@ -36,6 +36,8 @@ inductive Expr where
   | snd : Expr → Expr
   | id : Expr → Expr → Expr → Expr
   | refl : Expr → Expr
+  /-- Based path induction. The motive binds an endpoint followed by a path. -/
+  | idElim : Expr → Expr → Expr → Expr → Expr → Expr → Expr
   | shapePi : Cube → Tope → Expr → Expr
   | shapeLam : Cube → Tope → Expr → Expr
   | shapeApp : Expr → CubeTerm → Expr
