@@ -1,5 +1,4 @@
-import RzkCore
-import Semantics.CCTT
+import Semantics.Validity
 
 /-!
 # Semantic Soundness Contract (`RzkCore` → `CCTTWithShapes`)
@@ -13,18 +12,15 @@ namespace Semantics
 universe u v w
 
 /--
-Interpretation target for a `CCTTWithShapes` model equipped with a finite
-universe stack of height `N`.
+Interpretation target for a `CCTTWithShapes` model with partial semantic data
+at the level bounds of the judgments it interprets.
 -/
-structure ModelInterpretation (M : CCTTWithShapes.{u, v, w}) (limits : RzkCore.UniverseLimits) where
-  universes : UniverseStack M limits.height
-  interpCtx : RzkCore.Context → M.Ctx
-  /-- Placeholder interpretation predicate to be refined as `RzkCore.Derivable` grows. -/
-  soundJudgment : RzkCore.Judgment → Prop
+abbrev ModelInterpretation (M : CCTTWithShapes.{u, v, w}) (limits : RzkCore.UniverseLimits) :=
+  PartialInterpretation M limits
 
-/-- Soundness theorem statement: every `RzkCore` derivation holds in the model `M`. -/
+/-- The fundamental soundness obligation for a model's derived validity predicate. -/
 def IsSoundModel {M : CCTTWithShapes.{u, v, w}} {limits : RzkCore.UniverseLimits}
     (I : ModelInterpretation M limits) : Prop :=
-  ∀ {j : RzkCore.Judgment}, RzkCore.Derivable limits j → I.soundJudgment j
+  ∀ {j : RzkCore.Judgment}, RzkCore.Derivable limits j → I.Valid j
 
 end Semantics
