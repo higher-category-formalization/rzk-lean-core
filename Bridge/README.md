@@ -57,6 +57,9 @@ uses a discrete two-point base with one and two points in its respective
 fibers. It compares the two successive base changes with the composite
 name, recovers the chosen section from the generic term, and checks
 both projections at degree zero. The two points over the larger fiber
-keep the same base and distinct display coordinates. Type former
+keep the same base and distinct display coordinates. The test's weighted-limit helper adapts Keima Akasaka's proof under
+the retained MIT grant. [Upstream notice](tests/LEAN-FORMALIZATIONS-LICENSE-MIT)
+
+Type former
 closure, shape interpretation and the universe classifiers remain
 separate stages of the construction.

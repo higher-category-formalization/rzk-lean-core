@@ -22,8 +22,10 @@ private theorem constant_map {A B : Type} (f : vertical.obj A ⟶ vertical.obj B
   rw [Category.id_comp] at h
   exact h.symm
 
--- The vertical weighted-limit identification also underlies the foundation's
--- discrete complete Segal space example in CompleteSegalSpaces/DiscreteExample.lean.
+-- Adapted from Keima Akasaka's `constantWeightIso` (72bc3d8c94b85077db5666f3292cb524c976a144)
+-- at lean-formalizations pin 0bb42177c82e871c4fb893f1091acb0057179442, under the MIT grant.
+-- See LEAN-FORMALIZATIONS-LICENSE-MIT for the upstream notice.
+-- https://github.com/higher-category-formalization/lean-formalizations/blob/0bb42177c82e871c4fb893f1091acb0057179442/LeanFormalizations/CompleteSegalSpaces/DiscreteExample.lean
 private def weightedConst (A : Type) (K : SSet.{0}) :
     vertical.obj (K ⟶ vertical.obj A) ≅ horizontalWeightedLimit (discrete.obj A) K :=
   NatIso.ofComponents (fun _ => Iso.refl _) fun {d e} α => by
