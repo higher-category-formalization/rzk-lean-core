@@ -43,6 +43,12 @@ theorem DisplaySection.ext {σ : BisimplicialHom X Γ} {a b : DisplaySection A �
   cases e
   rfl
 
+/-- Precomposing a section reindexes it over the composite base map. -/
+def DisplaySection.precompose {Z : BisimplicialSet.{u}} {σ : BisimplicialHom X Γ}
+    (a : DisplaySection A σ) (f : BisimplicialHom Z X) : DisplaySection A (σ.comp f) where
+  lift := a.lift.comp f
+  over p q z := a.over p q (f.app p q z)
+
 /-- Boundary agreement is checked after every change of simplicial degree. -/
 def Allowed (a : DisplaySection A S.inclusion) {p q : Nat} (x : A.total.obj p q) : Prop :=
   ∀ {p' q'} (f : SimplexHom p' p) (g : SimplexHom q' q)
