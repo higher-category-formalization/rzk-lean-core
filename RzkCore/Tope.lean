@@ -18,7 +18,9 @@ local disjunction branches.
 The v0.11.4 solver also handles unit-cube uniqueness, product eta
 comparisons, the auxiliary interval and its lattice, and modal context
 shifts. The certificate calculus here covers the directed interval, unit
-and products with the rules enumerated below.
+and products with the rules enumerated below. Projection congruence is an
+explicit declarative rule. The release solver misses it for equality
+between product variables, as shown by `tests/tope/projection-release-gap.rzk`.
 -/
 
 namespace RzkCore
@@ -676,6 +678,10 @@ theorem pairEndpoint_check :
     verifyTopeCert [.interval] [.eq (.var 0) .zero]
       (.eqSnd (.eqPair .eqRefl (.assume 0)))
       (.eq (.snd (.pair .star (.var 0))) (.snd (.pair .star .zero))) = true := rfl
+
+example : verifyTopeCert [.prod .interval .interval, .prod .interval .interval]
+    [.eq (.var 0) (.var 1)] (.eqFst (.assume 0))
+    (.eq (.fst (.var 0)) (.fst (.var 1))) = true := rfl
 
 example : verifyTopeCert [.interval, .unit] [.eq (.var 0) (.var 1)]
     (.assume 0) (.eq (.var 0) (.var 1)) = false := rfl
