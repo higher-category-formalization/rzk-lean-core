@@ -6,3 +6,4 @@ import RzkCore.Syntax
 import RzkCore.Judgment
 import RzkCore.ShapeSubstitution
 import RzkCore.Scope
+import RzkCore.TermSubstitution
