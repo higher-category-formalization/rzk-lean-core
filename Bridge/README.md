@@ -63,3 +63,40 @@ the retained MIT grant. [Upstream notice](tests/LEAN-FORMALIZATIONS-LICENSE-MIT)
 Type former
 closure, shape interpretation and the universe classifiers remain
 separate stages of the construction.
+
+## Ordinal display presentations
+
+Replacing each fiber with the carrier of its initial ordinal gives an
+actual bisimplicial display isomorphic to the original over its base.
+The two simplicial actions are conjugated by the chosen fiber
+bijections. The projection retains the base coordinate, and the
+relative Reedy condition and cardinal bound pass through the
+cartesian comparison. Base change preserves the initial ordinal of
+the fiber at the image bisimplex.
+
+Exact decoding of all raw `NamedDisplay` values exceeds the size
+budget for a nested universe. Over the discrete one-point context,
+every point of an upper-bound-sized base names a distinct small
+identity display, with singleton fibers. Distinct decodings require
+distinct sections of the lower classifier. Evaluation at bidegree
+zero embeds all those sections in a fiber of the lower classifier,
+contradicting its strict upper-level size bound. The theorem applies
+to any classification domain containing all those names. A selected
+presentation must constrain the actual represented data, including
+the names admitted for its types.
+
+These results supply ordinal coordinates for existing displays and a
+size obstruction for literal decoding in the raw presentation. The
+construction of the code presheaves, their Reedy fibrancy and the
+nested decoding laws remain open. The fibrancy step needs the
+extension of a small Reedy fibration across an acyclic cofibration
+with its prescribed cartesian restriction. Shulman's proof uses a
+matching-object induction and the universe of small Kan fibrations.
+The chosen Lean presentations also need a coherent classify/decode
+operation on the resulting restricted domain.
+[Shulman, Lemma 6.3 and Theorem 6.4](https://arxiv.org/pdf/1307.6248v2#page=21)
+· [Track 05 classifier work](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/690)
+
+Run `lake env lean tests/ReedyClassifiers.lean` from `Bridge` to
+replay the finite size obstruction and preservation of two distinct
+coordinates in the same fiber.
