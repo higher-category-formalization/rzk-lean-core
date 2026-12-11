@@ -2,7 +2,7 @@
 
 #def guarded (A : U) (a : A)
   : (t : 2 | t === 0_2) -> A
-  :=  t -> a
+  := \ t -> a
 
 -- TypeErrorTopeNotSatisfied on the instantiated face.
 #def wrong-face (A : U) (a : A) : A := guarded A a 1_2

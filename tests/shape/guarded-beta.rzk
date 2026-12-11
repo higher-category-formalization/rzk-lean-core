@@ -2,7 +2,7 @@
 
 #def guarded (A : U) (a : A) (u : 2)
   : (t : 2 | t === u) -> A
-  :=  t -> a
+  := \ t -> a
 
 #def eval-guarded (A : U) (a : A) (u : 2) : A
   := guarded A a u u
