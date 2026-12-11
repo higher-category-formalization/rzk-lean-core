@@ -1,0 +1,14 @@
+#lang rzk-1
+
+#define dependent-eval (A : U) (f : (X : U) -> X -> X) (a : A) : A
+  := f A a
+
+#define dependent-id : (A : U) -> (a : A) -> A
+  := \ A a -> a
+
+#define dependent-beta (A : U) (a : A) : dependent-id A a = a
+  := refl
+
+-- Upstream function η is an independent reference control.
+#define ordinary-eta (A B : U) (f : A -> B) : (\ (x : A) -> f x) = f
+  := refl

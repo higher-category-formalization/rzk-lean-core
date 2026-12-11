@@ -1,0 +1,435 @@
+import RzkCore.ShapeTyping
+
+/-!
+# Ordinary dependent functions
+
+Ordinary binders extend the telescope with a checked type. The transport
+proof works over the actual dependent annotation of each source variable.
+Renamings act first, so lifting a substitution can weaken the typed
+replacement expressions without assuming the substitution theorem.
+-/
+
+namespace RzkCore
+
+/-- Change the ordinary telescope. -/
+def Context.retype (ctx : Context) (types : TyCtx) : Context :=
+  { ctx with types }
+
+/-- Substitute terms in each expression of a judgment over the target telescope. -/
+def Judgment.substTerm (j : Judgment) (Δ : TyCtx) (τ : TermSubst) : Judgment :=
+  let replace := Expr.substTerm j.context.cubes τ
+  match j with
+  | .isContext ctx => .isContext (ctx.retype Δ)
+  | .isType ctx A l => .isType (ctx.retype Δ) (replace A) l
+  | .hasType ctx t A => .hasType (ctx.retype Δ) (replace t) (replace A)
+  | .convType ctx A B => .convType (ctx.retype Δ) (replace A) (replace B)
+  | .convTerm ctx t u A => .convTerm (ctx.retype Δ) (replace t) (replace u) (replace A)
+  | .subType ctx A B c => .subType (ctx.retype Δ) (replace A) (replace B) (replace c)
+
+private theorem Expr.renameTerm_as_subst (e : Expr) (Ξ : CubeCtx) (ρ : TermRenaming) :
+    e.renameTerm ρ = e.substTerm Ξ (fun i => .var (ρ i)) := by
+  rw [← Expr.substTerm_id (e.renameTerm ρ) Ξ, Expr.substTerm_renameTerm]
+
+private theorem Expr.substTerm_lift_rename (e : Expr) (Ξ : CubeCtx) (τ : TermSubst) :
+    (e.renameTerm Nat.succ).substTerm Ξ τ.lift = (e.substTerm Ξ τ).renameTerm Nat.succ := by
+  rw [Expr.substTerm_renameTerm, Expr.renameTerm_substTerm]
+  rfl
+
+private theorem Expr.substTerm_single_after (e arg : Expr) (Ξ : CubeCtx) (τ : TermSubst) :
+    (e.substTerm Ξ (TermSubst.single arg)).substTerm Ξ τ =
+      (e.substTerm Ξ τ.lift).substTerm Ξ (TermSubst.single (arg.substTerm Ξ τ)) := by
+  rw [Expr.substTerm_comp, Expr.substTerm_comp]
+  congr
+  funext i
+  cases i with
+  | zero => rfl
+  | succ i =>
+      change τ i = ((τ i).renameTerm Nat.succ).substTerm Ξ (TermSubst.single (arg.substTerm Ξ τ))
+      rw [Expr.substTerm_renameTerm]
+      exact (Expr.substTerm_id _ _).symm
+
+private theorem Expr.substCube_single_after_term {Ξ : CubeCtx} {J : Cube} {s : CubeTerm}
+    (hs : CubeTyping Ξ s J) (e : Expr) (τ : TermSubst) :
+    (e.substCube (CubeSubst.single hs)).substTerm Ξ τ =
+      (e.substTerm (J :: Ξ) (τ.reindexCube (CubeSubst.weaken J Ξ))).substCube (CubeSubst.single hs) := by
+  rw [Expr.substTerm_substCube]
+  congr
+  funext i
+  simp only [TermSubst.reindexCube, ← Expr.substCube_comp, CubeSubst.single_weaken, Expr.substCube_id]
+
+private theorem CheckedContext.annotationScope {limits : UniverseLimits} {Γ : Context}
+    {A : Expr} (h : CheckedContext limits (Γ.withTerm A)) :
+    A.checkScope Γ.cubes Γ.types.length = true := by
+  have hs := h.checkScope
+  simp only [Context.checkScope, Context.withTerm, TyCtx.checkScope, Bool.and_eq_true] at hs
+  exact hs.2.2
+
+private theorem CheckedContext.guardScope {limits : UniverseLimits} {Γ : Context}
+    {J : Cube} {φ : Tope} (h : CheckedContext limits (Γ.withCubeGuard J φ)) :
+    φ.checkScope (J :: Γ.cubes) = true := by
+  have hs := h.topeScope
+  simp only [Context.withCubeGuard, Context.substCube, List.all_cons, Bool.and_eq_true] at hs
+  exact hs.1
+
+private def guardWeakening (Γ : Context) (J : Cube) (φ : Tope)
+    (hs : φ.checkScope (J :: Γ.cubes) = true)
+    (hΓ : Γ.topes.all (Tope.checkScope Γ.cubes) = true) :
+    ShapeContextMap (Γ.withCubeGuard J φ) Γ where
+  cubes := CubeSubst.weaken J Γ.cubes
+  types := rfl
+  sorted := by
+    simp only [Context.withCubeGuard, Context.substCube, List.all_cons, Bool.and_eq_true,
+      TopeCtx.subst, List.all_eq_true] at hΓ ⊢
+    refine ⟨hs, ?_⟩
+    intro ψ hm
+    obtain ⟨θ, hθ, rfl⟩ := List.mem_map.mp hm
+    exact θ.checkScope_subst _ (hΓ θ hθ)
+  entails φ' hm := .assume (List.mem_cons_of_mem _ (List.mem_map_of_mem hm))
+
+/-- An ordinary substitution checks its target telescope and the type and
+scope of each replacement in the full target context. -/
+structure CheckedTermSubst (limits : UniverseLimits) (Γ : Context) (Δ : TyCtx)
+    (τ : TermSubst) : Prop where
+  target : CheckedContext limits (Γ.retype Δ)
+  scopeProof : τ.Scoped Γ.cubes Γ.types.length Δ.length
+  imageTyping : ∀ i A, Γ.types[i]? = some (.id, A) →
+    Derivable limits (.hasType (Γ.retype Δ) (τ i)
+      ((A.renameTerm (fun j => j + (i + 1))).substTerm Γ.cubes τ))
+
+private theorem CheckedTermSubst.universeMember {limits : UniverseLimits} {Γ : Context}
+    {Δ : TyCtx} {τ : TermSubst} (s : CheckedTermSubst limits Γ Δ τ) {A : Expr} {l : Level}
+    (h : UniverseType limits Γ.types A l) :
+    Derivable limits (.hasType (Γ.retype Δ) (A.substTerm Γ.cubes τ) (.univ l)) := by
+  obtain ⟨k, hp, hk, hl, hle⟩ := h
+  cases hp with
+  | univ => exact .universeMember s.target ⟨_, .univ _, hk, hl, hle⟩
+  | var hget => exact .memberLift (s.imageTyping _ _ hget) hl hle
+
+private structure TermAction (limits : UniverseLimits) where
+  map : Context → TyCtx → TermSubst → Prop
+  checked {Γ Δ τ} : map Γ Δ τ → CheckedTermSubst limits Γ Δ τ
+  liftTerm {Γ Δ τ A l} :
+    map Γ Δ τ →
+    Derivable limits (.isType (Γ.retype Δ) (A.substTerm Γ.cubes τ) l) →
+    A.checkScope Γ.cubes Γ.types.length = true →
+    map (Γ.withTerm A) ((.id, A.substTerm Γ.cubes τ) :: Δ) τ.lift
+  liftCube {Γ Δ τ J φ} :
+    map Γ Δ τ → φ.checkScope (J :: Γ.cubes) = true →
+    map (Γ.withCubeGuard J φ) ((Γ.retype Δ).withCubeGuard J φ).types
+      (τ.reindexCube (CubeSubst.weaken J Γ.cubes))
+
+private theorem Derivable.reindexTerms {limits : UniverseLimits} (action : TermAction limits)
+    {j : Judgment} (h : Derivable limits j) {Δ : TyCtx} {τ : TermSubst}
+    (map : action.map j.context Δ τ) : Derivable limits (j.substTerm Δ τ) := by
+  induction h generalizing Δ τ with
+  | boundedContext _ _ => exact (action.checked map).target
+  | extendContext _ _ _ _ _ => exact (action.checked map).target
+  | @typeForm ctx A l _ hA _ =>
+      have hl : limits.Allows l := by
+        obtain ⟨_, _, _, ha, _⟩ := hA
+        exact ha
+      exact .typeOfMember ((action.checked map).universeMember hA) hl
+  | universeMember _ hA _ => exact (action.checked map).universeMember hA
+  | typeLift _ hj hle ih => exact .typeLift (ih map) hj hle
+  | typeOfMember _ hl ih => exact .typeOfMember (ih map) hl
+  | memberOfType _ ih => exact .memberOfType (ih map)
+  | memberLift _ hj hle ih => exact .memberLift (ih map) hj hle
+  | var _ hget _ => exact (action.checked map).imageTyping _ _ hget
+  | piForm _ hB hk ihA ihB =>
+      have under := action.liftTerm map (ihA map) hB.checkedContext.annotationScope
+      exact .piForm (ihA map) (ihB under) hk
+  | piLam hA hB _ ihA ihB ihbody =>
+      have under := action.liftTerm map (ihA map) hB.checkedContext.annotationScope
+      exact .piLam (ihA map) (ihB under) (ihbody under)
+  | @piApp ctx A B f arg _ _ ihf iharg =>
+      change action.map ctx Δ τ at map
+      change Derivable limits (.hasType (ctx.retype Δ)
+        (.app (f.substTerm ctx.cubes τ) (arg.substTerm ctx.cubes τ))
+        ((B.substTerm ctx.cubes (TermSubst.single arg)).substTerm ctx.cubes τ))
+      exact (Expr.substTerm_single_after B arg ctx.cubes τ).symm ▸
+        Derivable.piApp (ihf map) (iharg map)
+  | typeRefl _ hscope ih =>
+      exact .typeRefl (ih map) (Expr.checkScope_substTerm (action.checked map).scopeProof hscope)
+  | piCongr hA _ _ _ hCod ihA ih ih' ihDom ihCod =>
+      have under := action.liftTerm map (ihA map) hCod.checkedContext.annotationScope
+      exact .piCongr (ihA map) (ih map) (ih' map) (ihDom map) (ihCod under)
+  | @piBeta ctx A B body arg l k _ hB _ _ hscope ihA ihB ihbody iharg =>
+      change action.map ctx Δ τ at map
+      have under := action.liftTerm map (ihA map) hB.checkedContext.annotationScope
+      change Derivable limits (.convTerm (ctx.retype Δ)
+        (.app (.lam (A.substTerm ctx.cubes τ) (body.substTerm ctx.cubes τ.lift))
+          (arg.substTerm ctx.cubes τ))
+        ((body.substTerm ctx.cubes (TermSubst.single arg)).substTerm ctx.cubes τ)
+        ((B.substTerm ctx.cubes (TermSubst.single arg)).substTerm ctx.cubes τ))
+      have hbeta := Derivable.piBeta (ihA map) (ihB under) (ihbody under) (iharg map)
+        (Expr.checkScope_substTerm (action.checked map).scopeProof hscope)
+      exact (Expr.substTerm_single_after body arg ctx.cubes τ).symm ▸
+        (Expr.substTerm_single_after B arg ctx.cubes τ).symm ▸ hbeta
+  | shapeForm _ hA ihctx ihA =>
+      exact .shapeForm (ihctx map) (ihA (action.liftCube map hA.guardScope))
+  | shapeLam _ hA _ ihctx ihA ihbody =>
+      have under := action.liftCube map hA.guardScope
+      exact .shapeLam (ihctx map) (ihA under) (ihbody under)
+  | @shapeApp ctx J φ A f arg sorted _ hφ ih =>
+      change action.map ctx Δ τ at map
+      change Derivable limits (.hasType (ctx.retype Δ) (.shapeApp (f.substTerm ctx.cubes τ) arg)
+        ((A.substCube (CubeSubst.single sorted)).substTerm ctx.cubes τ))
+      exact (Expr.substCube_single_after_term sorted A τ).symm ▸
+        Derivable.shapeApp (ctx := ctx.retype Δ) sorted (ih map) hφ
+  | @shapeBeta ctx J φ A body l arg sorted _ hA _ hφ ihctx ihA ihbody =>
+      change action.map ctx Δ τ at map
+      have under := action.liftCube map hA.guardScope
+      change Derivable limits (.convTerm (ctx.retype Δ)
+        (.shapeApp (.shapeLam J φ (body.substTerm (J :: ctx.cubes)
+          (τ.reindexCube (CubeSubst.weaken J ctx.cubes)))) arg)
+        ((body.substCube (CubeSubst.single sorted)).substTerm ctx.cubes τ)
+        ((A.substCube (CubeSubst.single sorted)).substTerm ctx.cubes τ))
+      have hbeta := Derivable.shapeBeta (ctx := ctx.retype Δ) sorted (ihctx map) (ihA under) (ihbody under) hφ
+      exact (Expr.substCube_single_after_term sorted body τ).symm ▸
+        (Expr.substCube_single_after_term sorted A τ).symm ▸ hbeta
+  | subRefl _ ih => exact .subRefl (ih map)
+  | restrictForget _ ih => exact .restrictForget (ih map)
+
+/-- A renaming sends each index to a target variable whose weakened
+annotation is the renamed source annotation. -/
+structure CheckedTermRenaming (limits : UniverseLimits) (Γ : Context)
+    (Δ : TyCtx) (ρ : TermRenaming) : Prop where
+  target : CheckedContext limits (Γ.retype Δ)
+  scopeProof : ∀ ⦃i⦄, i < Γ.types.length → ρ i < Δ.length
+  lookup : ∀ i A, Γ.types[i]? = some (.id, A) → ∃ B,
+    Δ[ρ i]? = some (.id, B) ∧
+    (A.renameTerm (fun j => j + (i + 1))).renameTerm ρ =
+      B.renameTerm (fun j => j + (ρ i + 1))
+
+private theorem CheckedTermRenaming.checkedSubst {limits : UniverseLimits} {Γ : Context}
+    {Δ : TyCtx} {ρ : TermRenaming} (r : CheckedTermRenaming limits Γ Δ ρ) :
+    CheckedTermSubst limits Γ Δ (fun i => .var (ρ i)) where
+  target := r.target
+  scopeProof _ hi := decide_eq_true (r.scopeProof hi)
+  imageTyping i A h := by
+    obtain ⟨B, hB, hEq⟩ := r.lookup i A h
+    rw [← Expr.renameTerm_as_subst, hEq]
+    exact .var r.target hB
+
+private theorem Expr.renameTerm_shift_lift (e : Expr) (ρ : TermRenaming) (i : Nat) :
+    ((e.renameTerm (fun j => j + (i + 1))).renameTerm ρ).renameTerm Nat.succ =
+      (e.renameTerm (fun j => j + ((i + 1) + 1))).renameTerm ρ.lift := by
+  simp only [Expr.renameTerm_comp]
+  rfl
+
+private theorem CheckedTermRenaming.liftTerm {limits : UniverseLimits} {Γ : Context}
+    {Δ : TyCtx} {ρ : TermRenaming} (r : CheckedTermRenaming limits Γ Δ ρ)
+    {A : Expr} {l : Level} (hA : Derivable limits (.isType (Γ.retype Δ) (A.renameTerm ρ) l))
+    (hs : A.checkScope Γ.cubes Γ.types.length = true) :
+    CheckedTermRenaming limits (Γ.withTerm A) ((.id, A.renameTerm ρ) :: Δ) ρ.lift where
+  target := .extendContext r.target hA (Expr.checkScope_renameTerm r.scopeProof hs)
+  scopeProof := by
+    intro i hi
+    cases i with
+    | zero => exact Nat.zero_lt_succ _
+    | succ i => exact Nat.succ_lt_succ (r.scopeProof (Nat.lt_of_succ_lt_succ hi))
+  lookup := by
+    intro i B hget
+    cases i with
+    | zero =>
+        change some (Modality.id, A) = some (Modality.id, B) at hget
+        cases hget
+        refine ⟨A.renameTerm ρ, rfl, ?_⟩
+        simp only [Expr.renameTerm_comp]
+        rfl
+    | succ i =>
+        obtain ⟨C, hC, hEq⟩ := r.lookup i B hget
+        refine ⟨C, hC, ?_⟩
+        rw [← Expr.renameTerm_shift_lift, hEq, Expr.renameTerm_comp]
+        rfl
+
+private theorem guarded_lookup {Γ : Context} {J : Cube} {φ : Tope} {i : Nat} {B : Expr}
+    (h : (Γ.withCubeGuard J φ).types[i]? = some (.id, B)) :
+    ∃ A, Γ.types[i]? = some (.id, A) ∧
+      B = A.substCube (CubeSubst.weaken J Γ.cubes) := by
+  simp only [Context.withCubeGuard, Context.substCube, List.getElem?_map] at h
+  cases hh : Γ.types[i]? with
+  | none => simp [hh] at h
+  | some entry =>
+      obtain ⟨mode, A⟩ := entry
+      simp only [hh, Option.map, Option.some.injEq, Prod.mk.injEq] at h
+      exact ⟨A, by rw [h.1], h.2.symm⟩
+
+private theorem CheckedTermRenaming.liftCube {limits : UniverseLimits} {Γ : Context}
+    {Δ : TyCtx} {ρ : TermRenaming} (r : CheckedTermRenaming limits Γ Δ ρ)
+    {J : Cube} {φ : Tope} (hφ : φ.checkScope (J :: Γ.cubes) = true) :
+    CheckedTermRenaming limits (Γ.withCubeGuard J φ) ((Γ.retype Δ).withCubeGuard J φ).types ρ where
+  target := r.target.reindexCube (guardWeakening _ J φ hφ r.target.topeScope)
+  scopeProof := by
+    simpa only [Context.withCubeGuard, Context.substCube, Context.retype, List.length_map] using r.scopeProof
+  lookup := by
+    intro i B hget
+    obtain ⟨A, hA, rfl⟩ := guarded_lookup hget
+    obtain ⟨C, hC, hEq⟩ := r.lookup i A hA
+    refine ⟨C.substCube (CubeSubst.weaken J Γ.cubes), ?_, ?_⟩
+    · simp [Context.withCubeGuard, Context.substCube, Context.retype, List.getElem?_map, hC]
+    · rw [← Expr.renameTerm_substCube, ← Expr.renameTerm_substCube, hEq, Expr.renameTerm_substCube]
+
+private def renamingAction (limits : UniverseLimits) : TermAction limits where
+  map Γ Δ τ := ∃ ρ, CheckedTermRenaming limits Γ Δ ρ ∧ τ = fun i => .var (ρ i)
+  checked h := by
+    obtain ⟨ρ, r, rfl⟩ := h
+    exact r.checkedSubst
+  liftTerm h hA hs := by
+    obtain ⟨ρ, r, rfl⟩ := h
+    rw [← Expr.renameTerm_as_subst] at hA ⊢
+    exact ⟨ρ.lift, r.liftTerm hA hs, by funext i; cases i <;> rfl⟩
+  liftCube h hφ := by
+    obtain ⟨ρ, r, rfl⟩ := h
+    exact ⟨ρ, r.liftCube hφ, rfl⟩
+
+/-- Well-typed renamings preserve typed judgments. -/
+theorem Derivable.renameTerms {limits : UniverseLimits} {j : Judgment} (h : Derivable limits j)
+    {Δ : TyCtx} {ρ : TermRenaming} (renamingProof : CheckedTermRenaming limits j.context Δ ρ) :
+    Derivable limits (j.substTerm Δ (fun i => .var (ρ i))) :=
+  h.reindexTerms (renamingAction limits) ⟨ρ, renamingProof, rfl⟩
+
+private theorem weakening {limits : UniverseLimits} {Γ : Context} {A : Expr} {l : Level}
+    (hctx : CheckedContext limits Γ) (hA : Derivable limits (.isType Γ A l))
+    (hs : A.checkScope Γ.cubes Γ.types.length = true) :
+    CheckedTermRenaming limits Γ (Γ.withTerm A).types Nat.succ where
+  target := .extendContext hctx hA hs
+  scopeProof := by
+    intro i hi
+    exact Nat.succ_lt_succ hi
+  lookup _ B h := ⟨B, h, by rw [Expr.renameTerm_comp]; rfl⟩
+
+/-- Adding a checked declaration at the head preserves typing by weakening
+the old indices. -/
+theorem Derivable.weakenTerm {limits : UniverseLimits} {j : Judgment}
+    (h : Derivable limits j) {A : Expr} {l : Level}
+    (hA : Derivable limits (.isType j.context A l))
+    (hs : A.checkScope j.context.cubes j.context.types.length = true) :
+    Derivable limits (j.substTerm (j.context.withTerm A).types (fun i => .var (i + 1))) :=
+  h.renameTerms (weakening h.checkedContext hA hs)
+
+private theorem CheckedTermSubst.liftTerm {limits : UniverseLimits} {Γ : Context}
+    {Δ : TyCtx} {τ : TermSubst} (s : CheckedTermSubst limits Γ Δ τ)
+    {A : Expr} {l : Level} (hA : Derivable limits (.isType (Γ.retype Δ) (A.substTerm Γ.cubes τ) l))
+    (hs : A.checkScope Γ.cubes Γ.types.length = true) :
+    CheckedTermSubst limits (Γ.withTerm A) ((.id, A.substTerm Γ.cubes τ) :: Δ) τ.lift := by
+  have hs' := Expr.checkScope_substTerm s.scopeProof hs
+  have target := Derivable.extendContext s.target hA hs'
+  refine ⟨target, s.scopeProof.lift, ?_⟩
+  intro i B hget
+  cases i with
+  | zero =>
+      change some (Modality.id, A) = some (Modality.id, B) at hget
+      cases hget
+      change Derivable limits (.hasType ((Γ.retype Δ).withTerm (A.substTerm Γ.cubes τ)) (.var 0)
+        ((A.renameTerm Nat.succ).substTerm Γ.cubes τ.lift))
+      rw [Expr.substTerm_lift_rename]
+      exact .var target rfl
+  | succ i =>
+      have hval : Derivable limits (.hasType (Γ.retype Δ) (τ i)
+          ((B.renameTerm (fun j => j + (i + 1))).substTerm Γ.cubes τ)) :=
+        s.imageTyping i B hget
+      have hweak := hval.weakenTerm hA hs'
+      change Derivable limits (.hasType ((Γ.retype Δ).withTerm (A.substTerm Γ.cubes τ))
+        ((τ i).renameTerm Nat.succ)
+        ((B.renameTerm (fun j => j + ((i + 1) + 1))).substTerm Γ.cubes τ.lift))
+      have hann :
+          B.renameTerm (fun j => j + ((i + 1) + 1)) =
+            (B.renameTerm (fun j => j + (i + 1))).renameTerm Nat.succ := by
+        rw [Expr.renameTerm_comp]
+        rfl
+      rw [hann, Expr.substTerm_lift_rename, Expr.renameTerm_as_subst, Expr.renameTerm_as_subst]
+      exact hweak
+
+private theorem CheckedTermSubst.liftCube {limits : UniverseLimits} {Γ : Context}
+    {Δ : TyCtx} {τ : TermSubst} (s : CheckedTermSubst limits Γ Δ τ)
+    {J : Cube} {φ : Tope} (hφ : φ.checkScope (J :: Γ.cubes) = true) :
+    CheckedTermSubst limits (Γ.withCubeGuard J φ) ((Γ.retype Δ).withCubeGuard J φ).types
+      (τ.reindexCube (CubeSubst.weaken J Γ.cubes)) where
+  target := s.target.reindexCube (guardWeakening _ J φ hφ s.target.topeScope)
+  scopeProof := by
+    simpa only [Context.withCubeGuard, Context.substCube, Context.retype, List.length_map] using
+      s.scopeProof.reindexCube (CubeSubst.weaken J Γ.cubes)
+  imageTyping := by
+    intro i B hget
+    obtain ⟨A, hA, rfl⟩ := guarded_lookup hget
+    let σ := CubeSubst.weaken J Γ.cubes
+    change Derivable limits (.hasType ((Γ.retype Δ).withCubeGuard J φ) ((τ i).substCube σ)
+      (((A.substCube σ).renameTerm (fun j => j + (i + 1))).substTerm (J :: Γ.cubes)
+        (τ.reindexCube σ)))
+    rw [← Expr.renameTerm_substCube, ← Expr.substTerm_substCube]
+    exact (s.imageTyping i A hA).reindexCube (guardWeakening _ J φ hφ s.target.topeScope)
+
+private def substitutionAction (limits : UniverseLimits) : TermAction limits where
+  map Γ Δ τ := CheckedTermSubst limits Γ Δ τ
+  checked h := h
+  liftTerm h hA hs := h.liftTerm hA hs
+  liftCube h hφ := h.liftCube hφ
+
+/-- Well-typed ordinary substitution preserves derivability, including when
+the codomain contains the bound index. -/
+theorem Derivable.substTerm {limits : UniverseLimits} {j : Judgment}
+    (h : Derivable limits j) {Δ : TyCtx} {τ : TermSubst}
+    (substitution : CheckedTermSubst limits j.context Δ τ) :
+    Derivable limits (j.substTerm Δ τ) :=
+  h.reindexTerms (substitutionAction limits) substitution
+
+/-- A typed, scoped term induces a substitution for the newest variable. -/
+theorem CheckedTermSubst.single {limits : UniverseLimits} {Γ : Context} {A arg : Expr}
+    (harg : Derivable limits (.hasType Γ arg A))
+    (hs : arg.checkScope Γ.cubes Γ.types.length = true) :
+    CheckedTermSubst limits (Γ.withTerm A) Γ.types (TermSubst.single arg) where
+  target := harg.checkedContext
+  scopeProof i hi := by
+    cases i with
+    | zero => exact hs
+    | succ i => exact decide_eq_true (Nat.lt_of_succ_lt_succ hi)
+  imageTyping := by
+    intro i B hget
+    cases i with
+    | zero =>
+        change some (Modality.id, A) = some (Modality.id, B) at hget
+        cases hget
+        change Derivable limits (.hasType Γ arg ((A.renameTerm Nat.succ).substTerm Γ.cubes (TermSubst.single arg)))
+        rw [Expr.substTerm_renameTerm]
+        change Derivable limits (.hasType Γ arg (A.substTerm Γ.cubes Expr.var))
+        rw [Expr.substTerm_id]
+        exact harg
+    | succ i =>
+        change Derivable limits (.hasType Γ (.var i)
+          ((B.renameTerm (fun j => j + ((i + 1) + 1))).substTerm Γ.cubes (TermSubst.single arg)))
+        rw [Expr.substTerm_renameTerm]
+        change Derivable limits (.hasType Γ (.var i)
+          (B.substTerm Γ.cubes (fun j => .var (j + (i + 1)))))
+        rw [← Expr.renameTerm_as_subst]
+        exact .var harg.checkedContext hget
+
+/-- Ordinary β's contractum has the result type of the dependent application. -/
+theorem Derivable.piBetaRhs {limits : UniverseLimits} {Γ : Context} {A B body arg : Expr}
+    (hbody : Derivable limits (.hasType (Γ.withTerm A) body B))
+    (harg : Derivable limits (.hasType Γ arg A))
+    (hs : arg.checkScope Γ.cubes Γ.types.length = true) :
+    Derivable limits (.hasType Γ (body.substTerm Γ.cubes (TermSubst.single arg))
+      (B.substTerm Γ.cubes (TermSubst.single arg))) :=
+  hbody.substTerm (CheckedTermSubst.single harg hs)
+
+private theorem Derivable.conversionScopeAux {limits : UniverseLimits} {j : Judgment}
+    (h : Derivable limits j) :
+    match j with
+    | .convType Γ A B =>
+        A.checkScope Γ.cubes Γ.types.length = true ∧ B.checkScope Γ.cubes Γ.types.length = true
+    | _ => True := by
+  induction h
+  case typeRefl _ hs _ => exact ⟨hs, hs⟩
+  case piCongr _ _ _ _ _ _ _ _ ihDom ihCod =>
+    simp only [Expr.checkScope, Bool.and_eq_true]
+    exact ⟨⟨ihDom.1, ihCod.1⟩, ⟨ihDom.2, ihCod.2⟩⟩
+  all_goals trivial
+
+/-- Type conversion checks the scope of both types, including their dependent codomains. -/
+theorem Derivable.conversionScope {limits : UniverseLimits} {Γ : Context} {A B : Expr}
+    (h : Derivable limits (.convType Γ A B)) :
+    A.checkScope Γ.cubes Γ.types.length = true ∧ B.checkScope Γ.cubes Γ.types.length = true :=
+  h.conversionScopeAux
+
+end RzkCore

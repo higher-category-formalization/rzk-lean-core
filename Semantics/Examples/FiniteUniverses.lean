@@ -165,7 +165,7 @@ private theorem contextReady : modelExample.ContextReady rawCtx interpretedCtx :
     (limits := testLimits) ⟨trivial, by decide⟩
   let h' := (RzkCore.PrincipalLevel.univ (Γ := [(.id, .univ .zero)]) RzkCore.Level.zero).universeType
     (limits := testLimits) ⟨trivial, by decide⟩
-  exact ⟨rfl, ⟨rfl, .cons (.cons .nil h) h'⟩, rfl⟩
+  exact ⟨rfl, .boundedContext rfl (.cons (.cons .nil h) h'), rfl⟩
 
 private def newestSection : Section finiteFamilies (Γ := interpretedCtx.1) (fun _ => .universe 0) :=
   ⟨fun x => ⟨x, x.2⟩, rfl⟩

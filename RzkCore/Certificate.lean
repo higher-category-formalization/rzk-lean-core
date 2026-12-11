@@ -105,7 +105,7 @@ private def checkContext (limits : UniverseLimits) (ctx : Context) : Bool :=
 private theorem checkContext_sound {limits : UniverseLimits} {ctx : Context}
     (h : checkContext limits ctx = true) : CheckedContext limits ctx := by
   simp only [checkContext, Bool.and_eq_true] at h
-  exact ⟨h.1, checkTelescope_sound h.2⟩
+  exact .boundedContext h.1 (checkTelescope_sound h.2)
 
 private def noDependencies : DeclarationDependencies := ⟨[], []⟩
 

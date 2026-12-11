@@ -24,10 +24,29 @@ theorem CheckedTelescope.checkScope {limits : UniverseLimits} {Ξ : CubeCtx} {Γ
       obtain ⟨_, hlevel, _, _, _⟩ := hA
       simp [TyCtx.checkScope, ih, hlevel.checkScope (Ξ := Ξ)]
 
+private theorem Derivable.contextScope {limits : UniverseLimits} {j : Judgment}
+    (h : Derivable limits j) :
+    match j with
+    | .isContext ctx => ctx.checkScope = true
+    | _ => True := by
+  induction h
+  case boundedContext htopes htelescope =>
+    exact Bool.and_eq_true_iff.mpr ⟨htopes, htelescope.checkScope⟩
+  case extendContext _ _ hscope ih _ =>
+    simpa only [Context.checkScope, Context.withTerm, TyCtx.checkScope, Bool.and_eq_true] using
+      ⟨(Bool.and_eq_true_iff.mp ih).1,
+       (Bool.and_eq_true_iff.mp ih).2, hscope⟩
+  all_goals trivial
+
 /-- Checked contexts satisfy the structural scope check. -/
 theorem CheckedContext.checkScope {limits : UniverseLimits} {ctx : Context}
-    (h : CheckedContext limits ctx) : ctx.checkScope = true := by
-  simp [Context.checkScope, h.1, h.2.checkScope]
+    (h : CheckedContext limits ctx) : ctx.checkScope = true :=
+  h.contextScope
+
+/-- The topes of a checked context are scoped and sorted. -/
+theorem CheckedContext.topeScope {limits : UniverseLimits} {ctx : Context}
+    (h : CheckedContext limits ctx) : ctx.topes.all (Tope.checkScope ctx.cubes) = true :=
+  (Bool.and_eq_true_iff.mp h.checkScope).1
 
 /-- Every classifier of `U_l` is strictly higher than `l` and below the stack height. -/
 theorem UniverseType.univ_bounds {limits : UniverseLimits} {Γ : TyCtx} {l j : Level}
@@ -37,23 +56,25 @@ theorem UniverseType.univ_bounds {limits : UniverseLimits} {Γ : TyCtx} {l j : L
   cases hk
   exact ⟨Nat.lt_of_lt_of_le (Nat.lt_succ_self _) hle, hj.2⟩
 
-private theorem Derivable.univMember_boundsAux {limits : UniverseLimits} {judgment : Judgment}
+private theorem Derivable.univBoundsAux {limits : UniverseLimits} {judgment : Judgment}
     (h : Derivable limits judgment) :
     match judgment with
-    | .hasType _ (.univ l) (.univ j) =>
+    | .isType _ (.univ l) j | .hasType _ (.univ l) (.univ j) =>
         l.eval limits.valuation < j.eval limits.valuation ∧ j.eval limits.valuation < limits.height
     | _ => True := by
   induction h
-  case universeMember _ A _ _ htype =>
+  case typeForm _ A _ _ htype _ | universeMember _ A _ _ htype _ =>
     cases A <;> first | trivial | exact htype.univ_bounds
-  case memberLift _ t _ _ _ hj hle ih =>
+  case typeLift _ t _ _ _ hj hle ih | memberLift _ t _ _ _ hj hle ih =>
     cases t <;> first | trivial | exact ⟨Nat.lt_of_lt_of_le ih.1 hle, hj.2⟩
+  case typeOfMember _ t _ _ _ ih | memberOfType _ t _ _ ih =>
+    cases t <;> first | trivial | exact ih
   all_goals trivial
 
 theorem Derivable.univMember_bounds {limits : UniverseLimits} {ctx : Context} {l j : Level}
     (h : Derivable limits (.hasType ctx (.univ l) (.univ j))) :
     l.eval limits.valuation < j.eval limits.valuation ∧ j.eval limits.valuation < limits.height :=
-  h.univMember_boundsAux
+  h.univBoundsAux
 
 /-- Raising a universe classifier also preserves membership, including for a variable. -/
 theorem Derivable.liftUniverseMember {limits : UniverseLimits} {ctx : Context} {A : Expr} {l j : Level}
@@ -70,16 +91,13 @@ theorem Derivable.no_univ_self {limits : UniverseLimits} {ctx : Context} {l : Le
 /-- Forming a universe requires room in the stack for its classifier. -/
 theorem Derivable.univForm_bound {limits : UniverseLimits} {ctx : Context} {l j : Level}
     (h : Derivable limits (.isType ctx (.univ l) j)) :
-    l.eval limits.valuation + 1 < limits.height := by
-  cases h with
-  | typeForm _ htype =>
-      have hb := htype.univ_bounds
-      exact Nat.lt_of_le_of_lt hb.1 hb.2
+    l.eval limits.valuation + 1 < limits.height :=
+  Nat.lt_of_le_of_lt h.univBoundsAux.1 h.univBoundsAux.2
 
 private def twoLevels : UniverseLimits := ⟨0, fun _ => 0, 2⟩
 private def emptyContext : Context := ⟨[], [], []⟩
 private theorem emptyChecked (limits : UniverseLimits) : CheckedContext limits emptyContext :=
-  ⟨rfl, .nil⟩
+  .boundedContext rfl .nil
 
 private theorem allowsOne : twoLevels.Allows (.succ .zero) := ⟨trivial, by decide⟩
 
@@ -95,7 +113,8 @@ example : ¬ Derivable twoLevels (.isType emptyContext (.univ (.succ .zero)) (.s
 private def dependentContext : Context := ⟨[], [], [(.id, .var 0), (.id, .univ .zero)]⟩
 
 private theorem dependentChecked : CheckedContext twoLevels dependentContext := by
-  refine ⟨rfl, .cons (l := .zero) (.cons .nil ((PrincipalLevel.univ .zero).universeType allowsOne)) ?_⟩
+  refine .boundedContext rfl (.cons (l := .zero)
+    (.cons .nil ((PrincipalLevel.univ .zero).universeType allowsOne)) ?_)
   exact (PrincipalLevel.var (i := 0) rfl).universeType ⟨trivial, by decide⟩
 
 -- The newest variable's annotation refers to the older variable at index one after weakening.
@@ -104,12 +123,10 @@ example : Derivable twoLevels (.hasType dependentContext (.var 0) (.var 1)) :=
 
 private def invalidContext : Context := ⟨[], [], [(.id, .var 0)]⟩
 
-example : ¬ Derivable twoLevels (.isType invalidContext (.univ .zero) (.succ .zero)) := by
+example : ¬ CheckedContext twoLevels invalidContext := by
   intro h
-  cases h with
-  | typeForm hctx _ =>
-      have hscope := hctx.checkScope
-      change false = true at hscope
-      contradiction
+  have hscope := h.checkScope
+  change false = true at hscope
+  contradiction
 
 end RzkCore
