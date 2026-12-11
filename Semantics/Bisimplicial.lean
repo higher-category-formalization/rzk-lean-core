@@ -50,6 +50,16 @@ def BisimplicialHom.comp {X Y Z : BisimplicialSet.{u}}
   app p q x := g.app p q (f.app p q x)
   naturality h k x := by rw [f.naturality, g.naturality]
 
+theorem BisimplicialHom.ext {X Y : BisimplicialSet.{u}} {f g : BisimplicialHom X Y}
+    (h : ∀ p q x, f.app p q x = g.app p q x) : f = g := by
+  have apps : f.app = g.app := by
+    funext p q x
+    exact h p q x
+  cases f
+  cases g
+  cases apps
+  rfl
+
 /-- Functor laws for the restriction maps in the two simplicial directions. -/
 structure BisimplicialSet.IsDiagram (X : BisimplicialSet.{u}) : Prop where
   map_id : ∀ {p q} (x : X.obj p q), X.map (SimplexHom.id p) (SimplexHom.id q) x = x
