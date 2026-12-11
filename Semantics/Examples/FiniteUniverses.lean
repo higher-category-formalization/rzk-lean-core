@@ -1,4 +1,4 @@
-import Semantics.Validity
+import Semantics.ImplicitCoercions
 
 namespace Semantics
 
@@ -202,5 +202,121 @@ example : ¬ modelExample.Valid (.hasType rawCtx (.var 0) (.univ (.succ .zero)))
   subst G
   change none = some A' at ha
   contradiction
+
+
+/-! ## Two routes through a proper face, with an independently read source -/
+
+namespace CoercionExample
+open Implicit RzkCore
+
+private abbrev Base := interpretedCtx.1
+private def point (i : Fin 2) : Base := ⟨⟨(), (0 : Fin 2)⟩, i⟩
+private def atPoint (i : Fin 2) : Unit → Base := fun _ => point i
+
+private def constantCode (T : Type) (i : Fin 2) : twoUniverses.universes.Code T 0 :=
+  ⟨fun t => ⟨t, i⟩, rfl⟩
+
+-- The face is the locus where the newest variable is zero. At that locus
+-- the section has to agree with the indicated constant value.
+private def onFace (i : Fin 2) : Object twoUniverses Base where
+  level := 0
+  guard _ := True
+  stable _ _ _ := trivial
+  boundary {T} σ b := (∀ t, (σ t).2 = (0 : Fin 2)) ∧ b = constantCode T i
+
+private abbrev low := onFace 0
+
+private def varying : Family low where
+  get σ _ := ⟨fun t => ⟨t, (σ t).2⟩, rfl⟩
+  natural _ _ _ := rfl
+  satisfies σ _ b hb := by
+    rw [hb.2]
+    apply Subtype.ext
+    funext t
+    exact Sigma.ext rfl (heq_of_eq (hb.1 t))
+
+private def zeroFamily : Family low where
+  get _ _ := constantCode _ 0
+  natural _ _ _ := rfl
+  satisfies _ _ _ hb := hb.2.symm
+
+private abbrev high := (low.raise 1 (by decide)).free
+private def liftFirst : Path low high :=
+  .comp (forget _) (raise low 1 (by decide))
+private def forgetFirst : Path low high :=
+  .comp (freeRaise low 1 (by decide)) (forget low)
+
+theorem twoRoutes : liftFirst.map = forgetFirst.map := square low 1 (by decide)
+
+example : (((liftFirst.map varying).get (atPoint 0) trivial).val ()).2 = (0 : Fin 3) := rfl
+example : (((forgetFirst.map varying).get (atPoint 1) trivial).val ()).2 = (1 : Fin 3) := rfl
+example : (((liftFirst.map zeroFamily).get (atPoint 1) trivial).val ()).2 = (0 : Fin 3) := rfl
+example : (liftFirst.map varying).pull (atPoint 0) =
+    (forgetFirst.pull (atPoint 0)).map (varying.pull (atPoint 0)) := by
+  rw [twoRoutes]
+  exact forgetFirst.natural (atPoint 0) varying
+
+-- Narrow to the actual zero face, retaining the constrained codomain only
+-- where an argument can be supplied.
+private def faceOnly : Object twoUniverses Base where
+  level := 0
+  guard σ := ∀ t, (σ t).2 = (0 : Fin 2)
+  stable _ τ h t := h (τ t)
+  boundary {T} _ b := b = constantCode T 0
+
+private def shrink : Path low faceOnly :=
+  narrow low faceOnly rfl (fun _ _ => trivial) (fun _ h _ e => ⟨h, e⟩)
+
+example : (shrink.map varying).get (atPoint 0) (fun _ => rfl) = constantCode Unit 0 := rfl
+example : ¬ faceOnly.guard (atPoint 1) := fun h => (by decide : (1 : Fin 2) ≠ 0) (h ())
+
+-- A common forgetful target gives no invariant equality of boundary values.
+example : (onFace 1).free = low.free := rfl
+theorem forgettingIsDirectional : ¬ SameBoundary low low.free rfl := by
+  intro inv
+  exact (inv (atPoint 0) trivial trivial (constantCode Unit 0)).mp ⟨fun _ => rfl, rfl⟩
+
+theorem distinctBoundary : ¬ Nonempty (Path low (onFace 1)) := by
+  rintro ⟨s⟩
+  have impossible := (s.map varying).satisfies (atPoint 0) trivial (constantCode Unit 1)
+    ⟨fun _ => rfl, rfl⟩
+  have forced := (s.normal varying (atPoint 0) trivial).symm.trans impossible
+  exact (by decide : (0 : Fin 2) ≠ 1)
+    (congrArg (fun a : twoUniverses.universes.Code Unit 0 => (a.val ()).2) forced)
+
+-- The independently typed earlier term supplies U₀ as the header in #557.
+private def headerId : DeclarationId := ⟨"fixture", "1", "types", [], "small"⟩
+private def rootId : DeclarationId := ⟨"fixture", "1", "client", [], "readNewest"⟩
+private def header : Source.Entry := ⟨headerId, .univ .zero, .univ (.succ .zero)⟩
+private def env : Source.Environment := ⟨rawCtx, ["x", "y"], [header], [], 2⟩
+private def claim : Source.Claim := ⟨rootId, .imported headerId, .localName "x"⟩
+private def submitted : Source.Submission := ⟨env, claim, env.key rootId, [env.reference header], [],
+  .hasType rawCtx (.var 0) (.univ .zero)⟩
+
+private theorem valid : env.Valid := by
+  have ctx : Derivable env.limits (.isContext rawCtx) := .boundedContext rfl
+    (.cons (.cons .nil ((PrincipalLevel.univ .zero).universeType ⟨trivial, by decide⟩))
+      ((PrincipalLevel.univ .zero).universeType ⟨trivial, by decide⟩))
+  refine ⟨ctx, rfl, by decide, ?_⟩
+  intro row h
+  have e : row = header := List.mem_singleton.mp h
+  subst row
+  exact .memberOfType (ctx.univForm (l := .zero) ⟨trivial, by decide⟩)
+
+private theorem interpreted :
+    Denotes (env := env) modelExample interpretedCtx varying submitted :=
+  ⟨contextReady, trivial, .var 0, .univ .zero, rfl, rfl, rfl⟩
+
+theorem fromParsedClaim :
+    Source.Corresponds env claim submitted ∧ modelExample.Valid submitted.goal ∧
+    liftFirst.map varying = forgetFirst.map varying := by
+  have typed : Derivable env.limits submitted.goal :=
+    .var (i := 0) (A := .univ .zero) valid.context rfl
+  exact source_coherent (env := env) (ok := valid) (src := claim)
+    (sub := submitted) (sub' := submitted) rfl rfl typed interpreted interpreted liftFirst forgetFirst
+
+example : Source.binds valid {claim with body := .localName "y"} submitted = false := by rfl
+
+end CoercionExample
 
 end Semantics

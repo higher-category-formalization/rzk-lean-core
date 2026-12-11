@@ -11,6 +11,7 @@ import Semantics.ShapeContexts
 import Semantics.Examples.HorizontalInterval
 import Semantics.Restriction
 import Semantics.CoercionCoherence
+import Semantics.ImplicitCoercions
 import Semantics.ShapeProducts
 import Semantics.TopeElimination
 import Semantics.Examples.GuardedProductsAndTopeElimination
