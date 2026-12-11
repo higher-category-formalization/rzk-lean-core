@@ -98,7 +98,8 @@ private theorem TermSubst.reindex_precomp {Ξ' Ξ : CubeCtx} (τ : TermSubst) (�
     (σ : CubeSubst Ξ' Ξ) :
     TermSubst.reindexCube (fun i => τ (ρ i)) σ = fun i => τ.reindexCube σ (ρ i) := rfl
 
-private theorem Expr.substTerm_renameTerm (e : Expr) (Ξ : CubeCtx) (τ : TermSubst) (ρ : TermRenaming) :
+/-- Renaming before substitution selects the corresponding images. -/
+theorem Expr.substTerm_renameTerm (e : Expr) (Ξ : CubeCtx) (τ : TermSubst) (ρ : TermRenaming) :
     (e.renameTerm ρ).substTerm Ξ τ = e.substTerm Ξ (fun i => τ (ρ i)) := by
   induction e generalizing Ξ τ ρ <;>
     simp [Expr.renameTerm, Expr.substTerm, TermSubst.lift_precomp, TermSubst.reindex_precomp, *]
@@ -121,7 +122,8 @@ private theorem TermSubst.reindex_mapRename {Ξ' Ξ : CubeCtx} (τ : TermSubst) 
   funext i
   exact Expr.renameTerm_substCube _ _ _
 
-private theorem Expr.renameTerm_substTerm (e : Expr) (Ξ : CubeCtx) (τ : TermSubst) (ρ : TermRenaming) :
+/-- Renaming after substitution renames each image. -/
+theorem Expr.renameTerm_substTerm (e : Expr) (Ξ : CubeCtx) (τ : TermSubst) (ρ : TermRenaming) :
     (e.substTerm Ξ τ).renameTerm ρ = e.substTerm Ξ (fun i => (τ i).renameTerm ρ) := by
   induction e generalizing Ξ τ ρ <;>
     simp [Expr.renameTerm, Expr.substTerm, TermSubst.lift_mapRename, TermSubst.reindex_mapRename, *]
@@ -229,7 +231,7 @@ theorem Expr.checkScope_renameTerm {Ξ : CubeCtx} {source target : Nat} {e : Exp
 def TermSubst.Scoped (τ : TermSubst) (Ξ : CubeCtx) (source target : Nat) : Prop :=
   ∀ ⦃i⦄, i < source → (τ i).checkScope Ξ target = true
 
-private theorem TermSubst.Scoped.lift {Ξ : CubeCtx} {τ : TermSubst} {source target : Nat}
+theorem TermSubst.Scoped.lift {Ξ : CubeCtx} {τ : TermSubst} {source target : Nat}
     (h : τ.Scoped Ξ source target) : τ.lift.Scoped Ξ (source + 1) (target + 1) := by
   intro i hi
   cases i with
@@ -238,7 +240,7 @@ private theorem TermSubst.Scoped.lift {Ξ : CubeCtx} {τ : TermSubst} {source ta
       exact Expr.checkScope_renameTerm (fun {_} hlt => Nat.succ_lt_succ hlt)
         (h (Nat.lt_of_succ_lt_succ hi))
 
-private theorem TermSubst.Scoped.reindexCube {Ξ' Ξ : CubeCtx} {τ : TermSubst} {source target : Nat}
+theorem TermSubst.Scoped.reindexCube {Ξ' Ξ : CubeCtx} {τ : TermSubst} {source target : Nat}
     (h : τ.Scoped Ξ source target) (σ : CubeSubst Ξ' Ξ) :
     (τ.reindexCube σ).Scoped Ξ' source target := by
   intro i hi

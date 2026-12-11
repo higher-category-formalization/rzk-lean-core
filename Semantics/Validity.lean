@@ -95,6 +95,7 @@ theorem termDenotes_unique {ctx : RzkCore.Context} {G : InterpretedContext M.toS
 /-- A valid raw judgment exhibits real semantic data. Conversion compares the chosen
 interpretations by equality, and explicit subtyping exhibits a morphism over the context. -/
 def Valid : RzkCore.Judgment → Prop
+  | .isContext ctx => ∃ G, I.ContextReady ctx G
   | .isType ctx A l =>
       ∃ G, I.ContextReady ctx G ∧ ∃ A', I.interpType ctx G A = some A' ∧
         l.WellScoped limits.arity ∧

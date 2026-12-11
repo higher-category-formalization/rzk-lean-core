@@ -352,7 +352,7 @@ private def sampleInstance : SchemaInstance :=
   ⟨[], 2, [], .isType ⟨[], [], []⟩ (.univ .zero) (.succ .zero)⟩
 
 private theorem sampleDerivation : Derivable sampleInstance.limits sampleInstance.judgment :=
-  Derivable.univForm ⟨rfl, .nil⟩ ⟨trivial, by decide⟩
+  Derivable.univForm (.boundedContext rfl .nil) ⟨trivial, by decide⟩
 
 -- A tiny verifier for these ordering tests recognizes only the sample judgment. Its certificate
 -- supplies the test fixture's explicit reference trace. Source proofs use their own verifier.

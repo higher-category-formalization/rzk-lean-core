@@ -122,9 +122,12 @@ structure ShapeContextMap (target source : Context) where
   sorted : target.topes.all (Tope.checkScope target.cubes) = true
   entails : ∀ φ ∈ source.topes, TopeEntails target.cubes target.topes (φ.subst cubes)
 
-private theorem ShapeContextMap.checked {Δ Γ : Context} (map : ShapeContextMap Δ Γ)
-    {limits : UniverseLimits} (h : CheckedContext limits Γ) : CheckedContext limits Δ :=
-  ⟨map.sorted, map.types.symm ▸ h.2.substCube map.cubes⟩
+private def ShapeContextMap.withTerm {Δ Γ : Context} (map : ShapeContextMap Δ Γ) (A : Expr) :
+    ShapeContextMap (Δ.withTerm (A.substCube map.cubes)) (Γ.withTerm A) where
+  cubes := map.cubes
+  types := by simp [Context.withTerm, Context.substCube, map.types]
+  sorted := map.sorted
+  entails := map.entails
 
 private theorem ShapeContextMap.mapEntails {Δ Γ : Context} (map : ShapeContextMap Δ Γ)
     {φ : Tope} (h : TopeEntails Γ.cubes Γ.topes φ) :
@@ -164,13 +167,17 @@ private def ShapeContextMap.withGuard {Δ Γ : Context} (map : ShapeContextMap �
 /-- Every derivation in the current fragment has a checked local context. -/
 theorem Derivable.checkedContext {limits : UniverseLimits} {j : Judgment}
     (h : Derivable limits j) : CheckedContext limits j.context := by
-  induction h <;> assumption
+  induction h
+  case boundedContext hφ hΓ => exact .boundedContext hφ hΓ
+  case extendContext hctx hA hs _ _ => exact .extendContext hctx hA hs
+  all_goals assumption
 
-private theorem Derivable.guardScope {limits : UniverseLimits} {ctx : Context}
+/-- The guard in a well-formed family is scoped over the extended cube. -/
+theorem Derivable.guardScope {limits : UniverseLimits} {ctx : Context}
     {J : Cube} {φ : Tope} {A : Expr} {l : Level}
     (h : Derivable limits (.isType (ctx.withCubeGuard J φ) A l)) :
     φ.checkScope (J :: ctx.cubes) = true := by
-  have sorted := h.checkedContext.1
+  have sorted := h.checkedContext.topeScope
   simp only [Judgment.context, Context.withCubeGuard, Context.substCube, List.all_cons,
     Bool.and_eq_true] at sorted
   exact sorted.1
@@ -193,8 +200,18 @@ private theorem Tope.subst_inst {Ξ' Ξ : CubeCtx} (σ : CubeSubst Ξ' Ξ)
       (φ.subst (σ.lift J)).subst (CubeSubst.single (sorted.subst σ)) := by
   rw [← Tope.subst_comp, CubeSubst.comp_single, Tope.subst_comp]
 
+private theorem Expr.substTerm_single_substCube {Ξ' Ξ : CubeCtx}
+    (σ : CubeSubst Ξ' Ξ) (e arg : Expr) :
+    (e.substTerm Ξ (TermSubst.single arg)).substCube σ =
+      (e.substCube σ).substTerm Ξ' (TermSubst.single (arg.substCube σ)) := by
+  rw [Expr.substTerm_substCube]
+  congr
+  funext i
+  cases i <;> rfl
+
 /-- Change the cube and tope context of a raw judgment and reindex its expressions. -/
 def Judgment.reindexCube {Δ : Context} : (j : Judgment) → ShapeContextMap Δ j.context → Judgment
+  | .isContext _, _ => .isContext Δ
   | .isType _ A l, k => .isType Δ (A.substCube k.cubes) l
   | .hasType _ t A, k => .hasType Δ (t.substCube k.cubes) (A.substCube k.cubes)
   | .convType _ A B, k => .convType Δ (A.substCube k.cubes) (B.substCube k.cubes)
@@ -205,20 +222,70 @@ def Judgment.reindexCube {Δ : Context} : (j : Judgment) → ShapeContextMap Δ 
 theorem Derivable.reindexCube {limits : UniverseLimits} {j : Judgment} (h : Derivable limits j)
     {Δ : Context} (map : ShapeContextMap Δ j.context) : Derivable limits (j.reindexCube map) := by
   induction h generalizing Δ with
-  | typeForm hctx hA => exact .typeForm (map.checked hctx) (map.mapType hA)
-  | universeMember hctx hA => exact .universeMember (map.checked hctx) (map.mapType hA)
+  | boundedContext _ hΓ =>
+      exact .boundedContext map.sorted (map.types.symm ▸ hΓ.substCube map.cubes)
+  | @extendContext ctx A l _ _ hscope ihctx ihA =>
+      change ShapeContextMap Δ (ctx.withTerm A) at map
+      let older := { Δ with types := (ctx.substCube map.cubes).types }
+      let old : ShapeContextMap older ctx := ⟨map.cubes, rfl, map.sorted, map.entails⟩
+      have hΔ : older.withTerm (A.substCube map.cubes) = Δ := by
+        cases Δ
+        simpa only [older, Context.withTerm, Context.substCube, List.map_cons, Context.mk.injEq,
+          true_and] using map.types.symm
+      have hs := Expr.checkScope_substCube map.cubes hscope
+      change Derivable limits (.isContext Δ)
+      exact Eq.mp (congrArg (fun c => Derivable limits (.isContext c)) hΔ)
+        (Derivable.extendContext (ihctx old) (ihA old)
+          (by simpa only [older, Context.substCube, List.length_map] using hs))
+  | typeForm _ hA ih => exact .typeForm (ih map) (map.mapType hA)
+  | universeMember _ hA ih => exact .universeMember (ih map) (map.mapType hA)
+  | typeLift _ hj hle ih => exact .typeLift (ih map) hj hle
+  | typeOfMember _ hl ih => exact .typeOfMember (ih map) hl
+  | memberOfType _ ih => exact .memberOfType (ih map)
   | memberLift _ hj hle ih => exact .memberLift (ih map) hj hle
-  | @var ctx i A hctx hget =>
+  | @var ctx i A _ hget ih =>
       have hget' : Δ.types[i]? = some (.id, A.substCube map.cubes) := by
         rw [map.types]
         simp [Judgment.context, Context.substCube, List.getElem?_map, hget]
       simpa only [Judgment.reindexCube, Expr.substCube, Expr.renameTerm_substCube] using
-        (Derivable.var (map.checked hctx) hget')
-  | @shapeForm ctx J φ A l hctx hA ih =>
-      exact .shapeForm (map.checked hctx) (ih (map.withGuard J φ hA.guardScope))
-  | @shapeLam ctx J φ A body l hctx hA hbody ihA ihbody =>
+        (Derivable.var (ih map) hget')
+  | @piForm ctx A B l k _ _ hk ihA ihB =>
+      exact .piForm (ihA map) (ihB (map.withTerm A)) hk
+  | @piLam ctx A B body l k _ _ _ ihA ihB ihbody =>
+      exact .piLam (ihA map) (ihB (map.withTerm A)) (ihbody (map.withTerm A))
+  | @piApp ctx A B f arg _ _ ihf iharg =>
+      change ShapeContextMap Δ ctx at map
+      change Derivable limits (.hasType Δ (.app (f.substCube map.cubes) (arg.substCube map.cubes))
+        ((B.substTerm ctx.cubes (TermSubst.single arg)).substCube map.cubes))
+      exact (Expr.substTerm_single_substCube map.cubes B arg).symm ▸
+        Derivable.piApp (ihf map) (iharg map)
+  | typeRefl _ hscope ih =>
+      exact .typeRefl (ih map) (by
+        rw [map.types]
+        simpa only [Context.substCube, List.length_map, Judgment.context] using
+          Expr.checkScope_substCube _ hscope)
+  | @piCongr ctx A A' B B' l k i _ _ _ _ _ ihA ih ih' ihDom ihCod =>
+      exact .piCongr (ihA map) (ih map) (ih' map) (ihDom map) (ihCod (map.withTerm A))
+  | @piBeta ctx A B body arg l k _ _ _ _ hscope ihA ihB ihbody iharg =>
+      change ShapeContextMap Δ ctx at map
+      change Derivable limits (.convTerm Δ
+        (.app (.lam (A.substCube map.cubes) (body.substCube map.cubes)) (arg.substCube map.cubes))
+        ((body.substTerm ctx.cubes (TermSubst.single arg)).substCube map.cubes)
+        ((B.substTerm ctx.cubes (TermSubst.single arg)).substCube map.cubes))
+      have hLength : Δ.types.length = ctx.types.length := by
+        simpa only [Context.substCube, List.length_map] using congrArg List.length map.types
+      have hs : (arg.substCube map.cubes).checkScope Δ.cubes Δ.types.length = true := by
+        rw [hLength]
+        exact Expr.checkScope_substCube map.cubes hscope
+      have beta := Derivable.piBeta (ctx := Δ) (ihA map) (ihB (map.withTerm A))
+        (ihbody (map.withTerm A)) (iharg map) hs
+      exact (Expr.substTerm_single_substCube map.cubes body arg).symm ▸
+        (Expr.substTerm_single_substCube map.cubes B arg).symm ▸ beta
+  | @shapeForm ctx J φ A l _ hA ihctx ih =>
+      exact .shapeForm (ihctx map) (ih (map.withGuard J φ hA.guardScope))
+  | @shapeLam ctx J φ A body l _ hA hbody ihctx ihA ihbody =>
       let under := map.withGuard J φ hA.guardScope
-      exact .shapeLam (map.checked hctx) (ihA under) (ihbody under)
+      exact .shapeLam (ihctx map) (ihA under) (ihbody under)
   | @shapeApp ctx J φ A f arg sorted _ hφ ih =>
       change ShapeContextMap Δ ctx at map
       change Derivable limits (.hasType Δ
@@ -227,7 +294,7 @@ theorem Derivable.reindexCube {limits : UniverseLimits} {j : Judgment} (h : Deri
       have reindexed := Derivable.shapeApp (sorted.subst map.cubes) (ih map)
         (Tope.subst_inst map.cubes sorted φ ▸ map.mapEntails hφ)
       exact (Expr.substCube_inst map.cubes sorted A).symm ▸ reindexed
-  | @shapeBeta ctx J φ A body l arg sorted hctx hA hbody hφ ihA ihbody =>
+  | @shapeBeta ctx J φ A body l arg sorted _ hA hbody hφ ihctx ihA ihbody =>
       change ShapeContextMap Δ ctx at map
       let under := map.withGuard J φ hA.guardScope
       change Derivable limits (.convTerm Δ
@@ -235,7 +302,7 @@ theorem Derivable.reindexCube {limits : UniverseLimits} {j : Judgment} (h : Deri
           (arg.subst map.cubes))
         ((body.substCube (CubeSubst.single sorted)).substCube map.cubes)
         ((A.substCube (CubeSubst.single sorted)).substCube map.cubes))
-      have reindexed := Derivable.shapeBeta (sorted.subst map.cubes) (map.checked hctx) (ihA under) (ihbody under)
+      have reindexed := Derivable.shapeBeta (sorted.subst map.cubes) (ihctx map) (ihA under) (ihbody under)
         (Tope.subst_inst map.cubes sorted φ ▸ map.mapEntails hφ)
       exact (Expr.substCube_inst map.cubes sorted body).symm ▸
         (Expr.substCube_inst map.cubes sorted A).symm ▸ reindexed
@@ -258,7 +325,7 @@ def ShapeContextMap.substitution {Γ : Context} {Ξ' : CubeCtx}
 /-- Cube substitution preserves any judgment in the current fragment. -/
 theorem Derivable.substCube {limits : UniverseLimits} {j : Judgment}
     (h : Derivable limits j) {Ξ' : CubeCtx} (σ : CubeSubst Ξ' j.context.cubes) :
-    Derivable limits (j.reindexCube (ShapeContextMap.substitution σ h.checkedContext.1)) :=
+    Derivable limits (j.reindexCube (ShapeContextMap.substitution σ h.checkedContext.topeScope)) :=
   h.reindexCube _
 
 /-- Refine only the tope assumptions, retaining the cube and ordinary contexts. -/
@@ -273,6 +340,7 @@ def ShapeContextMap.refinement {Γ : Context} (Ψ : TopeCtx)
 
 /-- Replace the context of a judgment, leaving its raw expressions intact. -/
 def Judgment.withContext (Δ : Context) : Judgment → Judgment
+  | .isContext _ => .isContext Δ
   | .isType _ A l => .isType Δ A l
   | .hasType _ t A => .hasType Δ t A
   | .convType _ A B => .convType Δ A B
@@ -320,7 +388,7 @@ theorem Derivable.shapeBetaRhs {limits : UniverseLimits} {ctx : Context}
     (hφ : TopeEntails ctx.cubes ctx.topes (φ.subst (CubeSubst.single sorted))) :
     Derivable limits (.hasType ctx (body.substCube (CubeSubst.single sorted))
       (A.substCube (CubeSubst.single sorted))) :=
-  hbody.reindexCube (ShapeContextMap.instantiate sorted hctx.1 hφ)
+  hbody.reindexCube (ShapeContextMap.instantiate sorted hctx.topeScope hφ)
 
 namespace ShapeTypingTests
 
@@ -336,11 +404,11 @@ private theorem telescope : CheckedTelescope limits context.types := by
   · exact ⟨trivial, by decide⟩
   · exact (PrincipalLevel.var (i := 0) rfl).universeType ⟨trivial, by decide⟩
 
-private theorem checked : CheckedContext limits context := ⟨rfl, telescope⟩
+private theorem checked : CheckedContext limits context := .boundedContext rfl telescope
 
 private theorem checkedGuard :
     CheckedContext limits (context.withCubeGuard .interval guard) :=
-  ⟨rfl, telescope⟩
+  .boundedContext rfl telescope
 
 private theorem bodyType :
     Derivable limits (.isType (context.withCubeGuard .interval guard) (.var 1) .zero) :=

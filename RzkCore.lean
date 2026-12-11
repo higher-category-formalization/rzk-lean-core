@@ -12,3 +12,4 @@ import RzkCore.Instantiation
 import RzkCore.Declarations
 import RzkCore.Certificate
 import RzkCore.ShapeTyping
+import RzkCore.DependentPi
