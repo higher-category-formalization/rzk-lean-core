@@ -7,3 +7,4 @@ import RzkCore.Judgment
 import RzkCore.ShapeSubstitution
 import RzkCore.Scope
 import RzkCore.TermSubstitution
+import RzkCore.Bounded
