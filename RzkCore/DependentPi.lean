@@ -298,7 +298,7 @@ private theorem Derivable.reindexTerms {limits : UniverseLimits} (action : TermA
       exact .idBeta (ihA map) (iha map) tId (ihB motive) hd
 
   | typeEqStep _ _ _ ihA ihB ihEq => exact .typeEqStep (ihA map) (ihB map) (ihEq map)
-  | termEqStep _ _ _ _ ihA iha ihb ihEq => exact .termEqStep (ihA map) (iha map) (ihb map) (ihEq map)
+  | termEqStep _ _ _ iha ihb ihEq => exact .termEqStep (iha map) (ihb map) (ihEq map)
   | typeSymm _ ih => exact .typeSymm (ih map)
   | typeTrans _ _ ihAB ihBC => exact .typeTrans (ihAB map) (ihBC map)
   | termSymm _ ih => exact .termSymm (ih map)
@@ -307,7 +307,7 @@ private theorem Derivable.reindexTerms {limits : UniverseLimits} (action : TermA
       let wellScoped := (action.checked map).scopeProof
       exact .codeCongr (ihA map) (ihB map) (ihEq map)
         (Expr.checkScope_substTerm wellScoped hsA) (Expr.checkScope_substTerm wellScoped hsB)
-  | typeEqCodes _ _ ih ihU => exact .typeEqCodes (ih map) (ihU map)
+  | typeEqCodes _ ih => exact .typeEqCodes (ih map)
   | typeEqLift _ hBound hLe ih => exact .typeEqLift (ih map) hBound hLe
   | piTypeCongr _ _ _ _ hCod ihA ihAB ihAB' ihDom ihCod =>
       exact .piTypeCongr (ihA map) (ihAB map) (ihAB' map) (ihDom map)
@@ -331,23 +331,27 @@ private theorem Derivable.reindexTerms {limits : UniverseLimits} (action : TermA
       let wellScoped := (action.checked map).scopeProof
       exact .idCongr (ihA map) (ihB map) (ihType map) (iha map) (ihb map)
         (Expr.checkScope_substTerm wellScoped hsA) (Expr.checkScope_substTerm wellScoped hsB)
-  | restrictCongr _ _ _ hEq hsA hsB ihA ihB ihType ihEq =>
+  | @restrictCongr ctx A B a b φ ψ l _ _ _ _ hForward hBack hsA hsB ihA ihB ihType ihEq =>
       let wellScoped := (action.checked map).scopeProof
+      have sortedLeft : φ.checkScope ctx.cubes = true :=
+        (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp hsA).1).2
+      have sortedRight : ψ.checkScope ctx.cubes = true :=
+        (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp hsB).1).2
+      let left := action.liftFace map sortedLeft
       exact .restrictCongr (ihA map) (ihB map) (ihType map)
-        (ihEq (action.liftFace map hEq.checkedContext.faceScope))
+        (ihEq (action.liftFace left sortedRight)) hForward hBack
         (Expr.checkScope_substTerm wellScoped hsA) (Expr.checkScope_substTerm wellScoped hsB)
-  | lamCongr _ hB _ _ ihA ihB ihPi ihEq =>
+  | lamCongr _ hB _ ihA ihB ihEq =>
       have under := action.liftTerm map (ihA map) hB.checkedContext.annotationScope
-      exact .lamCongr (ihA map) (ihB under) (ihPi map) (ihEq under)
-  | @appCongr ctx A B f g a l _ _ _ ihEq iha ihB =>
+      exact .lamCongr (ihA map) (ihB under) (ihEq under)
+  | @appCongr ctx A B f g a _ _ ihEq iha =>
       change action.map ctx Δ τ at map
-      have formed := ihB map
-      simp only [Judgment.substTerm, Judgment.context] at formed ⊢
-      rw [Expr.substTerm_single_after B a ctx.cubes τ] at formed ⊢
-      exact .appCongr (ihEq map) (iha map) formed
+      simp only [Judgment.substTerm, Judgment.context]
+      rw [Expr.substTerm_single_after B a ctx.cubes τ]
+      exact .appCongr (ihEq map) (iha map)
   | castCongr _ _ ihType ihTerm => exact .castCongr (ihType map) (ihTerm map)
-  | termCover _ _ _ hLeft hRight hcover ihA iha ihb ihLeft ihRight =>
-      exact .termCover (ihA map) (iha map) (ihb map)
+  | termCover _ _ hLeft hRight hcover iha ihb ihLeft ihRight =>
+      exact .termCover (iha map) (ihb map)
         (ihLeft (action.liftFace map hLeft.checkedContext.faceScope))
         (ihRight (action.liftFace map hRight.checkedContext.faceScope)) hcover
   | subConv _ ih => exact .subConv (ih map)
@@ -674,7 +678,7 @@ private theorem Derivable.conversionScopeAux {limits : UniverseLimits} {j : Judg
     simp only [Context.withCubeGuard, Context.substCube, List.length_map] at ihEq
     exact ⟨⟨guard, ihEq.1⟩, ⟨guard, ihEq.2⟩⟩
   case idCongr _ _ _ _ _ hsA hsB _ _ _ _ _ => exact ⟨hsA, hsB⟩
-  case restrictCongr _ _ _ _ hsA hsB _ _ _ _ => exact ⟨hsA, hsB⟩
+  case restrictCongr _ _ _ _ _ _ hsA hsB _ _ _ _ => exact ⟨hsA, hsB⟩
   all_goals trivial
 
 /-- Type conversion checks the scope of both types, including their dependent codomains. -/

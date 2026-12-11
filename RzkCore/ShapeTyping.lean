@@ -431,14 +431,14 @@ theorem Derivable.reindexCube {limits : UniverseLimits} {j : Judgment} (h : Deri
       exact .idBeta (ihA map) (iha map) hId (ihB (map.withPath A a)) hd
 
   | typeEqStep _ _ _ ihA ihB ihEq => exact .typeEqStep (ihA map) (ihB map) (ihEq map)
-  | termEqStep _ _ _ _ ihA iha ihb ihEq => exact .termEqStep (ihA map) (iha map) (ihb map) (ihEq map)
+  | termEqStep _ _ _ iha ihb ihEq => exact .termEqStep (iha map) (ihb map) (ihEq map)
   | typeSymm _ ih => exact .typeSymm (ih map)
   | typeTrans _ _ ihAB ihBC => exact .typeTrans (ihAB map) (ihBC map)
   | termSymm _ ih => exact .termSymm (ih map)
   | termTrans _ _ ihab ihbc => exact .termTrans (ihab map) (ihbc map)
   | codeCongr _ _ _ hsA hsB ihA ihB ihEq =>
       exact .codeCongr (ihA map) (ihB map) (ihEq map) (map.mapExprScope hsA) (map.mapExprScope hsB)
-  | typeEqCodes _ _ ih ihU => exact .typeEqCodes (ih map) (ihU map)
+  | typeEqCodes _ ih => exact .typeEqCodes (ih map)
   | typeEqLift _ hBound hLe ih => exact .typeEqLift (ih map) hBound hLe
   | piTypeCongr _ _ _ _ _ ihA ihAB ihAB' ihDom ihCod =>
       exact .piTypeCongr (ihA map) (ihAB map) (ihAB' map) (ihDom map) (ihCod (map.withTerm _))
@@ -457,22 +457,27 @@ theorem Derivable.reindexCube {limits : UniverseLimits} {j : Judgment} (h : Deri
   | idCongr _ _ _ _ _ hsA hsB ihA ihB ihType iha ihb =>
       exact .idCongr (ihA map) (ihB map) (ihType map) (iha map) (ihb map)
         (map.mapExprScope hsA) (map.mapExprScope hsB)
-  | restrictCongr _ _ _ hEq hsA hsB ihA ihB ihType ihEq =>
-      exact .restrictCongr (ihA map) (ihB map) (ihType map)
-        (ihEq (map.withFace _ hEq.checkedContext.faceScope))
+  | @restrictCongr ctx A B a b φ ψ l _ _ _ _ hForward hBack hsA hsB ihA ihB ihType ihEq =>
+      have sortedLeft : φ.checkScope ctx.cubes = true :=
+        (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp hsA).1).2
+      have sortedRight : ψ.checkScope ctx.cubes = true :=
+        (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp hsB).1).2
+      let left := map.withFace φ sortedLeft
+      let right := map.withFace ψ sortedRight
+      exact .restrictCongr (ihA map) (ihB map) (ihType map) (ihEq (left.withFace ψ sortedRight))
+        (left.mapEntails hForward) (right.mapEntails hBack)
         (map.mapExprScope hsA) (map.mapExprScope hsB)
-  | @lamCongr ctx A B a b l k m _ _ _ _ ihA ihB ihPi ihEq =>
+  | @lamCongr ctx A B a b l k _ _ _ ihA ihB ihEq =>
       let under := map.withTerm A
-      exact .lamCongr (ihA map) (ihB under) (ihPi map) (ihEq under)
-  | @appCongr ctx A B f g a l _ _ _ ihEq iha ihB =>
+      exact .lamCongr (ihA map) (ihB under) (ihEq under)
+  | @appCongr ctx A B f g a _ _ ihEq iha =>
       change ShapeContextMap Δ ctx at map
-      have formed := ihB map
-      simp only [Judgment.reindexCube] at formed ⊢
-      erw [Expr.substTerm_single_substCube map.cubes B a] at formed ⊢
-      exact .appCongr (ihEq map) (iha map) formed
+      simp only [Judgment.reindexCube]
+      erw [Expr.substTerm_single_substCube map.cubes B a]
+      exact .appCongr (ihEq map) (iha map)
   | castCongr _ _ ihType ihTerm => exact .castCongr (ihType map) (ihTerm map)
-  | termCover _ _ _ hLeft hRight hcover ihA iha ihb ihLeft ihRight =>
-      exact .termCover (ihA map) (iha map) (ihb map)
+  | termCover _ _ hLeft hRight hcover iha ihb ihLeft ihRight =>
+      exact .termCover (iha map) (ihb map)
         (ihLeft (map.withFace _ hLeft.checkedContext.faceScope))
         (ihRight (map.withFace _ hRight.checkedContext.faceScope)) (map.mapEntails hcover)
   | subConv _ ih => exact .subConv (ih map)

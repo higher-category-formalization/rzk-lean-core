@@ -356,8 +356,7 @@ inductive Derivable (limits : UniverseLimits) : Judgment → Prop where
   | typeEqStep {ctx : Context} {A B : Expr} {l : Level} :
       Derivable limits (.isType ctx A l) → Derivable limits (.isType ctx B l) →
       Derivable limits (.convType ctx A B) → Derivable limits (.typeEq ctx A B l)
-  | termEqStep {ctx : Context} {a b A : Expr} {l : Level} :
-      Derivable limits (.isType ctx A l) →
+  | termEqStep {ctx : Context} {a b A : Expr} :
       Derivable limits (.hasType ctx a A) → Derivable limits (.hasType ctx b A) →
       Derivable limits (.convTerm ctx a b A) → Derivable limits (.termEq ctx a b A)
   | typeSymm {ctx : Context} {A B : Expr} {l : Level} :
@@ -378,7 +377,7 @@ inductive Derivable (limits : UniverseLimits) : Judgment → Prop where
       B.checkScope ctx.cubes ctx.types.length = true →
       Derivable limits (.typeEq ctx A B l)
   | typeEqCodes {ctx : Context} {A B : Expr} {l : Level} :
-      Derivable limits (.typeEq ctx A B l) → Derivable limits (.isType ctx (.univ l) (.succ l)) →
+      Derivable limits (.typeEq ctx A B l) →
       Derivable limits (.termEq ctx A B (.univ l))
   | typeEqLift {ctx : Context} {A B : Expr} {l k : Level} :
       Derivable limits (.typeEq ctx A B l) → limits.Allows k →
@@ -422,24 +421,24 @@ inductive Derivable (limits : UniverseLimits) : Judgment → Prop where
       (.id A a b : Expr).checkScope ctx.cubes ctx.types.length = true →
       (.id B a' b' : Expr).checkScope ctx.cubes ctx.types.length = true →
       Derivable limits (.typeEq ctx (.id A a b) (.id B a' b') l)
-  | restrictCongr {ctx : Context} {A B a b : Expr} {φ : Tope} {l : Level} :
+  | restrictCongr {ctx : Context} {A B a b : Expr} {φ ψ : Tope} {l : Level} :
       Derivable limits (.isType ctx (.restrict A φ a) l) →
-      Derivable limits (.isType ctx (.restrict B φ b) l) →
+      Derivable limits (.isType ctx (.restrict B ψ b) l) →
       Derivable limits (.typeEq ctx A B l) →
-      Derivable limits (.termEq (ctx.withFace φ) a b A) →
+      Derivable limits (.termEq ((ctx.withFace φ).withFace ψ) a b A) →
+      TopeEntails ctx.cubes (ctx.withFace φ).topes ψ →
+      TopeEntails ctx.cubes (ctx.withFace ψ).topes φ →
       (.restrict A φ a : Expr).checkScope ctx.cubes ctx.types.length = true →
-      (.restrict B φ b : Expr).checkScope ctx.cubes ctx.types.length = true →
-      Derivable limits (.typeEq ctx (.restrict A φ a) (.restrict B φ b) l)
-  | lamCongr {ctx : Context} {A B a b : Expr} {l k m : Level} :
+      (.restrict B ψ b : Expr).checkScope ctx.cubes ctx.types.length = true →
+      Derivable limits (.typeEq ctx (.restrict A φ a) (.restrict B ψ b) l)
+  | lamCongr {ctx : Context} {A B a b : Expr} {l k : Level} :
       Derivable limits (.isType ctx A l) →
       Derivable limits (.isType (ctx.withTerm A) B k) →
-      Derivable limits (.isType ctx (.pi A B) m) →
       Derivable limits (.termEq (ctx.withTerm A) a b B) →
       Derivable limits (.termEq ctx (.lam A a) (.lam A b) (.pi A B))
-  | appCongr {ctx : Context} {A B f g a : Expr} {l : Level} :
+  | appCongr {ctx : Context} {A B f g a : Expr} :
       Derivable limits (.termEq ctx f g (.pi A B)) →
       Derivable limits (.hasType ctx a A) →
-      Derivable limits (.isType ctx (B.substTerm ctx.cubes (TermSubst.single a)) l) →
       Derivable limits (.termEq ctx (.app f a) (.app g a)
         (B.substTerm ctx.cubes (TermSubst.single a)))
   | castCongr {ctx : Context} {A B a b : Expr} {l : Level} :
@@ -447,8 +446,7 @@ inductive Derivable (limits : UniverseLimits) : Judgment → Prop where
       Derivable limits (.termEq ctx
         (.coerce (.lam A (.var 0)) B a) (.coerce (.lam A (.var 0)) B b) B)
   /-- A covered equality has a common ambient type and two local comparisons. -/
-  | termCover {ctx : Context} {A a b : Expr} {φ ψ : Tope} {l : Level} :
-      Derivable limits (.isType ctx A l) →
+  | termCover {ctx : Context} {A a b : Expr} {φ ψ : Tope} :
       Derivable limits (.hasType ctx a A) → Derivable limits (.hasType ctx b A) →
       Derivable limits (.termEq (ctx.withFace φ) a b A) →
       Derivable limits (.termEq (ctx.withFace ψ) a b A) →

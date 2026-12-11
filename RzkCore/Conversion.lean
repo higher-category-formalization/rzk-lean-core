@@ -15,35 +15,32 @@ private theorem Derivable.equalityFormation {limits : UniverseLimits} {j : Judgm
     (h : Derivable limits j) :
     match j with
     | .typeEq Γ A B l => Derivable limits (.isType Γ A l) ∧ Derivable limits (.isType Γ B l)
-    | .termEq Γ a b A => (∃ l, Derivable limits (.isType Γ A l)) ∧
-        Derivable limits (.hasType Γ a A) ∧ Derivable limits (.hasType Γ b A)
+    | .termEq Γ a b A => Derivable limits (.hasType Γ a A) ∧ Derivable limits (.hasType Γ b A)
     | _ => True := by
   induction h
   case typeEqStep hA hB _ _ _ _ => exact ⟨hA, hB⟩
-  case termEqStep hA ha hb _ _ _ _ _ => exact ⟨⟨_, hA⟩, ha, hb⟩
+  case termEqStep ha hb _ _ _ _ => exact ⟨ha, hb⟩
   case typeSymm _ ih => exact ⟨ih.2, ih.1⟩
   case typeTrans _ _ ihAB ihBC => exact ⟨ihAB.1, ihBC.2⟩
-  case termSymm _ ih => exact ⟨ih.1, ih.2.2, ih.2.1⟩
-  case termTrans _ _ ihab ihbc => exact ⟨ihab.1, ihab.2.1, ihbc.2.2⟩
+  case termSymm _ ih => exact ⟨ih.2, ih.1⟩
+  case termTrans _ _ ihab ihbc => exact ⟨ihab.1, ihbc.2⟩
   case codeCongr hA hB _ _ _ _ _ _ => exact ⟨hA, hB⟩
-  case typeEqCodes _ hU ih _ => exact ⟨⟨_, hU⟩, .memberOfType ih.1, .memberOfType ih.2⟩
+  case typeEqCodes _ ih => exact ⟨.memberOfType ih.1, .memberOfType ih.2⟩
   case typeEqLift _ hBound hLe ih => exact ⟨.typeLift ih.1 hBound hLe, .typeLift ih.2 hBound hLe⟩
   case piTypeCongr _ hA hB _ _ _ _ _ _ _ | sigmaCongr _ hA hB _ _ _ _ _ _ _ =>
     exact ⟨hA, hB⟩
   case familyTypeCongr _ hB _ _ hsa hsb _ _ ihEq =>
-    exact ⟨hB.substTerm (CheckedTermSubst.single ihEq.2.1 hsa),
-      hB.substTerm (CheckedTermSubst.single ihEq.2.2 hsb)⟩
+    exact ⟨hB.substTerm (CheckedTermSubst.single ihEq.1 hsa),
+      hB.substTerm (CheckedTermSubst.single ihEq.2 hsb)⟩
   case shapeCongr hA hB _ _ _ _ => exact ⟨hA, hB⟩
   case idCongr hA hB _ _ _ _ _ _ _ _ _ _ => exact ⟨hA, hB⟩
-  case restrictCongr hA hB _ _ _ _ _ _ _ _ => exact ⟨hA, hB⟩
-  case lamCongr hA hB hPi _ _ _ _ ih =>
-    exact ⟨⟨_, hPi⟩, .piLam hA hB ih.2.1, .piLam hA hB ih.2.2⟩
-  case appCongr _ ha hB ihEq _ _ =>
-    exact ⟨⟨_, hB⟩, .piApp ihEq.2.1 ha, .piApp ihEq.2.2 ha⟩
+  case restrictCongr hA hB _ _ _ _ _ _ _ _ _ _ => exact ⟨hA, hB⟩
+  case lamCongr hA hB _ _ _ ih => exact ⟨.piLam hA hB ih.1, .piLam hA hB ih.2⟩
+  case appCongr _ ha ihEq _ => exact ⟨.piApp ihEq.1 ha, .piApp ihEq.2 ha⟩
   case castCongr hType _ ihType ihTerms =>
-    exact ⟨⟨_, ihType.2⟩, .coerceApp (.subConv hType) ihType.2 ihTerms.2.1,
-      .coerceApp (.subConv hType) ihType.2 ihTerms.2.2⟩
-  case termCover hA ha hb _ _ _ _ _ _ _ _ => exact ⟨⟨_, hA⟩, ha, hb⟩
+    exact ⟨.coerceApp (.subConv hType) ihType.2 ihTerms.1,
+      .coerceApp (.subConv hType) ihType.2 ihTerms.2⟩
+  case termCover ha hb _ _ _ _ _ _ _ => exact ⟨ha, hb⟩
   all_goals trivial
 
 /-- Both endpoints of type equality are formed at the stated classifier. -/
@@ -52,11 +49,10 @@ theorem Derivable.typeEqFormed {limits : UniverseLimits} {Γ : Context} {A B : E
     Derivable limits (.isType Γ A l) ∧ Derivable limits (.isType Γ B l) :=
   h.equalityFormation
 
-/-- Both endpoints of term equality inhabit the same formed type. -/
+/-- Both terms have the common checked type, including a classifier at the top level. -/
 theorem Derivable.termEqTyped {limits : UniverseLimits} {Γ : Context} {a b A : Expr}
     (h : Derivable limits (.termEq Γ a b A)) :
-    (∃ l, Derivable limits (.isType Γ A l)) ∧
-      Derivable limits (.hasType Γ a A) ∧ Derivable limits (.hasType Γ b A) :=
+    Derivable limits (.hasType Γ a A) ∧ Derivable limits (.hasType Γ b A) :=
   h.equalityFormation
 
 theorem Derivable.typeEqRefl {limits : UniverseLimits} {Γ : Context} {A : Expr} {l : Level}
@@ -64,10 +60,10 @@ theorem Derivable.typeEqRefl {limits : UniverseLimits} {Γ : Context} {A : Expr}
     Derivable limits (.typeEq Γ A A l) :=
   .typeEqStep hA hA (.typeRefl hA hs)
 
-theorem Derivable.termEqRefl {limits : UniverseLimits} {Γ : Context} {a A : Expr} {l : Level}
-    (hA : Derivable limits (.isType Γ A l)) (ha : Derivable limits (.hasType Γ a A)) :
+theorem Derivable.termEqRefl {limits : UniverseLimits} {Γ : Context} {a A : Expr}
+    (ha : Derivable limits (.hasType Γ a A)) :
     Derivable limits (.termEq Γ a a A) :=
-  .termEqStep hA ha ha (.termRefl ha)
+  .termEqStep ha ha (.termRefl ha)
 
 /-- The raw witness for converting a typed term along a certified equality. -/
 def Expr.cast (t A B : Expr) : Expr := .coerce (.lam A (.var 0)) B t
@@ -160,20 +156,18 @@ theorem Derivable.recOrSwap {limits : UniverseLimits} {Γ : Context} {A a b : Ex
       (.disjIntroL (.assume (List.mem_cons_self ..)))
   have original := Derivable.recOrEq hA ha hb overlap cover
   have reversed := Derivable.recOrEq hA hb ha revOverlap revCover
-  apply Derivable.termCover hA original reversed (φ := φ) (ψ := ψ) _ _ cover
+  apply Derivable.termCover original reversed (φ := φ) (ψ := ψ) _ _ cover
   · have assumed : TopeEntails Γ.cubes (Γ.withFace φ).topes φ := .assume (List.mem_cons_self ..)
-    have onFace := hA.assumeFace hφ
     have old := original.assumeFace hφ
     have new := reversed.assumeFace hφ
-    exact .termTrans (.termEqStep onFace old ha
+    exact .termTrans (.termEqStep old ha
       (.recOrBetaLeft old (ha.assumeFace hφ) assumed))
-      (.termSymm (.termEqStep onFace new ha (.recOrBetaRight new (ha.assumeFace hφ) assumed)))
+      (.termSymm (.termEqStep new ha (.recOrBetaRight new (ha.assumeFace hφ) assumed)))
   · have assumed : TopeEntails Γ.cubes (Γ.withFace ψ).topes ψ := .assume (List.mem_cons_self ..)
-    have onFace := hA.assumeFace hψ
     have old := original.assumeFace hψ
     have new := reversed.assumeFace hψ
-    exact .termTrans (.termEqStep onFace old hb
+    exact .termTrans (.termEqStep old hb
       (.recOrBetaRight old (hb.assumeFace hψ) assumed))
-      (.termSymm (.termEqStep onFace new hb (.recOrBetaLeft new (hb.assumeFace hψ) assumed)))
+      (.termSymm (.termEqStep new hb (.recOrBetaLeft new (hb.assumeFace hψ) assumed)))
 
 end RzkCore

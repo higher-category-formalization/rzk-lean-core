@@ -20,7 +20,7 @@ private theorem betaCodes {Γ : Context} (h : CheckedContext limits Γ) :
     Derivable limits (.termEq Γ redex .unitType U₀) := by
   have domain := Derivable.unitForm h zero
   have binder := Derivable.extendContext h domain rfl
-  exact .termEqStep (.univForm h one) (redexTyping h) (.memberOfType domain)
+  exact .termEqStep (redexTyping h) (.memberOfType domain)
     (.piBeta domain (.univForm binder one) (.memberOfType (.unitForm binder zero)) (.unitIntro h zero) rfl)
 
 private theorem betaTypes {Γ : Context} (h : CheckedContext limits Γ) :
@@ -100,7 +100,7 @@ private theorem localVar : Derivable limits (.hasType Γa (.var 0) .unitType) :=
   .var (A := .unitType) checkedA rfl
 
 private theorem eta : Derivable limits (.termEq Γa (.var 0) .unit .unitType) :=
-  .termEqStep (.unitForm checkedA zero) localVar (.unitIntro checkedA zero) (.unitEta localVar)
+  .termEqStep localVar (.unitIntro checkedA zero) (.unitEta localVar)
 
 example : Derivable limits (.termEq (Γ.withFace left) .unit .unit .unitType) :=
   (eta.substTerm (CheckedTermSubst.single (.unitIntro checked zero) rfl)).assumeFace (φ := left) rfl
@@ -109,8 +109,7 @@ example : Derivable limits (.termEq Γ
     (.app (.lam .unitType (.var 0)) .unit) (.app (.lam .unitType .unit) .unit) .unitType) := by
   have u := Derivable.unitForm checked zero
   have ub := Derivable.unitForm checkedA zero
-  have fn := Derivable.piForm u ub ⟨⟨trivial, trivial⟩, by decide⟩
-  exact .appCongr (.lamCongr u ub fn eta) (.unitIntro checked zero) u
+  exact .appCongr (.lamCongr u ub eta) (.unitIntro checked zero)
 
 example : Derivable limits (.typeEq Γa
     (.id .unitType (.var 0) .unit) (.id .unitType .unit .unit) .zero) := by
@@ -127,7 +126,7 @@ example : Derivable limits (.typeEq empty
   have u := Derivable.univForm emptyChecked one
   have y := Derivable.memberOfType (.unitForm emptyChecked zero)
   exact .idCongr (.idForm u x x) (.idForm u x y) (.typeEqRefl u rfl)
-    (.termEqRefl u x) (betaCodes emptyChecked) rfl rfl
+    (.termEqRefl x) (betaCodes emptyChecked) rfl rfl
 
 private def branchCtx := empty.withFace .top
 
@@ -136,7 +135,7 @@ example : Derivable limits (.typeEq empty
   have fb : CheckedContext limits branchCtx := emptyChecked.assumeFace (φ := .top) rfl
   have u := Derivable.univForm emptyChecked one
   exact .restrictCongr (.restrictForm u (redexTyping fb)) (.restrictForm u (.memberOfType (.unitForm fb zero)))
-    (.typeEqRefl u rfl) (betaCodes fb) rfl rfl
+    (.typeEqRefl u rfl) ((betaCodes fb).assumeFace (φ := .top) rfl) .topIntro .topIntro rfl rfl
 
 -- The same identity-shaped witness supports two directed judgments. The
 -- target is part of the judgment carried to the certificate checker.
@@ -176,23 +175,60 @@ example : Derivable limits (.isType context (.id U₀ R R) (.succ .zero)) ∧
   have r := Derivable.memberOfType RForm
   exact ⟨.idForm u r r, .idForm u r (.memberOfType AForm)⟩
 
+-- The two shape functions in the upstream equal-ext-types control agree
+-- inside their common shape guard. Their restriction faces differ in syntax.
+private def shapeFace : Tope := .eq (.var 0) .zero
+private def guarded := context.withCubeGuard .interval shapeFace
+private def extLeft : Expr := .shapePi .interval shapeFace (.restrict A shapeFace a)
+private def extRight : Expr := .shapePi .interval shapeFace (.restrict A .top a)
+
+private theorem equalExtTypes : Derivable limits (.typeEq context extLeft extRight .zero) := by
+  let w := CubeSubst.weaken .interval context.cubes
+  have dom : Derivable limits (.isType guarded A .zero) :=
+    (AForm.substCube w).assumeFace (φ := shapeFace) rfl
+  have value : Derivable limits (.hasType guarded a A) :=
+    (aTyped.substCube w).assumeFace (φ := shapeFace) rfl
+  have leftType := Derivable.restrictForm dom (value.assumeFace (φ := shapeFace) rfl)
+  have rightType := Derivable.restrictForm dom (value.assumeFace (φ := .top) rfl)
+  have guardedEquality := Derivable.restrictCongr leftType rightType (.typeEqRefl dom rfl)
+    (.termEqRefl ((value.assumeFace (φ := shapeFace) rfl).assumeFace (φ := .top) rfl)) .topIntro
+    (.assume (by simp [Context.withFace, guarded, Context.withCubeGuard])) rfl rfl
+  exact .shapeCongr (.shapeForm contextChecked leftType) (.shapeForm contextChecked rightType) guardedEquality
+
+example : Derivable limits (.termEq context extLeft extRight U₀) := .typeEqCodes equalExtTypes
+
+-- U₀ is an available classifier at height one. Comparing terms there
+-- requires typed endpoints and consumes no additional universe level.
+private def oneLevel : UniverseLimits := ⟨0, fun _ => 0, 1⟩
+
+example : Derivable oneLevel (.typeEq (empty.withFace .bot) .unitType (.sigma .unitType .unitType) .zero) := by
+  let bottom := empty.withFace .bot
+  have bound : oneLevel.Allows .zero := ⟨trivial, by decide⟩
+  have h : CheckedContext oneLevel bottom := .boundedContext rfl .nil
+  have first := Derivable.unitForm h bound
+  have under := Derivable.extendContext h first rfl
+  have summed := Derivable.sigmaForm first (.unitForm under bound) ⟨⟨trivial, trivial⟩, by decide⟩
+  have second := summed.typeLift bound (by decide)
+  have a := Derivable.memberOfType first
+  have b := Derivable.memberOfType second
+  exact .codeCongr first second
+    (.termEqStep a b (.termEqOfBot a b (.assume (List.mem_cons_self ..)))) rfl rfl
+
 -- A contradictory face admits invariant equality between the two universe
 -- codes at a common high universe. The transport uses an explicit cast.
 private def impossible : Context := empty.withFace .bot
 private theorem impossibleChecked : CheckedContext limits impossible := emptyChecked.assumeFace rfl
 private def level₂ : Level := .succ (.succ .zero)
-private def level₃ : Level := .succ level₂
 
 private theorem level₁vs₀ : Derivable limits (.typeEq impossible
     (.univ (.succ .zero)) U₀ level₂) := by
   have high : limits.Allows level₂ := ⟨trivial, by decide⟩
-  have higher : limits.Allows level₃ := ⟨trivial, by decide⟩
   have a := Derivable.univForm impossibleChecked high
   have b := (Derivable.univForm impossibleChecked one).typeLift high (by decide)
   have a' := Derivable.memberOfType a
   have b' := Derivable.memberOfType b
   exact .codeCongr a b
-    (.termEqStep (.univForm impossibleChecked higher) a' b'
+    (.termEqStep a' b'
       (.termEqOfBot a' b' (.assume (List.mem_cons_self ..)))) rfl rfl
 
 example : Derivable limits (.hasType impossible (U₀.cast (.univ (.succ .zero)) U₀) U₀) :=
