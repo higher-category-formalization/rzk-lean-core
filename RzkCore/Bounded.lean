@@ -37,50 +37,30 @@ theorem UniverseType.univ_bounds {limits : UniverseLimits} {Γ : TyCtx} {l j : L
   cases hk
   exact ⟨Nat.lt_of_lt_of_le (Nat.lt_succ_self _) hle, hj.2⟩
 
+private theorem Derivable.univMember_boundsAux {limits : UniverseLimits} {judgment : Judgment}
+    (h : Derivable limits judgment) :
+    match judgment with
+    | .hasType _ (.univ l) (.univ j) =>
+        l.eval limits.valuation < j.eval limits.valuation ∧ j.eval limits.valuation < limits.height
+    | _ => True := by
+  induction h
+  case universeMember _ A _ _ htype =>
+    cases A <;> first | trivial | exact htype.univ_bounds
+  case memberLift _ t _ _ _ hj hle ih =>
+    cases t <;> first | trivial | exact ⟨Nat.lt_of_lt_of_le ih.1 hle, hj.2⟩
+  all_goals trivial
+
 theorem Derivable.univMember_bounds {limits : UniverseLimits} {ctx : Context} {l j : Level}
     (h : Derivable limits (.hasType ctx (.univ l) (.univ j))) :
-    l.eval limits.valuation < j.eval limits.valuation ∧ j.eval limits.valuation < limits.height := by
-  cases h with
-  | universeMember _ htype => exact htype.univ_bounds
-
-private theorem Expr.univ_of_renameTerm {A : Expr} {ρ : TermRenaming} {l : Level}
-    (h : A.renameTerm ρ = .univ l) : A = .univ l := by
-  cases A <;> simp_all [Expr.renameTerm]
-
-private theorem CheckedTelescope.allows_univ_annotation {limits : UniverseLimits} {Γ : TyCtx}
-    {i : Nat} {l : Level} (h : CheckedTelescope limits Γ) (hget : Γ[i]? = some (.id, .univ l)) :
-    limits.Allows l := by
-  induction h generalizing i with
-  | nil => simp at hget
-  | @cons Γ A k _ hA ih =>
-      cases i with
-      | zero =>
-          simp at hget
-          subst A
-          obtain ⟨_, hp, hk, _, _⟩ := hA
-          cases hp
-          exact ⟨hk.1, Nat.lt_trans (Nat.lt_succ_self _) hk.2⟩
-      | succ i => exact ih (by simpa using hget)
+    l.eval limits.valuation < j.eval limits.valuation ∧ j.eval limits.valuation < limits.height :=
+  h.univMember_boundsAux
 
 /-- Raising a universe classifier also preserves membership, including for a variable. -/
 theorem Derivable.liftUniverseMember {limits : UniverseLimits} {ctx : Context} {A : Expr} {l j : Level}
     (h : Derivable limits (.hasType ctx A (.univ l))) (hj : limits.Allows j)
     (hle : l.eval limits.valuation ≤ j.eval limits.valuation) :
-    Derivable limits (.hasType ctx A (.univ j)) := by
-  generalize heq : Judgment.hasType ctx A (.univ l) = judgment at h
-  cases h with
-  | universeMember hctx htype =>
-      cases heq
-      exact .universeMember hctx (htype.lift hj hle)
-  | @var ctx' i annotation hctx hget =>
-      injection heq with hctxEq hterm htype
-      subst ctx'
-      subst A
-      have hann := Expr.univ_of_renameTerm htype.symm
-      rw [hann] at hget
-      have hl := hctx.2.allows_univ_annotation hget
-      exact .universeMember hctx ((PrincipalLevel.var hget).universeType hl |>.lift hj hle)
-  | typeForm | subRefl | restrictForget => cases heq
+    Derivable limits (.hasType ctx A (.univ j)) :=
+  .memberLift h hj hle
 
 /-- Type-in-type is unavailable even after raising a classifier. -/
 theorem Derivable.no_univ_self {limits : UniverseLimits} {ctx : Context} {l : Level} :

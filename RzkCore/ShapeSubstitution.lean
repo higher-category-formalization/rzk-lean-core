@@ -47,6 +47,35 @@ theorem CubeSubst.lift_comp {Ξ'' Ξ' Ξ : CubeCtx}
       rw [← CubeTerm.subst_comp, ← CubeTerm.subst_comp]
       rfl
 
+/-- Weakening an outer substitution is the same as lifting it and weakening its domain. -/
+theorem CubeSubst.lift_weaken {Ξ' Ξ : CubeCtx} (σ : CubeSubst Ξ' Ξ) (J : Cube) :
+    (σ.lift J).comp (CubeSubst.weaken J Ξ) = (CubeSubst.weaken J Ξ').comp σ := by
+  apply cubeSubst_eq
+  intro n
+  rfl
+
+/-- Instantiating the new cube variable cancels weakening of the old variables. -/
+theorem CubeSubst.single_weaken {Ξ : CubeCtx} {J : Cube} {arg : CubeTerm}
+    (sorted : CubeTyping Ξ arg J) :
+    (CubeSubst.single sorted).comp (CubeSubst.weaken J Ξ) = CubeSubst.id Ξ := by
+  apply cubeSubst_eq
+  intro n
+  rfl
+
+/-- Substitution commutes with instantiation under a shape binder. -/
+theorem CubeSubst.comp_single {Ξ' Ξ : CubeCtx} (σ : CubeSubst Ξ' Ξ)
+    {J : Cube} {arg : CubeTerm} (sorted : CubeTyping Ξ arg J) :
+    σ.comp (CubeSubst.single sorted) =
+      (CubeSubst.single (sorted.subst σ)).comp (σ.lift J) := by
+  apply cubeSubst_eq
+  intro n
+  cases n with
+  | zero => rfl
+  | succ n =>
+      change σ.apply n =
+        ((σ.apply n).subst (CubeSubst.weaken J Ξ')).subst (CubeSubst.single (sorted.subst σ))
+      rw [← CubeTerm.subst_comp, CubeSubst.single_weaken, CubeTerm.subst_id]
+
 /-- Apply a cube substitution to an expression without changing its ordinary
 term variables. Shape binders lift the substitution in both the extent and body. -/
 def Expr.substCube {Ξ' Ξ : CubeCtx} (σ : CubeSubst Ξ' Ξ) : Expr → Expr

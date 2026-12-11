@@ -4,11 +4,11 @@ import RzkCore.UniverseBounds
 /-!
 # Declarative Judgments & Certifying Checker Contract
 
-The initial trusted fragment checks contexts, universe formation, variables,
-and cumulativity for a fixed level valuation and stack height. Membership in
-a universe is a typing judgment. Cumulativity changes its classifier without
-adding an equality rule. Further type formers, conversion, and typed
-substitution in #5 must supply their own premises at these same bounds.
+The trusted fragment checks contexts, universe formation, variables,
+shape functions, and cumulativity for a fixed level valuation and stack
+height. Membership in a universe is a typing judgment. Cumulativity
+raises its classifier. Further type formers and conversion rules in #5
+must supply their own premises at these same bounds.
 -/
 
 namespace RzkCore
@@ -68,6 +68,12 @@ inductive CheckedTelescope (limits : UniverseLimits) : TyCtx → Prop where
 def CheckedContext (limits : UniverseLimits) (ctx : Context) : Prop :=
   ctx.topes.all (Tope.checkScope ctx.cubes) = true ∧ CheckedTelescope limits ctx.types
 
+/-- Enter a shape binder and assume its guard. Old topes and ordinary
+annotations are weakened along the new cube variable. -/
+def Context.withCubeGuard (ctx : Context) (J : Cube) (guard : Tope) : Context :=
+  let extended := ctx.substCube (CubeSubst.weaken J ctx.cubes)
+  { extended with topes := guard :: extended.topes }
+
 /-- Bounded judgments in the initial universe fragment, with the existing subtyping forms. -/
 inductive Derivable (limits : UniverseLimits) : Judgment → Prop where
   | typeForm {ctx : Context} {A : Expr} {l : Level} :
@@ -76,10 +82,40 @@ inductive Derivable (limits : UniverseLimits) : Judgment → Prop where
   | universeMember {ctx : Context} {A : Expr} {l : Level} :
       CheckedContext limits ctx → UniverseType limits ctx.types A l →
       Derivable limits (.hasType ctx A (.univ l))
+  /-- Cumulativity of the classifier of a term, including a term produced by shape application. -/
+  | memberLift {ctx : Context} {t : Expr} {l j : Level} :
+      Derivable limits (.hasType ctx t (.univ l)) →
+      limits.Allows j → l.eval limits.valuation ≤ j.eval limits.valuation →
+      Derivable limits (.hasType ctx t (.univ j))
   /-- Move the annotation from the variable's older prefix into the full telescope. -/
   | var {ctx : Context} {i : Nat} {A : Expr} :
       CheckedContext limits ctx → ctx.types[i]? = some (.id, A) →
       Derivable limits (.hasType ctx (.var i) (A.renameTerm (fun j => j + (i + 1))))
+  /-- A shape function has the level of its family on the guarded cube. -/
+  | shapeForm {ctx : Context} {J : Cube} {guard : Tope} {A : Expr} {l : Level} :
+      CheckedContext limits ctx →
+      Derivable limits (.isType (ctx.withCubeGuard J guard) A l) →
+      Derivable limits (.isType ctx (.shapePi J guard A) l)
+  | shapeLam {ctx : Context} {J : Cube} {guard : Tope} {A body : Expr} {l : Level} :
+      CheckedContext limits ctx →
+      Derivable limits (.isType (ctx.withCubeGuard J guard) A l) →
+      Derivable limits (.hasType (ctx.withCubeGuard J guard) body A) →
+      Derivable limits (.hasType ctx (.shapeLam J guard body) (.shapePi J guard A))
+  /-- Application needs a point of the cube and a proof of its instantiated guard. -/
+  | shapeApp {ctx : Context} {J : Cube} {guard : Tope} {A f : Expr} {arg : CubeTerm}
+      (sorted : CubeTyping ctx.cubes arg J) :
+      Derivable limits (.hasType ctx f (.shapePi J guard A)) →
+      TopeEntails ctx.cubes ctx.topes (guard.subst (CubeSubst.single sorted)) →
+      Derivable limits (.hasType ctx (.shapeApp f arg) (A.substCube (CubeSubst.single sorted)))
+  /-- Shape computation uses the same guard and substituted type as application. -/
+  | shapeBeta {ctx : Context} {J : Cube} {guard : Tope} {A body : Expr} {l : Level} {arg : CubeTerm}
+      (sorted : CubeTyping ctx.cubes arg J) :
+      CheckedContext limits ctx →
+      Derivable limits (.isType (ctx.withCubeGuard J guard) A l) →
+      Derivable limits (.hasType (ctx.withCubeGuard J guard) body A) →
+      TopeEntails ctx.cubes ctx.topes (guard.subst (CubeSubst.single sorted)) →
+      Derivable limits (.convTerm ctx (.shapeApp (.shapeLam J guard body) arg)
+        (body.substCube (CubeSubst.single sorted)) (A.substCube (CubeSubst.single sorted)))
   | subRefl {ctx : Context} {A : Expr} {l : Level} :
       Derivable limits (.isType ctx A l) →
       Derivable limits (.subType ctx A A (.lam A (.var 0)))
@@ -93,13 +129,27 @@ theorem Derivable.univForm {limits : UniverseLimits} {ctx : Context} {l : Level}
     Derivable limits (.isType ctx (.univ l) (.succ l)) :=
   .typeForm hctx ((PrincipalLevel.univ l).universeType h)
 
-/-- Universe formation is stable under raising the result classifier. -/
+private theorem Derivable.liftTypeAux {limits : UniverseLimits} {judgment : Judgment}
+    (h : Derivable limits judgment) :
+    match judgment with
+    | .isType ctx A l => ∀ j, limits.Allows j →
+        l.eval limits.valuation ≤ j.eval limits.valuation → Derivable limits (.isType ctx A j)
+    | _ => True := by
+  induction h
+  case typeForm hctx htype =>
+    intro _ hj hle
+    exact .typeForm hctx (htype.lift hj hle)
+  case shapeForm hctx _ ih =>
+    intro j hj hle
+    exact .shapeForm hctx (ih j hj hle)
+  all_goals trivial
+
+/-- Formation is stable under raising the result classifier. -/
 theorem Derivable.liftType {limits : UniverseLimits} {ctx : Context} {A : Expr} {l j : Level}
     (h : Derivable limits (.isType ctx A l)) (hj : limits.Allows j)
     (hle : l.eval limits.valuation ≤ j.eval limits.valuation) :
-    Derivable limits (.isType ctx A j) := by
-  cases h with
-  | typeForm hctx htype => exact .typeForm hctx (htype.lift hj hle)
+    Derivable limits (.isType ctx A j) :=
+  h.liftTypeAux j hj hle
 
 /-- Contract for a certifying checker targeting `Derivable`. -/
 structure CertifyingChecker (limits : UniverseLimits) (Cert : Type) where

@@ -1,0 +1,11 @@
+#lang rzk-1
+
+#def guarded (A : U) (a : A) (u : 2)
+  : (t : 2 | t === u) -> A
+  := \ t -> a
+
+#def eval-guarded (A : U) (a : A) (u : 2) : A
+  := guarded A a u u
+
+#def beta-guarded (A : U) (a : A) (u : 2) : eval-guarded A a u = a
+  := refl
