@@ -35,6 +35,26 @@ private theorem Expr.substTerm_lift_rename (e : Expr) (Ξ : CubeCtx) (τ : TermS
   rw [Expr.substTerm_renameTerm, Expr.renameTerm_substTerm]
   rfl
 
+private theorem Expr.pathBinder_substTerm (A a : Expr) (Ξ : CubeCtx) (τ : TermSubst) :
+    (A.pathBinder a).substTerm Ξ τ.lift =
+      (A.substTerm Ξ τ).pathBinder (a.substTerm Ξ τ) := by
+  simp only [Expr.pathBinder, Expr.substTerm, Expr.substTerm_lift_rename, TermSubst.lift]
+
+private theorem Expr.forPath_afterTerm (B y p : Expr) (Ξ : CubeCtx) (τ : TermSubst) :
+    (B.substTerm Ξ (TermSubst.forPath y p)).substTerm Ξ τ =
+      (B.substTerm Ξ τ.lift.lift).substTerm Ξ
+        (TermSubst.forPath (y.substTerm Ξ τ) (p.substTerm Ξ τ)) := by
+  rw [Expr.substTerm_comp, Expr.substTerm_comp]
+  congr
+  funext i
+  rcases i with _ | _ | i
+  · rfl
+  · rfl
+  · change τ i = (((τ i).renameTerm Nat.succ).renameTerm Nat.succ).substTerm Ξ
+      (TermSubst.forPath (y.substTerm Ξ τ) (p.substTerm Ξ τ))
+    rw [Expr.renameTerm_comp, Expr.substTerm_renameTerm]
+    exact (Expr.substTerm_id _ _).symm
+
 private theorem Expr.substTerm_single_after (e arg : Expr) (Ξ : CubeCtx) (τ : TermSubst) :
     (e.substTerm Ξ (TermSubst.single arg)).substTerm Ξ τ =
       (e.substTerm Ξ τ.lift).substTerm Ξ (TermSubst.single (arg.substTerm Ξ τ)) := by
@@ -256,6 +276,31 @@ private theorem Derivable.reindexTerms {limits : UniverseLimits} (action : TermA
       exact .recOrBetaLeft (ih map) (iha (action.liftFace map ha.checkedContext.faceScope)) h
   | recOrBetaRight _ hb h ih ihb =>
       exact .recOrBetaRight (ih map) (ihb (action.liftFace map hb.checkedContext.faceScope)) h
+  | idForm _ _ _ ihA iha ihy => exact .idForm (ihA map) (iha map) (ihy map)
+  | idRefl _ _ ihA iha => exact .idRefl (ihA map) (iha map)
+  | @idElim ctx A a B d y p l k _ _ hId hB _ _ _ ihA iha ihId ihB ihd ihy ihp =>
+      change action.map ctx Δ τ at map
+      have under := action.liftTerm map (ihA map) hId.checkedContext.annotationScope
+      have tId := ihId under
+      have hd := ihd map
+      have motive := action.liftTerm (A := A.pathBinder a) under tId hB.checkedContext.annotationScope
+      erw [Expr.pathBinder_substTerm A a ctx.cubes τ] at motive
+      simp only [Judgment.substTerm, Judgment.context, Expr.pathBinder_substTerm] at tId
+      simp only [Judgment.substTerm, Judgment.context] at hd ⊢
+      rw [Expr.forPath_afterTerm B a (.refl a) ctx.cubes τ] at hd
+      rw [Expr.forPath_afterTerm B y p ctx.cubes τ]
+      exact .idElim (ihA map) (iha map) tId (ihB motive) hd (ihy map) (ihp map)
+  | @idBeta ctx A a B d l k _ _ hId hB _ ihA iha ihId ihB ihd =>
+      change action.map ctx Δ τ at map
+      have under := action.liftTerm map (ihA map) hId.checkedContext.annotationScope
+      have tId := ihId under
+      have hd := ihd map
+      have motive := action.liftTerm (A := A.pathBinder a) under tId hB.checkedContext.annotationScope
+      erw [Expr.pathBinder_substTerm A a ctx.cubes τ] at motive
+      simp only [Judgment.substTerm, Judgment.context, Expr.pathBinder_substTerm] at tId
+      simp only [Judgment.substTerm, Judgment.context] at hd ⊢
+      rw [Expr.forPath_afterTerm B a (.refl a) ctx.cubes τ] at hd ⊢
+      exact .idBeta (ihA map) (iha map) tId (ihB motive) hd
 
 /-- A renaming sends each index to a target variable whose weakened
 annotation is the renamed source annotation. -/
@@ -472,6 +517,63 @@ theorem CheckedTermSubst.single {limits : UniverseLimits} {Γ : Context} {A arg 
           (B.substTerm Γ.cubes (fun j => .var (j + (i + 1)))))
         rw [← Expr.renameTerm_as_subst]
         exact .var harg.checkedContext hget
+
+/-- The endpoint and its based identity annotation form the motive telescope. -/
+theorem Derivable.idPathBinder {limits : UniverseLimits} {Γ : Context} {A a : Expr} {l : Level}
+    (hA : Derivable limits (.isType Γ A l)) (ha : Derivable limits (.hasType Γ a A))
+    (hs : A.checkScope Γ.cubes Γ.types.length = true) :
+    Derivable limits (.isType (Γ.withTerm A) (A.pathBinder a) l) := by
+  have formed : Derivable limits (.isType (Γ.withTerm A) (A.renameTerm Nat.succ) l) := by
+    rw [Expr.renameTerm_as_subst A Γ.cubes Nat.succ]
+    exact hA.weakenTerm hA hs
+  have anchor : Derivable limits (.hasType (Γ.withTerm A) (a.renameTerm Nat.succ) (A.renameTerm Nat.succ)) := by
+    rw [Expr.renameTerm_as_subst A Γ.cubes Nat.succ, Expr.renameTerm_as_subst a Γ.cubes Nat.succ]
+    exact ha.weakenTerm hA hs
+  have endpoint := Derivable.var (Derivable.extendContext hA.checkedContext hA hs) (i := 0) rfl
+  exact .idForm formed anchor endpoint
+
+private theorem CheckedTermSubst.compose {limits : UniverseLimits} {Γ : Context}
+    {Δ Θ : TyCtx} {τ η : TermSubst}
+    (s : CheckedTermSubst limits Γ Δ τ) (t : CheckedTermSubst limits (Γ.retype Δ) Θ η) :
+    CheckedTermSubst limits Γ Θ (fun i => (τ i).substTerm Γ.cubes η) where
+  target := t.target
+  scopeProof _ h := Expr.checkScope_substTerm t.scopeProof (s.scopeProof h)
+  imageTyping i A hget := by
+    have value := (s.imageTyping i A hget).substTerm t
+    change Derivable limits (.hasType (Γ.retype Θ) ((τ i).substTerm Γ.cubes η)
+      (((A.renameTerm (fun j => j + (i + 1))).substTerm Γ.cubes τ).substTerm Γ.cubes η)) at value
+    rw [Expr.substTerm_comp] at value
+    exact value
+
+private theorem Expr.pathBinder_single (A a y : Expr) (Ξ : CubeCtx) :
+    (A.pathBinder a).substTerm Ξ (TermSubst.single y) = .id A a y := by
+  simp only [Expr.pathBinder, Expr.substTerm, Expr.substTerm_renameTerm, TermSubst.single]
+  change Expr.id (A.substTerm Ξ Expr.var) (a.substTerm Ξ Expr.var) y = Expr.id A a y
+  rw [Expr.substTerm_id, Expr.substTerm_id]
+
+/-- Substitute a typed endpoint and its path into the two newest variables. -/
+theorem CheckedTermSubst.forPath {limits : UniverseLimits} {Γ : Context} {A a y p : Expr} {l : Level}
+    (hId : Derivable limits (.isType (Γ.withTerm A) (A.pathBinder a) l))
+    (hScope : (A.pathBinder a).checkScope Γ.cubes (Γ.types.length + 1) = true)
+    (hy : Derivable limits (.hasType Γ y A)) (hp : Derivable limits (.hasType Γ p (.id A a y)))
+    (hsy : y.checkScope Γ.cubes Γ.types.length = true) (hsp : p.checkScope Γ.cubes Γ.types.length = true) :
+    CheckedTermSubst limits (Γ.withPath A a) Γ.types (TermSubst.forPath y p) := by
+  let endpoint := CheckedTermSubst.single hy hsy
+  have formed := hId.substTerm endpoint
+  have under := endpoint.liftTerm formed hScope
+  erw [Expr.pathBinder_single A a y Γ.cubes] at under
+  have steps := under.compose (CheckedTermSubst.single hp hsp)
+  have sameArgs :
+      (fun i => ((TermSubst.single y).lift i).substTerm Γ.cubes (TermSubst.single p)) =
+        TermSubst.forPath y p := by
+    funext i
+    rcases i with _ | _ | i
+    · rfl
+    · change (y.renameTerm Nat.succ).substTerm Γ.cubes (TermSubst.single p) = y
+      rw [Expr.substTerm_renameTerm]
+      exact Expr.substTerm_id _ _
+    · rfl
+  exact sameArgs ▸ steps
 
 /-- Ordinary β's contractum has the result type of the dependent application. -/
 theorem Derivable.piBetaRhs {limits : UniverseLimits} {Γ : Context} {A B body arg : Expr}

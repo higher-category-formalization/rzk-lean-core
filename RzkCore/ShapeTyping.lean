@@ -129,6 +129,17 @@ private def ShapeContextMap.withTerm {Δ Γ : Context} (map : ShapeContextMap Δ
   sorted := map.sorted
   entails := map.entails
 
+private theorem Expr.pathBinder_substCube {Ξ' Ξ : CubeCtx} (σ : CubeSubst Ξ' Ξ) (A a : Expr) :
+    (A.pathBinder a).substCube σ = (A.substCube σ).pathBinder (a.substCube σ) := by
+  simp only [Expr.pathBinder, Expr.substCube, Expr.renameTerm_substCube]
+
+private def ShapeContextMap.withPath {Δ Γ : Context} (map : ShapeContextMap Δ Γ) (A a : Expr) :
+    ShapeContextMap (Δ.withPath (A.substCube map.cubes) (a.substCube map.cubes)) (Γ.withPath A a) where
+  cubes := map.cubes
+  types := by simp [Context.withPath, Context.withTerm, Context.substCube, map.types, Expr.pathBinder_substCube]
+  sorted := map.sorted
+  entails := map.entails
+
 private def ShapeContextMap.withFace {Δ Γ : Context} (map : ShapeContextMap Δ Γ) (φ : Tope)
     (hs : φ.checkScope Γ.cubes = true) :
     ShapeContextMap (Δ.withFace (φ.subst map.cubes)) (Γ.withFace φ) where
@@ -225,6 +236,14 @@ private theorem Tope.subst_inst {Ξ' Ξ : CubeCtx} (σ : CubeSubst Ξ' Ξ)
     (φ.subst (CubeSubst.single sorted)).subst σ =
       (φ.subst (σ.lift J)).subst (CubeSubst.single (sorted.subst σ)) := by
   rw [← Tope.subst_comp, CubeSubst.comp_single, Tope.subst_comp]
+
+private theorem Expr.forPath_substCube {Ξ' Ξ : CubeCtx} (σ : CubeSubst Ξ' Ξ) (B y p : Expr) :
+    (B.substTerm Ξ (TermSubst.forPath y p)).substCube σ =
+      (B.substCube σ).substTerm Ξ' (TermSubst.forPath (y.substCube σ) (p.substCube σ)) := by
+  rw [Expr.substTerm_substCube]
+  congr
+  funext i
+  rcases i with _ | _ | i <;> rfl
 
 private theorem Expr.substTerm_single_substCube {Ξ' Ξ : CubeCtx}
     (σ : CubeSubst Ξ' Ξ) (e arg : Expr) :
@@ -384,6 +403,25 @@ theorem Derivable.reindexCube {limits : UniverseLimits} {j : Judgment} (h : Deri
       exact .recOrBetaLeft (ih map) (iha (map.withFace _ ha.checkedContext.faceScope)) (map.mapEntails h)
   | recOrBetaRight _ hb h ih ihb =>
       exact .recOrBetaRight (ih map) (ihb (map.withFace _ hb.checkedContext.faceScope)) (map.mapEntails h)
+  | idForm _ _ _ ihA iha ihy => exact .idForm (ihA map) (iha map) (ihy map)
+  | idRefl _ _ ihA iha => exact .idRefl (ihA map) (iha map)
+  | @idElim ctx A a B d y p l k _ _ _ _ _ _ _ ihA iha ihId ihB ihd ihy ihp =>
+      change ShapeContextMap Δ ctx at map
+      have hId := ihId (map.withTerm A)
+      have hd := ihd map
+      simp only [Judgment.reindexCube, Expr.pathBinder_substCube] at hId
+      simp only [Judgment.reindexCube] at hd ⊢
+      erw [Expr.forPath_substCube map.cubes B a (.refl a)] at hd
+      erw [Expr.forPath_substCube map.cubes B y p]
+      exact .idElim (ihA map) (iha map) hId (ihB (map.withPath A a)) hd (ihy map) (ihp map)
+  | @idBeta ctx A a B d l k _ _ _ _ _ ihA iha ihId ihB ihd =>
+      change ShapeContextMap Δ ctx at map
+      have hId := ihId (map.withTerm A)
+      have hd := ihd map
+      simp only [Judgment.reindexCube, Expr.pathBinder_substCube] at hId
+      simp only [Judgment.reindexCube] at hd ⊢
+      erw [Expr.forPath_substCube map.cubes B a (.refl a)] at hd ⊢
+      exact .idBeta (ihA map) (iha map) hId (ihB (map.withPath A a)) hd
 
 /-- A typed cube substitution reindexes the original tope context and telescope. -/
 def ShapeContextMap.substitution {Γ : Context} {Ξ' : CubeCtx}

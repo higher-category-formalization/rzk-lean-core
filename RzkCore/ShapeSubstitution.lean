@@ -93,6 +93,8 @@ def Expr.substCube {Ξ' Ξ : CubeCtx} (σ : CubeSubst Ξ' Ξ) : Expr → Expr
   | .fst t => .fst (t.substCube σ)
   | .snd t => .snd (t.substCube σ)
   | .id A t s => .id (A.substCube σ) (t.substCube σ) (s.substCube σ)
+  | .idElim A a B d y p =>
+      .idElim (A.substCube σ) (a.substCube σ) (B.substCube σ) (d.substCube σ) (y.substCube σ) (p.substCube σ)
   | .refl t => .refl (t.substCube σ)
   | .shapePi J φ A => .shapePi J (φ.subst (σ.lift J)) (A.substCube (σ.lift J))
   | .shapeLam J φ t => .shapeLam J (φ.subst (σ.lift J)) (t.substCube (σ.lift J))

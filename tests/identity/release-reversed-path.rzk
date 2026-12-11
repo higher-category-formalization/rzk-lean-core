@@ -1,0 +1,3 @@
+#lang rzk-1
+#def wrong-endpoint (A : U) (a y : A) (p : y =_{A} a) : Unit
+  := idJ(A, a, (\ _ _ → Unit), unit, y, p)
