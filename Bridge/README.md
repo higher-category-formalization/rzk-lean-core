@@ -30,6 +30,33 @@ back a discrete two-point base along the transposition. The two fibers
 are inhabited and empty at different vertices, and both satisfy the
 finite size bound. The fiber comparison itself uses only the cartesian
 square. The Reedy package adds the original fibration hypothesis and the
-analytic foundation's pullback theorem. The split choices of comprehension
-and the comparison of induced display operations remain in the Bridge
-queue. [Split Reedy displays](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/686)
+analytic foundation's pullback theorem.
+
+## Split comprehension
+
+`RzkBridge.SplitDisplays` uses a local universe presentation. A type
+over a bisimplicial context gives a small relative Reedy display and a
+name into its base. Each actual display has an identity-named
+presentation. The chosen context extension is the geometric pullback
+of the display along the name, and morphisms of types are maps of
+these extensions over the context. The context category has a terminal
+object, and extension over a Reedy-fibrant context preserves fibrancy.
+[Context tower and source audit](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/552#issuecomment-7627182917)
+
+Reindexing keeps the display and precomposes the name, so the type
+equalities come from categorical identity and associativity. The
+cartesian map composes the context projection with the substitution
+and retains the coordinate in the original display. Its type transports
+preserve both projections. The jointly monic projections prove the
+identity and composition equations in `Semantics.Comprehension`.
+Independent geometric pullbacks are compared by a canonical isomorphism
+over both legs. The concrete fiber equivalence supplies the size bound.
+
+Run `lake env lean tests/SplitDisplays.lean` from `Bridge`. The example
+uses a discrete two-point base with one and two points in its respective
+fibers. It compares the two successive base changes with the composite
+name, recovers the chosen section from the generic term, and checks
+both projections at degree zero. The two points over the larger fiber
+keep the same base and distinct display coordinates. Type former
+closure, shape interpretation and the universe classifiers remain
+separate stages of the construction.
