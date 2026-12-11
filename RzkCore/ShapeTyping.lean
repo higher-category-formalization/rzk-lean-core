@@ -374,6 +374,16 @@ theorem Derivable.reindexCube {limits : UniverseLimits} {j : Judgment} (h : Deri
   | unitIntro _ h ih => exact .unitIntro (ih map) h
   | unitEta _ ih => exact .unitEta (ih map)
   | recBot _ h ih => exact .recBot (ih map) (map.mapEntails h)
+  | termEqOfBot _ _ h iha ihb => exact .termEqOfBot (iha map) (ihb map) (map.mapEntails h)
+  | recOr _ ha hb _ hcover ihA iha ihb ihEq =>
+      let left := map.withFace _ ha.checkedContext.faceScope
+      let right := map.withFace _ hb.checkedContext.faceScope
+      exact .recOr (ihA map) (iha left) (ihb right)
+        (ihEq (left.withFace _ hb.checkedContext.faceScope)) (map.mapEntails hcover)
+  | recOrBetaLeft _ ha h ih iha =>
+      exact .recOrBetaLeft (ih map) (iha (map.withFace _ ha.checkedContext.faceScope)) (map.mapEntails h)
+  | recOrBetaRight _ hb h ih ihb =>
+      exact .recOrBetaRight (ih map) (ihb (map.withFace _ hb.checkedContext.faceScope)) (map.mapEntails h)
 
 /-- A typed cube substitution reindexes the original tope context and telescope. -/
 def ShapeContextMap.substitution {Γ : Context} {Ξ' : CubeCtx}

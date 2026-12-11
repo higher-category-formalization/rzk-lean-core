@@ -26,6 +26,7 @@ def Expr.renameTerm (ρ : TermRenaming) : Expr → Expr
   | .unitType => .unitType
   | .unit => .unit
   | .recBot => .recBot
+  | .recOr φ a ψ b => .recOr φ (a.renameTerm ρ) ψ (b.renameTerm ρ)
   | .pi A B => .pi (A.renameTerm ρ) (B.renameTerm ρ.lift)
   | .lam A t => .lam (A.renameTerm ρ) (t.renameTerm ρ.lift)
   | .app f t => .app (f.renameTerm ρ) (t.renameTerm ρ)
@@ -62,6 +63,7 @@ def Expr.substTerm (Ξ : CubeCtx) (τ : TermSubst) : Expr → Expr
   | .unitType => .unitType
   | .unit => .unit
   | .recBot => .recBot
+  | .recOr φ a ψ b => .recOr φ (a.substTerm Ξ τ) ψ (b.substTerm Ξ τ)
   | .pi A B => .pi (A.substTerm Ξ τ) (B.substTerm Ξ τ.lift)
   | .lam A t => .lam (A.substTerm Ξ τ) (t.substTerm Ξ τ.lift)
   | .app f t => .app (f.substTerm Ξ τ) (t.substTerm Ξ τ)
@@ -207,6 +209,10 @@ theorem Expr.checkScope_renameTerm {Ξ : CubeCtx} {source target : Nat} {e : Exp
   induction e generalizing Ξ source target ρ with
   | var i => exact decide_eq_true (hρ (of_decide_eq_true h))
   | univ | unitType | unit | recBot => rfl
+  | recOr _ _ _ _ iha ihb =>
+      simp only [checkScope, Bool.and_eq_true] at h
+      simp only [renameTerm, checkScope, Bool.and_eq_true]
+      exact ⟨⟨⟨h.1.1.1, iha hρ h.1.1.2⟩, h.1.2⟩, ihb hρ h.2⟩
   | pi A B ihA ihB | sigma A B ihA ihB | lam A B ihA ihB =>
       simp only [checkScope, Bool.and_eq_true] at h
       simp only [renameTerm, checkScope, Bool.and_eq_true]
@@ -259,6 +265,10 @@ theorem Expr.checkScope_substTerm {Ξ : CubeCtx} {source target : Nat} {e : Expr
   induction e generalizing Ξ source target τ with
   | var i => exact hτ (of_decide_eq_true h)
   | univ | unitType | unit | recBot => rfl
+  | recOr _ _ _ _ iha ihb =>
+      simp only [checkScope, Bool.and_eq_true] at h
+      simp only [substTerm, checkScope, Bool.and_eq_true]
+      exact ⟨⟨⟨h.1.1.1, iha hτ h.1.1.2⟩, h.1.2⟩, ihb hτ h.2⟩
   | pi A B ihA ihB | sigma A B ihA ihB | lam A B ihA ihB =>
       simp only [checkScope, Bool.and_eq_true] at h
       simp only [substTerm, checkScope, Bool.and_eq_true]

@@ -16,3 +16,4 @@ import RzkCore.DependentPi
 import RzkCore.DependentSigma
 import RzkCore.Restriction
 import RzkCore.UnitAndBottom
+import RzkCore.TopeElimination
