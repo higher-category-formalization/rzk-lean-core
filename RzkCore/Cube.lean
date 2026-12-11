@@ -251,4 +251,10 @@ theorem CubeTerm.subst_comp {Ξ'' Ξ' Ξ : CubeCtx}
   | fst _ ih => simp [CubeTerm.subst, ih]
   | snd _ ih => simp [CubeTerm.subst, ih]
 
+/-- Inferred cube sorts are unchanged under well-typed substitution. -/
+theorem inferCubeType_subst {Ξ' Ξ : CubeCtx} (σ : CubeSubst Ξ' Ξ)
+    {t : CubeTerm} {I : Cube} (h : inferCubeType Ξ t = some I) :
+    inferCubeType Ξ' (t.subst σ) = some I :=
+  inferCubeType_complete ((inferCubeType_sound h).subst σ)
+
 end RzkCore

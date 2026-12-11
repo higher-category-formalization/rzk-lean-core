@@ -1,0 +1,5 @@
+#lang rzk-1
+
+-- Rzk v0.11.4 rejects this at the recOR with TypeErrorTopeNotSatisfied.
+#define unordered-cover (s t : II) : U
+  := recOR(s <= t |-> Unit, t <= s |-> Unit)

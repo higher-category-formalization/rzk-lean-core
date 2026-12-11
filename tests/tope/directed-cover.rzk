@@ -1,0 +1,7 @@
+#lang rzk-1
+
+#define ordered-cover (s t : 2) : U
+  := recOR(s <= t |-> Unit, t <= s |-> Unit)
+
+#define transported (s : 2 | s === 0_2) (t : 2) : U
+  := recOR(s <= t |-> Unit)
