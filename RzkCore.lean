@@ -10,6 +10,7 @@ import RzkCore.TermSubstitution
 import RzkCore.Bounded
 import RzkCore.Instantiation
 import RzkCore.Declarations
+import RzkCore.SourceCorrespondence
 import RzkCore.Certificate
 import RzkCore.ShapeTyping
 import RzkCore.DependentPi
