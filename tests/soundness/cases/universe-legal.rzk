@@ -1,0 +1,4 @@
+#lang rzk-1
+
+#def test-identity (A : U) : A → A := \ a → a
+#def unit-identity : Unit → Unit := test-identity Unit
