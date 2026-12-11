@@ -32,6 +32,7 @@ inductive SchemaArg where
   | cubePoint : CubeTerm → SchemaArg
   | term : Expr → SchemaArg
   | decl : Nat → SchemaArg
+  deriving DecidableEq
 
 /-- A reference obtains its kind from the environment, including when it is a family. -/
 def SchemaArg.kind (env : List SchemaKind) : SchemaArg → Option SchemaKind
