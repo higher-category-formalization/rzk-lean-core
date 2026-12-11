@@ -4,3 +4,5 @@ import Semantics.DecodedUniverses
 import Semantics.Soundness
 import Semantics.Examples.FiniteUniverses
 import Semantics.Bisimplicial
+import Semantics.ShapeContexts
+import Semantics.Examples.HorizontalInterval

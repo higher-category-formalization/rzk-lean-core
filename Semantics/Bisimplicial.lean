@@ -20,6 +20,15 @@ structure SimplexHom (m n : SimplexObj) where
   toFun : Fin (m + 1) → Fin (n + 1)
   monotone : ∀ {i j : Fin (m + 1)}, i ≤ j → toFun i ≤ toFun j
 
+def SimplexHom.id (n : SimplexObj) : SimplexHom n n where
+  toFun i := i
+  monotone h := h
+
+def SimplexHom.comp {l m n : SimplexObj} (f : SimplexHom m n) (g : SimplexHom l m) :
+    SimplexHom l n where
+  toFun i := f.toFun (g.toFun i)
+  monotone h := f.monotone (g.monotone h)
+
 /-- Raw bisimplicial set `X : Δᵒᵖ × Δᵒᵖ → Type u` (simplicial space). -/
 structure BisimplicialSet where
   /-- `(p, q)`-bisimplices: `p` is the directed (categorical) direction, `q` the homotopy direction. -/
@@ -31,5 +40,21 @@ structure BisimplicialHom (X Y : BisimplicialSet.{u}) where
   app : ∀ p q, X.obj p q → Y.obj p q
   naturality : ∀ {p₁ p₂ q₁ q₂} (f : SimplexHom p₂ p₁) (g : SimplexHom q₂ q₁) (x : X.obj p₁ q₁),
     app p₂ q₂ (X.map f g x) = Y.map f g (app p₁ q₁ x)
+
+def BisimplicialHom.id (X : BisimplicialSet.{u}) : BisimplicialHom X X where
+  app _ _ x := x
+  naturality _ _ _ := rfl
+
+def BisimplicialHom.comp {X Y Z : BisimplicialSet.{u}}
+    (g : BisimplicialHom Y Z) (f : BisimplicialHom X Y) : BisimplicialHom X Z where
+  app p q x := g.app p q (f.app p q x)
+  naturality h k x := by rw [f.naturality, g.naturality]
+
+/-- Functor laws for the restriction maps in the two simplicial directions. -/
+structure BisimplicialSet.IsDiagram (X : BisimplicialSet.{u}) : Prop where
+  map_id : ∀ {p q} (x : X.obj p q), X.map (SimplexHom.id p) (SimplexHom.id q) x = x
+  map_comp : ∀ {p p' p'' q q' q''} (f : SimplexHom p' p) (g : SimplexHom q' q)
+    (f' : SimplexHom p'' p') (g' : SimplexHom q'' q') (x : X.obj p q),
+    X.map (f.comp f') (g.comp g') x = X.map f' g' (X.map f g x)
 
 end Semantics
