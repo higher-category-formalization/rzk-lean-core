@@ -3,19 +3,18 @@
 > **Organization Hub & AI Agents**: Part of [`higher-category-formalization`](https://github.com/higher-category-formalization).
 > For the cross-repository Bilingual Blueprint, open problems, task queue (GitHub Issues), and LLM orchestration rules, start at [`synthetic-and-analytic-higher-categories`](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories) (`AGENTS.md` → `okf/index.md`).
 
-Universe-stratified **Rzk Core** verifier (strictly Mathlib-free) and **Path 2 (CCTT)** direct comprehension-category semantics / bisimplicial set model in **Lean 4**, part of the `higher-category-formalization` Organization.
+This Lean 4 project develops an independent verifier for a universe-stratified revision of Rzk and a proof that checked declarations hold in a specified model.
 
-## Modules
+## What the code establishes
 
-- **`RzkCore` (Mathlib-free)**:
-  - `RzkCore.Universe`: object-level universe hierarchy (`Level`) & decidable constraint checker (`LevelConstraint.check_sound`)
-  - `RzkCore.Cube`: cube layer ($\Xi$)
-  - `RzkCore.Tope`: tope entailment ($\Xi \mid \Phi \vdash \psi$), proof certificates (`TopeCert`), and verified checker (`verifyTopeCert_sound`)
-  - `RzkCore.Syntax` & `RzkCore.Judgment`: 3-layer contexts, free-standing restrictions, coercive subtyping, `♭`/`ᵒᵖ` modality hooks, and `CertifyingChecker`
-- **`Semantics` (Path 2 — CCTT + Bisimplicial Model)**:
-  - `Semantics.CCTT`: `SplitComprehensionCat`, `CCTTWithShapes`, `UniverseStack`
-  - `Semantics.Soundness`: `ModelInterpretation`, `IsSoundModel`
-  - `Semantics.Bisimplicial`: `BisimplicialSet` skeleton ready to connect to `lean-formalizations`
+- [RzkCore](RzkCore) contains checked components for universe bounds, cubes, tope certificates, scope, substitution, bounded judgments and schematic instances. [Checking an ordered declaration history](RzkCore/Declarations.lean) uses a per-declaration verifier. The full executable checker and the link to the actual source remain work in progress.
+- [Semantics](Semantics) develops split comprehension, section reindexing and decoded universe interfaces. [Model soundness](Semantics/Soundness.lean) is a proof obligation. The [raw bisimplicial data](Semantics/Bisimplicial.lean) still need a concrete interpretation with the required laws.
+
+## Roadmap
+
+[Hub #5](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/5) integrates the initial rules. [Hub #31](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/31) connects certificate replay and a concrete model to the first final-object and Yoneda transports. [Hub #530](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/530) tracks the stronger result for every admitted rule, checked imports and all recorded assumptions, followed by replay of both Rzk libraries.
+
+The [planned Bridge package](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/675) imports the kernel and the shared analytic foundation downstream. This keeps both foundations independently buildable. See [the Lane C guide](AGENTS.md) for the queue and review steps.
 
 ## Palomar Hygiene
 
