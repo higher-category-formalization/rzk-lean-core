@@ -1,0 +1,8 @@
+#lang rzk-1
+
+#def restrict-self (A : U) (a : A) (i : 2) : A [i === 0₂ ↦ a] := a
+#def forget (A : U) (a : A) (i : 2) (x : A [i === 0₂ ↦ a]) : A := x
+#def at-face (A : U) (a : A) (i : 2 | i === 0₂) (x : A [i === 0₂ ↦ a])
+  : forget A a i x = a := refl
+#def at-zero (A : U) (a : A) (x : A [0₂ === 0₂ ↦ a])
+  : forget A a 0₂ x = a := refl

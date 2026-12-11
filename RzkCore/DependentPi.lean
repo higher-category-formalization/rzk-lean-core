@@ -117,6 +117,8 @@ private structure TermAction (limits : UniverseLimits) where
     map Γ Δ τ → φ.checkScope (J :: Γ.cubes) = true →
     map (Γ.withCubeGuard J φ) ((Γ.retype Δ).withCubeGuard J φ).types
       (τ.reindexCube (CubeSubst.weaken J Γ.cubes))
+  liftFace {Γ Δ τ φ} :
+    map Γ Δ τ → φ.checkScope Γ.cubes = true → map (Γ.withFace φ) Δ τ
 
 private theorem Derivable.reindexTerms {limits : UniverseLimits} (action : TermAction limits)
     {j : Judgment} (h : Derivable limits j) {Δ : TyCtx} {τ : TermSubst}
@@ -150,6 +152,7 @@ private theorem Derivable.reindexTerms {limits : UniverseLimits} (action : TermA
         Derivable.piApp (ihf map) (iharg map)
   | typeRefl _ hscope ih =>
       exact .typeRefl (ih map) (Expr.checkScope_substTerm (action.checked map).scopeProof hscope)
+  | termRefl _ ih => exact .termRefl (ih map)
   | piCongr hA _ _ _ hCod ihA ih ih' ihDom ihCod =>
       have under := action.liftTerm map (ihA map) hCod.checkedContext.annotationScope
       exact .piCongr (ihA map) (ih map) (ih' map) (ihDom map) (ihCod under)
@@ -231,6 +234,14 @@ private theorem Derivable.reindexTerms {limits : UniverseLimits} (action : TermA
         (Expr.substCube_single_after_term sorted A τ).symm ▸ hbeta
   | subRefl _ ih => exact .subRefl (ih map)
   | restrictForget _ ih => exact .restrictForget (ih map)
+  | restrictForm _ ha ihA iha =>
+      exact .restrictForm (ihA map) (iha (action.liftFace map ha.checkedContext.faceScope))
+  | restrictIntro _ _ hb ihR iht ihb =>
+      exact .restrictIntro (ihR map) (iht map) (ihb (action.liftFace map hb.checkedContext.faceScope))
+  | coerceApp _ _ _ ihc ihB iht => exact .coerceApp (ihc map) (ihB map) (iht map)
+  | restrictBoundary _ ha _ hφ ihA iha iht =>
+      exact .restrictBoundary (ihA map) (iha (action.liftFace map ha.checkedContext.faceScope))
+        (iht map) hφ
 
 /-- A renaming sends each index to a target variable whose weakened
 annotation is the renamed source annotation. -/
@@ -324,6 +335,9 @@ private def renamingAction (limits : UniverseLimits) : TermAction limits where
   liftCube h hφ := by
     obtain ⟨ρ, r, rfl⟩ := h
     exact ⟨ρ, r.liftCube hφ, rfl⟩
+  liftFace h hs := by
+    obtain ⟨ρ, r, rfl⟩ := h
+    exact ⟨ρ, ⟨r.target.assumeFace hs, r.scopeProof, r.lookup⟩, rfl⟩
 
 /-- Well-typed renamings preserve typed judgments. -/
 theorem Derivable.renameTerms {limits : UniverseLimits} {j : Judgment} (h : Derivable limits j)
@@ -407,6 +421,8 @@ private def substitutionAction (limits : UniverseLimits) : TermAction limits whe
   checked h := h
   liftTerm h hA hs := h.liftTerm hA hs
   liftCube h hφ := h.liftCube hφ
+  liftFace h hs :=
+    ⟨h.target.assumeFace hs, h.scopeProof, fun i A hget => (h.imageTyping i A hget).assumeFace hs⟩
 
 /-- Well-typed ordinary substitution preserves derivability, including when
 the codomain contains the bound index. -/

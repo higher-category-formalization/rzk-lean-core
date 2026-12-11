@@ -70,6 +70,10 @@ def Context.withCubeGuard (ctx : Context) (J : Cube) (guard : Tope) : Context :=
   let extended := ctx.substCube (CubeSubst.weaken J ctx.cubes)
   { extended with topes := guard :: extended.topes }
 
+/-- Assume an ambient face without adjoining a cube variable. -/
+def Context.withFace (ctx : Context) (φ : Tope) : Context :=
+  { ctx with topes := φ :: ctx.topes }
+
 /-- Add a variable whose annotation is scoped over the older telescope. -/
 def Context.withTerm (ctx : Context) (A : Expr) : Context :=
   { ctx with types := (.id, A) :: ctx.types }
@@ -142,6 +146,9 @@ inductive Derivable (limits : UniverseLimits) : Judgment → Prop where
       Derivable limits (.isType ctx A l) →
       A.checkScope ctx.cubes ctx.types.length = true →
       Derivable limits (.convType ctx A A)
+  | termRefl {ctx : Context} {t A : Expr} :
+      Derivable limits (.hasType ctx t A) →
+      Derivable limits (.convTerm ctx t t A)
   | piCongr {ctx : Context} {A A' B B' : Expr} {l k i : Level} :
       Derivable limits (.isType ctx A i) →
       Derivable limits (.isType ctx (.pi A B) l) →
@@ -234,6 +241,31 @@ inductive Derivable (limits : UniverseLimits) : Judgment → Prop where
   | restrictForget {ctx : Context} {A a : Expr} {φ : Tope} {l : Level} :
       Derivable limits (.isType ctx (.restrict A φ a) l) →
       Derivable limits (.subType ctx (.restrict A φ a) A (.lam (.restrict A φ a) (.var 0)))
+  /-- A restriction has the classifier of its underlying type. -/
+  | restrictForm {ctx : Context} {A a : Expr} {φ : Tope} {l : Level} :
+      Derivable limits (.isType ctx A l) →
+      Derivable limits (.hasType (ctx.withFace φ) a A) →
+      Derivable limits (.isType ctx (.restrict A φ a) l)
+  /-- A section agrees with the boundary in the context assuming the face. -/
+  | restrictIntro {ctx : Context} {A a t : Expr} {φ : Tope} {l : Level} :
+      Derivable limits (.isType ctx (.restrict A φ a) l) →
+      Derivable limits (.hasType ctx t A) →
+      Derivable limits (.convTerm (ctx.withFace φ) t a A) →
+      Derivable limits (.hasType ctx t (.restrict A φ a))
+  /-- Explicit application checks the coercion witness and the target type. -/
+  | coerceApp {ctx : Context} {A B c t : Expr} {l : Level} :
+      Derivable limits (.subType ctx A B c) →
+      Derivable limits (.isType ctx B l) →
+      Derivable limits (.hasType ctx t A) →
+      Derivable limits (.hasType ctx (.coerce c B t) B)
+  /-- Forgetting a restricted element at a face exposes its boundary. -/
+  | restrictBoundary {ctx : Context} {A a t : Expr} {φ : Tope} {l : Level} :
+      Derivable limits (.isType ctx A l) →
+      Derivable limits (.hasType (ctx.withFace φ) a A) →
+      Derivable limits (.hasType ctx t (.restrict A φ a)) →
+      TopeEntails ctx.cubes ctx.topes φ →
+      Derivable limits (.convTerm ctx
+        (.coerce (.lam (.restrict A φ a) (.var 0)) A t) a A)
 
 /-- Cube sorts are intrinsically scoped. The judgment checks the topes and the telescope. -/
 abbrev CheckedContext (limits : UniverseLimits) (ctx : Context) : Prop :=
