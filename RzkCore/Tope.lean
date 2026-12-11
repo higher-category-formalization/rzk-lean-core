@@ -8,12 +8,13 @@ Designed for certificate-checking: an external solver (e.g., Rzk's tope solver)
 emits a `TopeCert`, and `verifyTopeCert` checks it with a soundness proof into
 the inductive `TopeEntails` judgment.
 
-The directed interval has the ordered cover `r ≤ s ∨ s ≤ r`. Equality
-symmetry and transitivity are explicit steps. Order transport substitutes
-equal points in its two arguments. Pair and projection congruence are the
-component rules for product equality. The executable verifier checks the
-sort of every formula before applying a rule, including the formulas of
-local disjunction branches.
+Riehl–Shulman (2017), §3.1 gives the ordered cover `r ≤ s ∨ s ≤ r` on
+the directed interval. Figure 2 gives equality symmetry, transitivity and
+substitution into topes. Order transport is two uses of that substitution,
+one per operand. Pair and projection congruence follow by substitution
+into reflexive product and projection equalities. The executable verifier
+checks the sort of every formula before applying a rule, including the
+formulas of local disjunction branches.
 
 The v0.11.4 solver also handles unit-cube uniqueness, product eta
 comparisons, the auxiliary interval and its lattice, and modal context
