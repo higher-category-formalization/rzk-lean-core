@@ -149,22 +149,22 @@ private def reversedTyped : Fixture :=
 
 private def atLeft : Trace :=
   let Γ := covers.withFace left
-  let fwd := node Γ (.recOrBetaLeft .unitType redex .unit left right .zero (.assume 0))
-    [fromFixture (unitForm Γ rfl rfl), fromFixture (onFace forwardTyped left rfl),
+  let fwd := node Γ (.recOrBetaLeft .unitType redex .unit left right (.assume 0))
+    [fromFixture (onFace forwardTyped left rfl),
       fromFixture (redexTyped (Γ.withFace left) rfl rfl)]
-  let rev := node Γ (.recOrBetaRight .unitType .unit redex right left .zero (.assume 0))
-    [fromFixture (unitForm Γ rfl rfl), fromFixture (onFace reversedTyped left rfl),
+  let rev := node Γ (.recOrBetaRight .unitType .unit redex right left (.assume 0))
+    [fromFixture (onFace reversedTyped left rfl),
       fromFixture (redexTyped (Γ.withFace left) rfl rfl)]
   node Γ (.termTrans forward redex reversed .unitType)
     [fwd, node Γ (.termSymm reversed redex .unitType) [rev]]
 
 private def atRight : Trace :=
   let Γ := covers.withFace right
-  let fwd := node Γ (.recOrBetaRight .unitType redex .unit left right .zero (.assume 0))
-    [fromFixture (unitForm Γ rfl rfl), fromFixture (onFace forwardTyped right rfl),
+  let fwd := node Γ (.recOrBetaRight .unitType redex .unit left right (.assume 0))
+    [fromFixture (onFace forwardTyped right rfl),
       fromFixture (unitIntro (Γ.withFace right) rfl)]
-  let rev := node Γ (.recOrBetaLeft .unitType .unit redex right left .zero (.assume 0))
-    [fromFixture (unitForm Γ rfl rfl), fromFixture (onFace reversedTyped right rfl),
+  let rev := node Γ (.recOrBetaLeft .unitType .unit redex right left (.assume 0))
+    [fromFixture (onFace reversedTyped right rfl),
       fromFixture (unitIntro (Γ.withFace right) rfl)]
   node Γ (.termTrans forward .unit reversed .unitType)
     [fwd, node Γ (.termSymm reversed .unit .unitType) [rev]]
@@ -189,6 +189,33 @@ example : run (.termEq refined forward reversed .unitType)
       [atLeft]) = false := rfl
 
 private def afterA := empty.withTerm U₀
+-- A type-valued cover can be lifted to the top available classifier.
+-- Branch replay uses its typed inputs without forming that universe as an object.
+private def topCover := Expr.recOr .top .unitType .top .unitType
+private def U₁ : Expr := .univ (.succ .zero)
+
+private def liftedBranch : Fixture :=
+  ⟨.hasType (empty.withFace .top) .unitType U₁,
+    fun lo hi => (.memberOfType ((unitForm (empty.withFace .top) rfl rfl).prove lo hi) :
+      Derivable _ (.hasType (empty.withFace .top) .unitType U₀)).memberLift hi (by
+        exact Nat.zero_le _)⟩
+
+private def liftedChoice : Fixture :=
+  ⟨.hasType empty topCover U₁, fun {levels} lo hi => by
+    have Γ : CheckedContext levels empty := .boundedContext rfl .nil
+    have originalBranch := Derivable.memberOfType ((unitForm (empty.withFace .top) rfl rfl).prove lo hi)
+    have overlap := Derivable.termRefl (originalBranch.assumeFace (φ := .top) rfl)
+    have original := Derivable.recOr (.univForm Γ hi) originalBranch originalBranch overlap (.disjIntroL .topIntro)
+    exact original.memberLift hi (Nat.zero_le _)⟩
+
+example : run (.termEq empty topCover .unitType U₁)
+    (node empty (.recOrBetaLeft U₁ .unitType .unitType .top .top .topIntro)
+      [fromFixture liftedChoice, fromFixture liftedBranch]) = true := rfl
+
+example : run (.termEq empty topCover .unitType U₁)
+    (node empty (.recOrBetaRight U₁ .unitType .unitType .top .top .topIntro)
+      [fromFixture liftedChoice, fromFixture liftedBranch]) = true := rfl
+
 private def variance := afterA.withTerm (.var 0)
 private def ambient : Expr := .var 1
 private def boundaryValue : Expr := .var 0

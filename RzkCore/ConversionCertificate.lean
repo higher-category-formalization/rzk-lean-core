@@ -47,8 +47,8 @@ inductive ConversionRule where
   | unitEta (a : Expr)
   | equalityOnEmpty (A a b : Expr) (empty : TopeCert)
   | boundary (A a t : Expr) (face : Tope) (level : Level) (onFace : TopeCert)
-  | recOrBetaLeft (A a b : Expr) (φ ψ : Tope) (level : Level) (onFace : TopeCert)
-  | recOrBetaRight (A a b : Expr) (φ ψ : Tope) (level : Level) (onFace : TopeCert)
+  | recOrBetaLeft (A a b : Expr) (φ ψ : Tope) (onFace : TopeCert)
+  | recOrBetaRight (A a b : Expr) (φ ψ : Tope) (onFace : TopeCert)
   | refineType (A B : Expr) (level : Level) (topes : TopeCtx) (assumptions : List TopeCert)
   | refineTerm (a b A : Expr) (topes : TopeCtx) (assumptions : List TopeCert)
 
@@ -239,29 +239,31 @@ private def compileRule (limits : UniverseLimits) (ctx : Context) : ConversionRu
             .termEqStep (Derivable.restrictForgetApply hA ha ht)
               (Derivable.restrictBoundaryRhs hA ha onFace) (.restrictBoundary hA ha ht onFace)⟩
       else none
-  | .recOrBetaLeft A a b φ ψ l cert =>
+  | .recOrBetaLeft A a b φ ψ cert =>
       if h : verifyTopeCert ctx.cubes ctx.topes cert φ = true then
         some ⟨.termEq ctx (.recOr φ a ψ b) a A,
-          [.isType ctx A l, .hasType ctx (.recOr φ a ψ b) A, .hasType (ctx.withFace φ) a A],
-          fun ⟨hA, choice, branch, _⟩ =>
+          [.hasType ctx (.recOr φ a ψ b) A, .hasType (ctx.withFace φ) a A],
+          fun ⟨choice, branch, _⟩ =>
             let onFace := verifyTopeCert_sound h
-            .termEqStep choice (Derivable.restrictBoundaryRhs hA branch onFace)
+            .termEqStep choice (Derivable.dischargeFace choice.checkedContext branch onFace)
               (.recOrBetaLeft choice branch onFace)⟩
       else none
-  | .recOrBetaRight A a b φ ψ l cert =>
+  | .recOrBetaRight A a b φ ψ cert =>
       if h : verifyTopeCert ctx.cubes ctx.topes cert ψ = true then
         some ⟨.termEq ctx (.recOr φ a ψ b) b A,
-          [.isType ctx A l, .hasType ctx (.recOr φ a ψ b) A, .hasType (ctx.withFace ψ) b A],
-          fun ⟨hA, choice, branch, _⟩ =>
+          [.hasType ctx (.recOr φ a ψ b) A, .hasType (ctx.withFace ψ) b A],
+          fun ⟨choice, branch, _⟩ =>
             let onFace := verifyTopeCert_sound h
-            .termEqStep choice (Derivable.restrictBoundaryRhs hA branch onFace)
+            .termEqStep choice (Derivable.dischargeFace choice.checkedContext branch onFace)
               (.recOrBetaRight choice branch onFace)⟩
       else none
   | .refineType A B l topes certs => refinePlan limits (.typeEq ctx A B l) topes certs
   | .refineTerm a b A topes certs => refinePlan limits (.termEq ctx a b A) topes certs
 
 /-- The caller's typing and formation checker. Accepted premises carry a
-proof conditional on the exact dependencies returned by that checker. -/
+proof conditional on the exact dependencies returned by that checker.
+The caller reports every declaration and assumption it consults. The
+conversion verifier checks those references at its own current bounds. -/
 structure ConversionPremiseChecker (Cert : Type) where
   check : ∀ (limits : UniverseLimits) (_earlier : List CheckedDeclaration) (goal : Judgment),
     Cert → Option (SupportedJudgment limits goal)
@@ -290,6 +292,13 @@ private structure SupportedPremises (limits : UniverseLimits) (goals : List Judg
   dependencies : DeclarationDependencies
   sound : ReplaySupport limits dependencies → Premises limits goals
 
+private def checkPremiseDependencies (limits : UniverseLimits) (earlier : List CheckedDeclaration)
+    (dependencies : DeclarationDependencies) : Bool :=
+  dependencies.declarations.all (fun use =>
+    (CertificateReference.checkAt limits earlier use.expected (.earlier use)).isSome) &&
+  dependencies.assumptions.all (fun assumption =>
+    (CertificateReference.checkAt limits earlier assumption.use.expected (.external assumption)).isSome)
+
 private def Judgment.isInvariantComparison : Judgment → Bool
   | .typeEq .. | .termEq .. => true
   | _ => false
@@ -301,7 +310,10 @@ private def verifyTrace {Cert : Type} (checker : ConversionPremiseChecker Cert)
     (trace : ConversionTrace Cert) : Option (SupportedJudgment limits goal) := do
   guard (goal.checkObjectScope && goal.levels.all limits.checkLevel)
   match trace with
-  | .premise certificate => checker.check limits earlier goal certificate
+  | .premise certificate => do
+      let checked ← checker.check limits earlier goal certificate
+      guard (checkPremiseDependencies limits earlier checked.dependencies)
+      return checked
   | .unfold reference =>
       guard goal.isInvariantComparison
       CertificateReference.checkAt limits earlier goal (.earlier reference)

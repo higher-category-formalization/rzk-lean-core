@@ -11,9 +11,13 @@ Congruence, Unit η, empty-face equality, equivalence steps, and common
 classifier lifting use the existing typed constructors.
 
 A premise checker takes an exact judgment and returns its derivability
-conditional on the dependencies it reports. The conversion checker checks
-the raw scope and universe bounds of each goal. It retains all accepted
-premise dependencies. Use the bounded adapter for its supported typing
+conditional on the dependencies it reports. The premise checker must
+report every declaration and assumption it consults. The conversion checker checks
+the raw scope and universe bounds of each goal. It rechecks every reported premise reference against the current
+valuation, height, and scope. Declaration keys must resolve to the
+exact earlier judgment. The ordered declaration checker authorizes
+external assumptions. The verifier retains all accepted premise
+dependencies. Use the bounded adapter for its supported typing
 fragment or supply a stronger formation and typing checker. The closed
 adapter accepts comparison traces with empty dependency lists.
 

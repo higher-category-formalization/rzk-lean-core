@@ -26,16 +26,25 @@ theorem Derivable.restrictForgetApply {limits : UniverseLimits} {Γ : Context} {
     Derivable limits (.hasType Γ (.coerce (.lam (.restrict A φ a) (.var 0)) A t) A) :=
   .coerceApp (.restrictForget (.restrictForm hA ha)) hA ht
 
+/-- A term checked on a face is typed in the ambient context when that
+context entails the face. -/
+theorem Derivable.dischargeFace {limits : UniverseLimits} {Γ : Context} {A a : Expr}
+    {φ : Tope} (hctx : CheckedContext limits Γ)
+    (ha : Derivable limits (.hasType (Γ.withFace φ) a A))
+    (hφ : TopeEntails Γ.cubes Γ.topes φ) :
+    Derivable limits (.hasType Γ a A) := by
+  apply ha.refineTopes hctx.topeScope
+  intro ψ hm
+  rcases List.mem_cons.mp hm with rfl | hm
+  · exact hφ
+  · exact .assume hm
+
 /-- When the ambient topes entail the face, its boundary inhabits the ambient type. -/
 theorem Derivable.restrictBoundaryRhs {limits : UniverseLimits} {Γ : Context} {A a : Expr}
     {φ : Tope} {l : Level} (hA : Derivable limits (.isType Γ A l))
     (ha : Derivable limits (.hasType (Γ.withFace φ) a A))
     (hφ : TopeEntails Γ.cubes Γ.topes φ) :
-    Derivable limits (.hasType Γ a A) := by
-  apply ha.refineTopes hA.checkedContext.topeScope
-  intro ψ hm
-  rcases List.mem_cons.mp hm with rfl | hm
-  · exact hφ
-  · exact .assume hm
+    Derivable limits (.hasType Γ a A) :=
+  Derivable.dischargeFace hA.checkedContext ha hφ
 
 end RzkCore

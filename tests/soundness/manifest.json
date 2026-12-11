@@ -314,6 +314,20 @@
       ]
     },
     {
+      "id": "conversion-premise-instance-bounds",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../conversion-certificate/Bounds.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        689
+      ]
+    },
+    {
       "id": "modal-match-replay",
       "checker": "lean",
       "mode": "bounded",
