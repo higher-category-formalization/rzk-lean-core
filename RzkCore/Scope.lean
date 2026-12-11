@@ -20,6 +20,7 @@ extend only the depth. Shape binders extend the cube context for their extent an
 def Expr.checkScope (Ξ : CubeCtx) (depth : Nat) : Expr → Bool
   | .var i => decide (i < depth)
   | .univ _ | .unitType | .unit | .recBot => true
+  | .recOr φ a ψ b => φ.checkScope Ξ && a.checkScope Ξ depth && ψ.checkScope Ξ && b.checkScope Ξ depth
   | .pi A B | .sigma A B | .lam A B => A.checkScope Ξ depth && B.checkScope Ξ (depth + 1)
   | .app f t | .pair f t => f.checkScope Ξ depth && t.checkScope Ξ depth
   | .fst t | .snd t | .refl t | .modal _ t | .modIntro _ t => t.checkScope Ξ depth
@@ -35,6 +36,10 @@ theorem Expr.checkScope_substCube {Ξ' Ξ : CubeCtx} (σ : CubeSubst Ξ' Ξ) {de
   induction e generalizing Ξ' Ξ depth with
   | var i => exact h
   | univ | unitType | unit | recBot => rfl
+  | recOr φ _ ψ _ iha ihb =>
+      simp only [checkScope, Bool.and_eq_true] at h
+      simp only [substCube, checkScope, Bool.and_eq_true]
+      exact ⟨⟨⟨φ.checkScope_subst σ h.1.1.1, iha σ h.1.1.2⟩, ψ.checkScope_subst σ h.1.2⟩, ihb σ h.2⟩
   | pi A B ihA ihB | sigma A B ihA ihB | lam A B ihA ihB
   | app A B ihA ihB | pair A B ihA ihB =>
       simp only [checkScope, Bool.and_eq_true] at h

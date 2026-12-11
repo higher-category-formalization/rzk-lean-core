@@ -246,6 +246,16 @@ private theorem Derivable.reindexTerms {limits : UniverseLimits} (action : TermA
   | unitIntro _ h ih => exact .unitIntro (ih map) h
   | unitEta _ ih => exact .unitEta (ih map)
   | recBot _ h ih => exact .recBot (ih map) h
+  | termEqOfBot _ _ h iha ihb => exact .termEqOfBot (iha map) (ihb map) h
+  | recOr _ ha hb _ hcover ihA iha ihb ihEq =>
+      have left := action.liftFace map ha.checkedContext.faceScope
+      have right := action.liftFace map hb.checkedContext.faceScope
+      exact .recOr (ihA map) (iha left) (ihb right)
+        (ihEq (action.liftFace left hb.checkedContext.faceScope)) hcover
+  | recOrBetaLeft _ ha h ih iha =>
+      exact .recOrBetaLeft (ih map) (iha (action.liftFace map ha.checkedContext.faceScope)) h
+  | recOrBetaRight _ hb h ih ihb =>
+      exact .recOrBetaRight (ih map) (ihb (action.liftFace map hb.checkedContext.faceScope)) h
 
 /-- A renaming sends each index to a target variable whose weakened
 annotation is the renamed source annotation. -/

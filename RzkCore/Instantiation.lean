@@ -90,6 +90,7 @@ private def Expr.levels : Expr → List Level
   | .var _ => []
   | .univ l => [l]
   | .unitType | .unit | .recBot => []
+  | .recOr _ a _ b => a.levels ++ b.levels
   | .pi A B | .lam A B | .app A B | .sigma A B | .pair A B | .restrict A _ B =>
       A.levels ++ B.levels
   | .id A B C | .coerce A B C => A.levels ++ B.levels ++ C.levels

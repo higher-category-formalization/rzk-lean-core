@@ -283,6 +283,30 @@ inductive Derivable (limits : UniverseLimits) : Judgment → Prop where
       Derivable limits (.isType ctx A l) →
       TopeEntails ctx.cubes ctx.topes .bot →
       Derivable limits (.hasType ctx .recBot A)
+  /-- Two typed sections agree on an empty domain. -/
+  | termEqOfBot {ctx : Context} {A a b : Expr} :
+      Derivable limits (.hasType ctx a A) →
+      Derivable limits (.hasType ctx b A) →
+      TopeEntails ctx.cubes ctx.topes .bot →
+      Derivable limits (.convTerm ctx a b A)
+  /-- Check a common result type, the two local branches and their overlap. -/
+  | recOr {ctx : Context} {A a b : Expr} {φ ψ : Tope} {l : Level} :
+      Derivable limits (.isType ctx A l) →
+      Derivable limits (.hasType (ctx.withFace φ) a A) →
+      Derivable limits (.hasType (ctx.withFace ψ) b A) →
+      Derivable limits (.convTerm ((ctx.withFace φ).withFace ψ) a b A) →
+      TopeEntails ctx.cubes ctx.topes (.disj φ ψ) →
+      Derivable limits (.hasType ctx (.recOr φ a ψ b) A)
+  | recOrBetaLeft {ctx : Context} {A a b : Expr} {φ ψ : Tope} :
+      Derivable limits (.hasType ctx (.recOr φ a ψ b) A) →
+      Derivable limits (.hasType (ctx.withFace φ) a A) →
+      TopeEntails ctx.cubes ctx.topes φ →
+      Derivable limits (.convTerm ctx (.recOr φ a ψ b) a A)
+  | recOrBetaRight {ctx : Context} {A a b : Expr} {φ ψ : Tope} :
+      Derivable limits (.hasType ctx (.recOr φ a ψ b) A) →
+      Derivable limits (.hasType (ctx.withFace ψ) b A) →
+      TopeEntails ctx.cubes ctx.topes ψ →
+      Derivable limits (.convTerm ctx (.recOr φ a ψ b) b A)
 
 /-- Cube sorts are intrinsically scoped. The judgment checks the topes and the telescope. -/
 abbrev CheckedContext (limits : UniverseLimits) (ctx : Context) : Prop :=

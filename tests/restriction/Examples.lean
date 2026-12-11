@@ -86,15 +86,21 @@ example : Derivable limits (.convTerm (context.substCube atZero) (forgotten.subs
   subst φ
   exact .eqRefl
 
-private theorem noEntailment : ¬ TopeEntails context.cubes context.topes face := by
-  intro h
-  let emptyPoint : Points (horizontalInterval.diagram.obj 0 0) [] :=
-    ⟨fun _ => .star, fun _ => .star⟩
-  let point := reindex horizontalInterval (CubeSubst.single (Ξ := []) .one) emptyPoint
-  have hs := entails_sound horizontalInterval h point (by
+private def emptyPoint : Points (horizontalInterval.diagram.obj 0 0) [] :=
+  ⟨fun _ => .star, fun _ => .star⟩
+
+private def onePoint := reindex horizontalInterval (CubeSubst.single (Ξ := []) .one) emptyPoint
+
+private theorem holdsAtOne {φ : Tope} (h : TopeEntails context.cubes context.topes φ) :
+    holds horizontalInterval onePoint.1 φ :=
+  entails_sound horizontalInterval h onePoint (by
     intro ψ hψ
     change ψ ∈ ([] : TopeCtx) at hψ
     cases hψ)
+
+private theorem noEntailment : ¬ TopeEntails context.cubes context.topes face := by
+  intro h
+  have hs := holdsAtOne h
   change Value.point (horizontalInterval.one 0 0) = .point (horizontalInterval.zero 0 0) at hs
   exact horizontalInterval.zero_ne_one 0 0 (Value.point.inj hs).symm
 
@@ -104,6 +110,7 @@ example : ¬ Derivable limits (.convTerm context forgotten (.var 1) (.var 2)) :=
     (.coerce (.lam (.restrict (.var 2) face (.var 1)) (.var 0)) (.var 2) (.var 0)) (.var 1) (.var 2)) at h
   cases h with
   | restrictBoundary _ _ _ hφ => exact noEntailment hφ
+  | termEqOfBot _ _ hb => exact holdsAtOne hb
 
 #print axioms Derivable.restrictSelf
 #print axioms Derivable.restrictForgetApply

@@ -84,6 +84,7 @@ def Expr.substCube {Ξ' Ξ : CubeCtx} (σ : CubeSubst Ξ' Ξ) : Expr → Expr
   | .unitType => .unitType
   | .unit => .unit
   | .recBot => .recBot
+  | .recOr φ a ψ b => .recOr (φ.subst σ) (a.substCube σ) (ψ.subst σ) (b.substCube σ)
   | .pi A B => .pi (A.substCube σ) (B.substCube σ)
   | .lam A t => .lam (A.substCube σ) (t.substCube σ)
   | .app f t => .app (f.substCube σ) (t.substCube σ)

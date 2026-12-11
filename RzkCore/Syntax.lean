@@ -25,6 +25,8 @@ inductive Expr where
   | unitType
   | unit
   | recBot
+  /-- Two guarded branches of a term-level tope elimination. -/
+  | recOr : Tope → Expr → Tope → Expr → Expr
   | pi : Expr → Expr → Expr
   | lam : Expr → Expr → Expr
   | app : Expr → Expr → Expr

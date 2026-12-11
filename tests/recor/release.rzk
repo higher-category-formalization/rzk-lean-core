@@ -1,0 +1,13 @@
+#lang rzk-1
+
+#def select-endpoint (A : U) (a b : A) (i : 2 | i === 0₂ ∨ i === 1₂)
+  : A := recOR(i === 0₂ |-> a, i === 1₂ |-> b)
+#def select-left (A : U) (a b : A) (i : 2 | i === 0₂)
+  : select-endpoint A a b i = a := refl
+#def select-right (A : U) (a b : A) (i : 2 | i === 1₂)
+  : select-endpoint A a b i = b := refl
+#def select-after-instantiation (A : U) (a b : A) : select-endpoint A a b 0₂ = a := refl
+
+#def postcompose-boundary (A B : U) (f : A → B) (a b : A) (i : 2 | i === 0₂ ∨ i === 1₂)
+  : B [i === 0₂ ↦ f a, i === 1₂ ↦ f b]
+  := recOR(i === 0₂ |-> f a, i === 1₂ |-> f b)
