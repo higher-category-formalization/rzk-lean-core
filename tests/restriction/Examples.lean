@@ -39,6 +39,11 @@ private theorem restrictedVar : Derivable limits (.hasType context (.var 0) Rful
 example : Derivable limits (.hasType aftera (.var 0) R) :=
   .restrictSelf ABefore aBefore rfl
 
+-- An empty intersection still gives a context for the declarative boundary.
+example : Derivable limits (.hasType (aftera.withFace (.eq (.var 0) .one)) (.var 0) R) :=
+  .restrictSelf (ABefore.assumeFace (φ := .eq (.var 0) .one) rfl)
+    (aBefore.assumeFace (φ := .eq (.var 0) .one) rfl) rfl
+
 example : Derivable limits (.subType aftera R (.var 1) (.lam R (.var 0))) :=
   .restrictForget Rform
 

@@ -1,0 +1,2 @@
+#lang rzk-1
+#def disjoint-intro (A : U) (a : A) (i : 2 | i === 1₂) : A [i === 0₂ ↦ a] := a
