@@ -1,0 +1,2 @@
+#lang rzk-1
+#def wrong-boundary (P Q : U) (q : Q) (i : 2) : U := P [i === 0₂ ↦ q]

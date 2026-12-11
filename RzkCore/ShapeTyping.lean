@@ -129,6 +129,17 @@ private def ShapeContextMap.withTerm {Δ Γ : Context} (map : ShapeContextMap Δ
   sorted := map.sorted
   entails := map.entails
 
+private def ShapeContextMap.withFace {Δ Γ : Context} (map : ShapeContextMap Δ Γ) (φ : Tope)
+    (hs : φ.checkScope Γ.cubes = true) :
+    ShapeContextMap (Δ.withFace (φ.subst map.cubes)) (Γ.withFace φ) where
+  cubes := map.cubes
+  types := map.types
+  sorted := by simpa [Context.withFace, map.sorted] using φ.checkScope_subst map.cubes hs
+  entails ψ hm := by
+    rcases List.mem_cons.mp hm with rfl | hm
+    · exact .assume (List.mem_cons_self ..)
+    · exact (map.entails ψ hm).weaken (fun _ h => List.mem_cons_of_mem _ h)
+
 private theorem ShapeContextMap.mapEntails {Δ Γ : Context} (map : ShapeContextMap Δ Γ)
     {φ : Tope} (h : TopeEntails Γ.cubes Γ.topes φ) :
     TopeEntails Δ.cubes Δ.topes (φ.subst map.cubes) := by
@@ -180,6 +191,13 @@ theorem Derivable.guardScope {limits : UniverseLimits} {ctx : Context}
   have sorted := h.checkedContext.topeScope
   simp only [Judgment.context, Context.withCubeGuard, Context.substCube, List.all_cons,
     Bool.and_eq_true] at sorted
+  exact sorted.1
+
+/-- A face in a checked context extension is sorted in the original cube. -/
+theorem CheckedContext.faceScope {limits : UniverseLimits} {ctx : Context} {φ : Tope}
+    (h : CheckedContext limits (ctx.withFace φ)) : φ.checkScope ctx.cubes = true := by
+  have sorted := h.topeScope
+  simp only [Context.withFace, List.all_cons, Bool.and_eq_true] at sorted
   exact sorted.1
 
 private theorem ShapeContextMap.mapType {Δ Γ : Context} (map : ShapeContextMap Δ Γ)
@@ -268,6 +286,7 @@ theorem Derivable.reindexCube {limits : UniverseLimits} {j : Judgment} (h : Deri
       exact (Expr.substTerm_single_substCube map.cubes B arg).symm ▸
         Derivable.piApp (ihf map) (iharg map)
   | typeRefl _ hscope ih => exact .typeRefl (ih map) (map.mapExprScope hscope)
+  | termRefl _ ih => exact .termRefl (ih map)
   | @piCongr ctx A A' B B' l k i _ _ _ _ _ ihA ih ih' ihDom ihCod =>
       exact .piCongr (ihA map) (ih map) (ih' map) (ihDom map) (ihCod (map.withTerm A))
   | @piBeta ctx A B body arg l k _ _ _ _ hscope ihA ihB ihbody iharg =>
@@ -343,6 +362,14 @@ theorem Derivable.reindexCube {limits : UniverseLimits} {j : Judgment} (h : Deri
         (Expr.substCube_inst map.cubes sorted A).symm ▸ reindexed
   | subRefl _ ih => exact .subRefl (ih map)
   | restrictForget _ ih => exact .restrictForget (ih map)
+  | restrictForm _ ha ihA iha =>
+      exact .restrictForm (ihA map) (iha (map.withFace _ ha.checkedContext.faceScope))
+  | restrictIntro _ _ hb ihR iht ihb =>
+      exact .restrictIntro (ihR map) (iht map) (ihb (map.withFace _ hb.checkedContext.faceScope))
+  | coerceApp _ _ _ ihc ihB iht => exact .coerceApp (ihc map) (ihB map) (iht map)
+  | restrictBoundary _ ha _ hp ihA iha iht =>
+      exact .restrictBoundary (ihA map) (iha (map.withFace _ ha.checkedContext.faceScope))
+        (iht map) (map.mapEntails hp)
 
 /-- A typed cube substitution reindexes the original tope context and telescope. -/
 def ShapeContextMap.substitution {Γ : Context} {Ξ' : CubeCtx}
@@ -392,6 +419,14 @@ theorem Derivable.refineTopes {limits : UniverseLimits} {j : Judgment}
   cases j <;>
     simpa only [Judgment.reindexCube, ShapeContextMap.refinement, Expr.substCube_id,
       Judgment.withContext] using hr
+
+/-- Add a sorted face assumption to any judgment. -/
+theorem Derivable.assumeFace {limits : UniverseLimits} {j : Judgment} {φ : Tope}
+    (h : Derivable limits j) (hs : φ.checkScope j.context.cubes = true) :
+    Derivable limits (j.withContext (j.context.withFace φ)) :=
+  h.refineTopes
+    (by simp [hs, h.checkedContext.topeScope])
+    (fun _ hm => .assume (List.mem_cons_of_mem _ hm))
 
 /-- A sorted argument supplies a substitution out of the guarded shape
 context when the current topes entail the instantiated guard. -/

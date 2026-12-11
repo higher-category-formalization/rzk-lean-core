@@ -72,6 +72,8 @@ private theorem varLookup {limits : UniverseLimits} {j : Judgment} (h : Derivabl
     | _ => trivial
   case universeMember _ e _ _ _ _ | memberOfType _ e _ _ _ | memberLift _ e _ _ _ _ _ _ =>
     cases e <;> trivial
+  case restrictIntro _ _ _ t _ _ _ _ _ _ _ _ =>
+    cases t <;> trivial
   all_goals trivial
 
 -- P and Q already inhabit U₀. Raising their classifiers cannot make q : Q
