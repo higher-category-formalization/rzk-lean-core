@@ -72,7 +72,7 @@ private theorem varLookup {limits : UniverseLimits} {j : Judgment} (h : Derivabl
     | _ => trivial
   case universeMember _ e _ _ _ _ | memberOfType _ e _ _ _ | memberLift _ e _ _ _ _ _ _ =>
     cases e <;> trivial
-  case restrictIntro _ _ _ t _ _ _ _ _ _ _ _ =>
+  case restrictIntro _ _ _ t _ _ _ _ _ _ _ _ | restrictIntroEq _ _ _ t _ _ _ _ _ _ _ _ =>
     cases t <;> trivial
   all_goals trivial
 

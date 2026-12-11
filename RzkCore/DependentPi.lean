@@ -24,6 +24,8 @@ def Judgment.substTerm (j : Judgment) (Δ : TyCtx) (τ : TermSubst) : Judgment :
   | .hasType ctx t A => .hasType (ctx.retype Δ) (replace t) (replace A)
   | .convType ctx A B => .convType (ctx.retype Δ) (replace A) (replace B)
   | .convTerm ctx t u A => .convTerm (ctx.retype Δ) (replace t) (replace u) (replace A)
+  | .typeEq ctx A B l => .typeEq (ctx.retype Δ) (replace A) (replace B) l
+  | .termEq ctx t u A => .termEq (ctx.retype Δ) (replace t) (replace u) (replace A)
   | .subType ctx A B c => .subType (ctx.retype Δ) (replace A) (replace B) (replace c)
 
 private theorem Expr.renameTerm_as_subst (e : Expr) (Ξ : CubeCtx) (ρ : TermRenaming) :
@@ -83,13 +85,6 @@ private theorem CheckedContext.annotationScope {limits : UniverseLimits} {Γ : C
   have hs := h.checkScope
   simp only [Context.checkScope, Context.withTerm, TyCtx.checkScope, Bool.and_eq_true] at hs
   exact hs.2.2
-
-private theorem CheckedContext.guardScope {limits : UniverseLimits} {Γ : Context}
-    {J : Cube} {φ : Tope} (h : CheckedContext limits (Γ.withCubeGuard J φ)) :
-    φ.checkScope (J :: Γ.cubes) = true := by
-  have hs := h.topeScope
-  simp only [Context.withCubeGuard, Context.substCube, List.all_cons, Bool.and_eq_true] at hs
-  exact hs.1
 
 private def guardWeakening (Γ : Context) (J : Cube) (φ : Tope)
     (hs : φ.checkScope (J :: Γ.cubes) = true)
@@ -302,6 +297,68 @@ private theorem Derivable.reindexTerms {limits : UniverseLimits} (action : TermA
       rw [Expr.forPath_afterTerm B a (.refl a) ctx.cubes τ] at hd ⊢
       exact .idBeta (ihA map) (iha map) tId (ihB motive) hd
 
+  | typeEqStep _ _ _ ihA ihB ihEq => exact .typeEqStep (ihA map) (ihB map) (ihEq map)
+  | termEqStep _ _ _ _ ihA iha ihb ihEq => exact .termEqStep (ihA map) (iha map) (ihb map) (ihEq map)
+  | typeSymm _ ih => exact .typeSymm (ih map)
+  | typeTrans _ _ ihAB ihBC => exact .typeTrans (ihAB map) (ihBC map)
+  | termSymm _ ih => exact .termSymm (ih map)
+  | termTrans _ _ ihab ihbc => exact .termTrans (ihab map) (ihbc map)
+  | codeCongr _ _ _ hsA hsB ihA ihB ihEq =>
+      let wellScoped := (action.checked map).scopeProof
+      exact .codeCongr (ihA map) (ihB map) (ihEq map)
+        (Expr.checkScope_substTerm wellScoped hsA) (Expr.checkScope_substTerm wellScoped hsB)
+  | typeEqCodes _ _ ih ihU => exact .typeEqCodes (ih map) (ihU map)
+  | typeEqLift _ hBound hLe ih => exact .typeEqLift (ih map) hBound hLe
+  | piTypeCongr _ _ _ _ hCod ihA ihAB ihAB' ihDom ihCod =>
+      exact .piTypeCongr (ihA map) (ihAB map) (ihAB' map) (ihDom map)
+        (ihCod (action.liftTerm map (ihA map) hCod.checkedContext.annotationScope))
+  | sigmaCongr _ _ _ _ hCod ihA ihAB ihAB' ihDom ihCod =>
+      exact .sigmaCongr (ihA map) (ihAB map) (ihAB' map) (ihDom map)
+        (ihCod (action.liftTerm map (ihA map) hCod.checkedContext.annotationScope))
+  | @familyTypeCongr ctx A B a b l k _ hB _ hsB hsa hsb ihA ihB ihEq =>
+      change action.map ctx Δ τ at map
+      have under := action.liftTerm map (ihA map) hB.checkedContext.annotationScope
+      have congruence := Derivable.familyTypeCongr (ihA map) (ihB under) (ihEq map)
+        (Expr.checkScope_substTerm (action.checked under).scopeProof hsB)
+        (Expr.checkScope_substTerm (action.checked map).scopeProof hsa)
+        (Expr.checkScope_substTerm (action.checked map).scopeProof hsb)
+      simp only [Judgment.substTerm, Judgment.context]
+      rw [Expr.substTerm_single_after B a ctx.cubes τ, Expr.substTerm_single_after B b ctx.cubes τ]
+      exact congruence
+  | shapeCongr _ _ hEq ihA ihB ihEq =>
+      exact .shapeCongr (ihA map) (ihB map) (ihEq (action.liftCube map hEq.checkedContext.guardScope))
+  | idCongr _ _ _ _ _ hsA hsB ihA ihB ihType iha ihb =>
+      let wellScoped := (action.checked map).scopeProof
+      exact .idCongr (ihA map) (ihB map) (ihType map) (iha map) (ihb map)
+        (Expr.checkScope_substTerm wellScoped hsA) (Expr.checkScope_substTerm wellScoped hsB)
+  | restrictCongr _ _ _ hEq hsA hsB ihA ihB ihType ihEq =>
+      let wellScoped := (action.checked map).scopeProof
+      exact .restrictCongr (ihA map) (ihB map) (ihType map)
+        (ihEq (action.liftFace map hEq.checkedContext.faceScope))
+        (Expr.checkScope_substTerm wellScoped hsA) (Expr.checkScope_substTerm wellScoped hsB)
+  | lamCongr _ hB _ _ ihA ihB ihPi ihEq =>
+      have under := action.liftTerm map (ihA map) hB.checkedContext.annotationScope
+      exact .lamCongr (ihA map) (ihB under) (ihPi map) (ihEq under)
+  | @appCongr ctx A B f g a l _ _ _ ihEq iha ihB =>
+      change action.map ctx Δ τ at map
+      have formed := ihB map
+      simp only [Judgment.substTerm, Judgment.context] at formed ⊢
+      rw [Expr.substTerm_single_after B a ctx.cubes τ] at formed ⊢
+      exact .appCongr (ihEq map) (iha map) formed
+  | castCongr _ _ ihType ihTerm => exact .castCongr (ihType map) (ihTerm map)
+  | termCover _ _ _ hLeft hRight hcover ihA iha ihb ihLeft ihRight =>
+      exact .termCover (ihA map) (iha map) (ihb map)
+        (ihLeft (action.liftFace map hLeft.checkedContext.faceScope))
+        (ihRight (action.liftFace map hRight.checkedContext.faceScope)) hcover
+  | subConv _ ih => exact .subConv (ih map)
+  | restrictIntroEq _ _ hb ihR iht ihb =>
+      exact .restrictIntroEq (ihR map) (iht map) (ihb (action.liftFace map hb.checkedContext.faceScope))
+  | recOrEq _ ha hb _ hcover ihA iha ihb ihEq =>
+      have left := action.liftFace map ha.checkedContext.faceScope
+      have right := action.liftFace map hb.checkedContext.faceScope
+      exact .recOrEq (ihA map) (iha left) (ihb right)
+        (ihEq (action.liftFace left hb.checkedContext.faceScope)) hcover
+
 /-- A renaming sends each index to a target variable whose weakened
 annotation is the renamed source annotation. -/
 structure CheckedTermRenaming (limits : UniverseLimits) (Γ : Context)
@@ -423,7 +480,8 @@ theorem Derivable.weakenTerm {limits : UniverseLimits} {j : Judgment}
     Derivable limits (j.substTerm (j.context.withTerm A).types (fun i => .var (i + 1))) :=
   h.renameTerms (weakening h.checkedContext hA hs)
 
-private theorem CheckedTermSubst.liftTerm {limits : UniverseLimits} {Γ : Context}
+/-- Extend a substitution by a variable whose annotation is reindexed by that substitution. -/
+theorem CheckedTermSubst.liftTerm {limits : UniverseLimits} {Γ : Context}
     {Δ : TyCtx} {τ : TermSubst} (s : CheckedTermSubst limits Γ Δ τ)
     {A : Expr} {l : Level} (hA : Derivable limits (.isType (Γ.retype Δ) (A.substTerm Γ.cubes τ) l))
     (hs : A.checkScope Γ.cubes Γ.types.length = true) :
@@ -587,7 +645,7 @@ theorem Derivable.piBetaRhs {limits : UniverseLimits} {Γ : Context} {A B body a
 private theorem Derivable.conversionScopeAux {limits : UniverseLimits} {j : Judgment}
     (h : Derivable limits j) :
     match j with
-    | .convType Γ A B =>
+    | .convType Γ A B | .typeEq Γ A B _ =>
         A.checkScope Γ.cubes Γ.types.length = true ∧ B.checkScope Γ.cubes Γ.types.length = true
     | _ => True := by
   induction h
@@ -598,11 +656,36 @@ private theorem Derivable.conversionScopeAux {limits : UniverseLimits} {j : Judg
   case familyCongr _ _ _ _ _ hsB hsa hsb _ _ _ _ _ =>
     exact ⟨Expr.checkScope_substTerm (TermSubst.single_scoped hsa) hsB,
       Expr.checkScope_substTerm (TermSubst.single_scoped hsb) hsB⟩
+  case typeEqStep _ _ _ _ _ ih => exact ih
+  case typeEqLift _ _ _ ih => exact ih
+  case typeSymm _ ih => exact ⟨ih.2, ih.1⟩
+  case typeTrans _ _ ihAB ihBC => exact ⟨ihAB.1, ihBC.2⟩
+  case codeCongr _ _ _ hsA hsB _ _ _ => exact ⟨hsA, hsB⟩
+  case piTypeCongr _ _ _ _ _ _ _ _ ihDom ihCod
+     | sigmaCongr _ _ _ _ _ _ _ _ ihDom ihCod =>
+    simp only [Expr.checkScope, Bool.and_eq_true]
+    exact ⟨⟨ihDom.1, ihCod.1⟩, ⟨ihDom.2, ihCod.2⟩⟩
+  case familyTypeCongr _ _ _ hsB hsa hsb _ _ _ =>
+    exact ⟨Expr.checkScope_substTerm (TermSubst.single_scoped hsa) hsB,
+      Expr.checkScope_substTerm (TermSubst.single_scoped hsb) hsB⟩
+  case shapeCongr _ _ hEq _ _ ihEq =>
+    simp only [Expr.checkScope, Bool.and_eq_true]
+    have guard := hEq.checkedContext.guardScope
+    simp only [Context.withCubeGuard, Context.substCube, List.length_map] at ihEq
+    exact ⟨⟨guard, ihEq.1⟩, ⟨guard, ihEq.2⟩⟩
+  case idCongr _ _ _ _ _ hsA hsB _ _ _ _ _ => exact ⟨hsA, hsB⟩
+  case restrictCongr _ _ _ _ hsA hsB _ _ _ _ => exact ⟨hsA, hsB⟩
   all_goals trivial
 
 /-- Type conversion checks the scope of both types, including their dependent codomains. -/
 theorem Derivable.conversionScope {limits : UniverseLimits} {Γ : Context} {A B : Expr}
     (h : Derivable limits (.convType Γ A B)) :
+    A.checkScope Γ.cubes Γ.types.length = true ∧ B.checkScope Γ.cubes Γ.types.length = true :=
+  h.conversionScopeAux
+
+/-- Invariant type equality retains the raw scope of both endpoints. -/
+theorem Derivable.typeEqScope {limits : UniverseLimits} {Γ : Context} {A B : Expr} {l : Level}
+    (h : Derivable limits (.typeEq Γ A B l)) :
     A.checkScope Γ.cubes Γ.types.length = true ∧ B.checkScope Γ.cubes Γ.types.length = true :=
   h.conversionScopeAux
 

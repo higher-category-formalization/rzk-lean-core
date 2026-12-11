@@ -285,16 +285,30 @@
       ]
     },
     {
+      "id": "typed-conversion-derivations",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../conversion/Examples.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        680
+      ]
+    },
+    {
       "id": "restriction-conversion-replay",
       "checker": "lean",
       "mode": "bounded",
       "expected": {
         "outcome": "pending"
       },
-      "reason": "Boundary-triggered conversion and forgetting coherence are pending.",
+      "reason": "Declarative conversion and fixed-chain forgetting have Lean controls. Executable rejection at the variance comparison depends on the conversion certificate checker.",
       "issues": [
-        550,
-        554
+        680,
+        689
       ]
     },
     {

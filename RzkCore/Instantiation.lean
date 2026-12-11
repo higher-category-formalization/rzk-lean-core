@@ -105,7 +105,7 @@ private def SchemaArg.levels : SchemaArg → List Level
 /-- The local context of any raw judgment. -/
 def Judgment.context : Judgment → Context
   | .isContext ctx | .isType ctx _ _ | .hasType ctx _ _ | .convType ctx _ _
-  | .convTerm ctx _ _ _ | .subType ctx _ _ _ => ctx
+  | .convTerm ctx _ _ _ | .typeEq ctx _ _ _ | .termEq ctx _ _ _ | .subType ctx _ _ _ => ctx
 
 /-- The levels written in the judgment and its local telescope. -/
 def Judgment.levels (j : Judgment) : List Level :=
@@ -114,7 +114,8 @@ def Judgment.levels (j : Judgment) : List Level :=
     | .isContext _ => []
     | .isType _ A l => l :: A.levels
     | .hasType _ t A | .convType _ t A => t.levels ++ A.levels
-    | .convTerm _ t u A | .subType _ t u A => t.levels ++ u.levels ++ A.levels
+    | .typeEq _ A B l => A.levels ++ B.levels ++ [l]
+    | .convTerm _ t u A | .termEq _ t u A | .subType _ t u A => t.levels ++ u.levels ++ A.levels
 
 /-- Check the raw context and the scope of the expressions in the judgment. -/
 def Judgment.checkObjectScope (j : Judgment) : Bool :=
@@ -124,7 +125,8 @@ def Judgment.checkObjectScope (j : Judgment) : Bool :=
     | .isContext _ => true
     | .isType _ A _ => check A
     | .hasType _ t A | .convType _ t A => check t && check A
-    | .convTerm _ t u A | .subType _ t u A => check t && check u && check A
+    | .typeEq _ A B _ => check A && check B
+    | .convTerm _ t u A | .termEq _ t u A | .subType _ t u A => check t && check u && check A
 
 /-- Levels explicitly supplied by the declaration and occurring in the raw instance. -/
 def SchemaInstance.usedLevels (sig : SchemaSignature) (inst : SchemaInstance) : List Level :=

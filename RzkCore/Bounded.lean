@@ -75,7 +75,7 @@ private theorem Derivable.univBoundsAux {limits : UniverseLimits} {judgment : Ju
     | univ => exact ih
     | var i => cases i <;> trivial
     | _ => trivial
-  case restrictIntro _ _ _ t _ _ _ _ _ _ _ _ =>
+  case restrictIntro _ _ _ t _ _ _ _ _ _ _ _ | restrictIntroEq _ _ _ t _ _ _ _ _ _ _ _ =>
     cases t <;> trivial
   all_goals trivial
 

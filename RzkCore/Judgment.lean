@@ -17,8 +17,12 @@ inductive Judgment where
   | isContext (ctx : Context)
   | isType (ctx : Context) (A : Expr) (l : Level)
   | hasType (ctx : Context) (t A : Expr)
+  /-- A primitive comparison in the initial computational fragment. -/
   | convType (ctx : Context) (A B : Expr)
   | convTerm (ctx : Context) (t u A : Expr)
+  /-- The typed closure of invariant comparison. -/
+  | typeEq (ctx : Context) (A B : Expr) (level : Level)
+  | termEq (ctx : Context) (t u A : Expr)
   /-- Proof-relevant coercive subtyping `ctx ⊢ A ≤_c B` (CCTT interface). -/
   | subType (ctx : Context) (A B c : Expr)
   deriving Repr, DecidableEq
@@ -347,6 +351,125 @@ inductive Derivable (limits : UniverseLimits) : Judgment → Prop where
       Derivable limits (.hasType ctx d (B.substTerm ctx.cubes (TermSubst.forPath a (.refl a)))) →
       Derivable limits (.convTerm ctx (.idElim A a B d a (.refl a)) d
         (B.substTerm ctx.cubes (TermSubst.forPath a (.refl a))))
+
+
+  | typeEqStep {ctx : Context} {A B : Expr} {l : Level} :
+      Derivable limits (.isType ctx A l) → Derivable limits (.isType ctx B l) →
+      Derivable limits (.convType ctx A B) → Derivable limits (.typeEq ctx A B l)
+  | termEqStep {ctx : Context} {a b A : Expr} {l : Level} :
+      Derivable limits (.isType ctx A l) →
+      Derivable limits (.hasType ctx a A) → Derivable limits (.hasType ctx b A) →
+      Derivable limits (.convTerm ctx a b A) → Derivable limits (.termEq ctx a b A)
+  | typeSymm {ctx : Context} {A B : Expr} {l : Level} :
+      Derivable limits (.typeEq ctx A B l) → Derivable limits (.typeEq ctx B A l)
+  | typeTrans {ctx : Context} {A B C : Expr} {l : Level} :
+      Derivable limits (.typeEq ctx A B l) → Derivable limits (.typeEq ctx B C l) →
+      Derivable limits (.typeEq ctx A C l)
+  | termSymm {ctx : Context} {a b A : Expr} :
+      Derivable limits (.termEq ctx a b A) → Derivable limits (.termEq ctx b a A)
+  | termTrans {ctx : Context} {a b c A : Expr} :
+      Derivable limits (.termEq ctx a b A) → Derivable limits (.termEq ctx b c A) →
+      Derivable limits (.termEq ctx a c A)
+  /-- Equality of codes compares two formed types at a common classifier. -/
+  | codeCongr {ctx : Context} {A B : Expr} {l : Level} :
+      Derivable limits (.isType ctx A l) → Derivable limits (.isType ctx B l) →
+      Derivable limits (.termEq ctx A B (.univ l)) →
+      A.checkScope ctx.cubes ctx.types.length = true →
+      B.checkScope ctx.cubes ctx.types.length = true →
+      Derivable limits (.typeEq ctx A B l)
+  | typeEqCodes {ctx : Context} {A B : Expr} {l : Level} :
+      Derivable limits (.typeEq ctx A B l) → Derivable limits (.isType ctx (.univ l) (.succ l)) →
+      Derivable limits (.termEq ctx A B (.univ l))
+  | typeEqLift {ctx : Context} {A B : Expr} {l k : Level} :
+      Derivable limits (.typeEq ctx A B l) → limits.Allows k →
+      l.eval limits.valuation ≤ k.eval limits.valuation →
+      Derivable limits (.typeEq ctx A B k)
+  | piTypeCongr {ctx : Context} {A A' B B' : Expr} {l k m : Level} :
+      Derivable limits (.isType ctx A l) →
+      Derivable limits (.isType ctx (.pi A B) m) →
+      Derivable limits (.isType ctx (.pi A' B') m) →
+      Derivable limits (.typeEq ctx A A' l) →
+      Derivable limits (.typeEq (ctx.withTerm A) B B' k) →
+      Derivable limits (.typeEq ctx (.pi A B) (.pi A' B') m)
+  | sigmaCongr {ctx : Context} {A A' B B' : Expr} {l k m : Level} :
+      Derivable limits (.isType ctx A l) →
+      Derivable limits (.isType ctx (.sigma A B) m) →
+      Derivable limits (.isType ctx (.sigma A' B') m) →
+      Derivable limits (.typeEq ctx A A' l) →
+      Derivable limits (.typeEq (ctx.withTerm A) B B' k) →
+      Derivable limits (.typeEq ctx (.sigma A B) (.sigma A' B') m)
+  /-- A family respects invariant equality of its ordinary argument. -/
+  | familyTypeCongr {ctx : Context} {A B a b : Expr} {l k : Level} :
+      Derivable limits (.isType ctx A l) →
+      Derivable limits (.isType (ctx.withTerm A) B k) →
+      Derivable limits (.termEq ctx a b A) →
+      B.checkScope ctx.cubes (ctx.types.length + 1) = true →
+      a.checkScope ctx.cubes ctx.types.length = true →
+      b.checkScope ctx.cubes ctx.types.length = true →
+      Derivable limits (.typeEq ctx (B.substTerm ctx.cubes (TermSubst.single a))
+        (B.substTerm ctx.cubes (TermSubst.single b)) k)
+  | shapeCongr {ctx : Context} {J : Cube} {φ : Tope} {A B : Expr} {l : Level} :
+      Derivable limits (.isType ctx (.shapePi J φ A) l) →
+      Derivable limits (.isType ctx (.shapePi J φ B) l) →
+      Derivable limits (.typeEq (ctx.withCubeGuard J φ) A B l) →
+      Derivable limits (.typeEq ctx (.shapePi J φ A) (.shapePi J φ B) l)
+  | idCongr {ctx : Context} {A B a a' b b' : Expr} {l : Level} :
+      Derivable limits (.isType ctx (.id A a b) l) →
+      Derivable limits (.isType ctx (.id B a' b') l) →
+      Derivable limits (.typeEq ctx A B l) →
+      Derivable limits (.termEq ctx a a' A) →
+      Derivable limits (.termEq ctx b b' A) →
+      (.id A a b : Expr).checkScope ctx.cubes ctx.types.length = true →
+      (.id B a' b' : Expr).checkScope ctx.cubes ctx.types.length = true →
+      Derivable limits (.typeEq ctx (.id A a b) (.id B a' b') l)
+  | restrictCongr {ctx : Context} {A B a b : Expr} {φ : Tope} {l : Level} :
+      Derivable limits (.isType ctx (.restrict A φ a) l) →
+      Derivable limits (.isType ctx (.restrict B φ b) l) →
+      Derivable limits (.typeEq ctx A B l) →
+      Derivable limits (.termEq (ctx.withFace φ) a b A) →
+      (.restrict A φ a : Expr).checkScope ctx.cubes ctx.types.length = true →
+      (.restrict B φ b : Expr).checkScope ctx.cubes ctx.types.length = true →
+      Derivable limits (.typeEq ctx (.restrict A φ a) (.restrict B φ b) l)
+  | lamCongr {ctx : Context} {A B a b : Expr} {l k m : Level} :
+      Derivable limits (.isType ctx A l) →
+      Derivable limits (.isType (ctx.withTerm A) B k) →
+      Derivable limits (.isType ctx (.pi A B) m) →
+      Derivable limits (.termEq (ctx.withTerm A) a b B) →
+      Derivable limits (.termEq ctx (.lam A a) (.lam A b) (.pi A B))
+  | appCongr {ctx : Context} {A B f g a : Expr} {l : Level} :
+      Derivable limits (.termEq ctx f g (.pi A B)) →
+      Derivable limits (.hasType ctx a A) →
+      Derivable limits (.isType ctx (B.substTerm ctx.cubes (TermSubst.single a)) l) →
+      Derivable limits (.termEq ctx (.app f a) (.app g a)
+        (B.substTerm ctx.cubes (TermSubst.single a)))
+  | castCongr {ctx : Context} {A B a b : Expr} {l : Level} :
+      Derivable limits (.typeEq ctx A B l) → Derivable limits (.termEq ctx a b A) →
+      Derivable limits (.termEq ctx
+        (.coerce (.lam A (.var 0)) B a) (.coerce (.lam A (.var 0)) B b) B)
+  /-- A covered equality has a common ambient type and two local comparisons. -/
+  | termCover {ctx : Context} {A a b : Expr} {φ ψ : Tope} {l : Level} :
+      Derivable limits (.isType ctx A l) →
+      Derivable limits (.hasType ctx a A) → Derivable limits (.hasType ctx b A) →
+      Derivable limits (.termEq (ctx.withFace φ) a b A) →
+      Derivable limits (.termEq (ctx.withFace ψ) a b A) →
+      TopeEntails ctx.cubes ctx.topes (.disj φ ψ) →
+      Derivable limits (.termEq ctx a b A)
+  /-- Invariant conversion permits an explicit identity coercion at a common classifier. -/
+  | subConv {ctx : Context} {A B : Expr} {l : Level} :
+      Derivable limits (.typeEq ctx A B l) →
+      Derivable limits (.subType ctx A B (.lam A (.var 0)))
+  | restrictIntroEq {ctx : Context} {A a t : Expr} {φ : Tope} {l : Level} :
+      Derivable limits (.isType ctx (.restrict A φ a) l) →
+      Derivable limits (.hasType ctx t A) →
+      Derivable limits (.termEq (ctx.withFace φ) t a A) →
+      Derivable limits (.hasType ctx t (.restrict A φ a))
+  | recOrEq {ctx : Context} {A a b : Expr} {φ ψ : Tope} {l : Level} :
+      Derivable limits (.isType ctx A l) →
+      Derivable limits (.hasType (ctx.withFace φ) a A) →
+      Derivable limits (.hasType (ctx.withFace ψ) b A) →
+      Derivable limits (.termEq ((ctx.withFace φ).withFace ψ) a b A) →
+      TopeEntails ctx.cubes ctx.topes (.disj φ ψ) →
+      Derivable limits (.hasType ctx (.recOr φ a ψ b) A)
 
 /-- Cube sorts are intrinsically scoped. The judgment checks the topes and the telescope. -/
 abbrev CheckedContext (limits : UniverseLimits) (ctx : Context) : Prop :=
