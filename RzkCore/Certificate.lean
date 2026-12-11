@@ -33,13 +33,16 @@ inductive BoundedCertificate where
   | subRefl (premise : BoundedCertificate)
   | reference (ref : CertificateReference)
 
-private def checkLevel (limits : UniverseLimits) (l : Level) : Bool :=
+/-- Check a level against the valuation and the finite stack. -/
+def UniverseLimits.checkLevel (limits : UniverseLimits) (l : Level) : Bool :=
   l.checkScope limits.arity && decide (l.eval limits.valuation < limits.height)
 
-private theorem checkLevel_sound {limits : UniverseLimits} {l : Level}
-    (h : checkLevel limits l = true) : limits.Allows l := by
-  simp only [checkLevel, Bool.and_eq_true, Level.checkScope_iff, decide_eq_true_eq] at h
+theorem UniverseLimits.checkLevel_sound {limits : UniverseLimits} {l : Level}
+    (h : limits.checkLevel l = true) : limits.Allows l := by
+  simp only [UniverseLimits.checkLevel, Bool.and_eq_true, Level.checkScope_iff, decide_eq_true_eq] at h
   exact h
+
+open UniverseLimits
 
 private def universeType? (Γ : TyCtx) : Expr → Option Level
   | .univ l => some (.succ l)
@@ -109,7 +112,7 @@ private theorem checkContext_sound {limits : UniverseLimits} {ctx : Context}
 
 private def noDependencies : DeclarationDependencies := ⟨[], []⟩
 
-private def DeclarationDependencies.append (a b : DeclarationDependencies) :
+def DeclarationDependencies.append (a b : DeclarationDependencies) :
     DeclarationDependencies :=
   ⟨a.declarations ++ b.declarations, a.assumptions ++ b.assumptions⟩
 
@@ -119,10 +122,24 @@ def ReplaySupport (limits : UniverseLimits) (deps : DeclarationDependencies) : P
   (∀ ref ∈ deps.declarations, Derivable limits ref.expected) ∧
     (∀ assumption ∈ deps.assumptions, Derivable limits assumption.use.expected)
 
-private theorem ReplaySupport.left {limits : UniverseLimits} {a b : DeclarationDependencies}
+theorem ReplaySupport.left {limits : UniverseLimits} {a b : DeclarationDependencies}
     (h : ReplaySupport limits (a.append b)) : ReplaySupport limits a :=
   ⟨fun _ hm => h.1 _ (List.mem_append_left _ hm),
    fun _ hm => h.2 _ (List.mem_append_left _ hm)⟩
+
+theorem ReplaySupport.right {limits : UniverseLimits} {a b : DeclarationDependencies}
+    (h : ReplaySupport limits (a.append b)) : ReplaySupport limits b :=
+  ⟨fun _ hm => h.1 _ (List.mem_append_right _ hm),
+   fun _ hm => h.2 _ (List.mem_append_right _ hm)⟩
+
+/-- The actual dependencies and conditional proof of a specified judgment. -/
+structure SupportedJudgment (limits : UniverseLimits) (goal : Judgment) where
+  dependencies : DeclarationDependencies
+  sound : ReplaySupport limits dependencies → Derivable limits goal
+
+def SupportedJudgment.closed {limits : UniverseLimits} {goal : Judgment}
+    (h : Derivable limits goal) : SupportedJudgment limits goal :=
+  ⟨noDependencies, fun _ => h⟩
 
 /-- A replay result carries a proof of its exact supported goal. -/
 private structure CheckedReplay (limits : UniverseLimits) where
@@ -138,18 +155,32 @@ private def matchesLimits (limits : UniverseLimits) (key : DeclarationKey) : Boo
   decide (key.height = limits.height ∧ key.levelValues.length = limits.arity) &&
     key.levelValues.zipIdx.all (fun (value, i) => decide (value = limits.valuation i))
 
-private def replayReference (limits : UniverseLimits) (earlier : List CheckedDeclaration)
+private def replayScopedReference (limits : UniverseLimits) (earlier : List CheckedDeclaration)
     (ref : CertificateReference) : Option (CheckedReplay limits) := do
   guard (matchesLimits limits ref.use.key)
   let expected := ref.use.expected
-  guard (expected.checkObjectScope && checkContext limits expected.context &&
-    expected.levels.all (checkLevel limits))
+  guard (expected.checkObjectScope && expected.levels.all (checkLevel limits))
   match ref with
   | .earlier use =>
       guard (earlier.any fun d => decide (d.key = use.key ∧ d.declaration.instanceData.judgment = use.expected))
       return ⟨use.expected, ⟨[use], []⟩, fun h => h.1 use (by simp)⟩
   | .external assumption =>
       return ⟨assumption.use.expected, ⟨[], [assumption]⟩, fun h => h.2 assumption (by simp)⟩
+
+private def replayReference (limits : UniverseLimits) (earlier : List CheckedDeclaration)
+    (ref : CertificateReference) : Option (CheckedReplay limits) := do
+  guard (checkContext limits ref.use.expected.context)
+  replayScopedReference limits earlier ref
+
+/-- Verify a reference to an exact earlier judgment or supported assumption.
+The raw syntax, instance bounds and identity are checked here. Well-typedness
+of a dependent telescope is part of the cited derivation in `ReplaySupport`. -/
+def CertificateReference.checkAt (limits : UniverseLimits) (earlier : List CheckedDeclaration)
+    (goal : Judgment) (reference : CertificateReference) : Option (SupportedJudgment limits goal) := do
+  let checked ← replayScopedReference limits earlier reference
+  if h : checked.goal = goal then
+    return ⟨checked.dependencies, fun support => h ▸ checked.sound support⟩
+  else none
 
 private def replay (limits : UniverseLimits) (earlier : List CheckedDeclaration) :
     BoundedCertificate → Option (CheckedReplay limits)
@@ -175,6 +206,14 @@ private def replay (limits : UniverseLimits) (earlier : List CheckedDeclaration)
           return ⟨.subType ctx A A (.lam A (.var 0)), deps, fun h => .subRefl (sound h)⟩
       | _ => none
   | .reference ref => replayReference limits earlier ref
+
+/-- Use the bounded checker as a premise checker for an exact judgment. -/
+def BoundedCertificate.checkAt (limits : UniverseLimits) (earlier : List CheckedDeclaration)
+    (goal : Judgment) (certificate : BoundedCertificate) : Option (SupportedJudgment limits goal) := do
+  let checked ← replay limits earlier certificate
+  if h : checked.goal = goal then
+    return ⟨checked.dependencies, fun support => h ▸ checked.sound support⟩
+  else none
 
 private structure ClosedReplay (limits : UniverseLimits) where
   goal : Judgment
@@ -202,7 +241,8 @@ structure BoundedDeclarationCertificate where
   proof : BoundedCertificate
   schemaReferences : List CertificateReference
 
-private def replaySchemaReferences (earlier : List CheckedDeclaration) (d : DeclarationInstance) :
+/-- Resolve the exact ordered references for named schema arguments. -/
+def checkSchemaReferences (earlier : List CheckedDeclaration) (d : DeclarationInstance) :
     List SchemaArg → List CertificateReference → Option DeclarationDependencies
   | [], [] => some noDependencies
   | [], _ :: _ | .decl _ :: _, [] => none
@@ -212,9 +252,9 @@ private def replaySchemaReferences (earlier : List CheckedDeclaration) (d : Decl
       -- binding before it can be used as a named argument.
       guard (decide (ref.use.key.source = binding.identity) && ref.use.key.args.isEmpty)
       let checked ← replayReference d.instanceData.limits earlier ref
-      let rest ← replaySchemaReferences earlier d args refs
+      let rest ← checkSchemaReferences earlier d args refs
       return checked.dependencies.append rest
-  | _ :: args, refs => replaySchemaReferences earlier d args refs
+  | _ :: args, refs => checkSchemaReferences earlier d args refs
 
 /-- An audited declaration is derivable given the actual proof and argument dependencies.
 The initial fragment uses no conversion premises. -/
@@ -232,7 +272,7 @@ private def replayDeclaration (earlier : List CheckedDeclaration) (d : Declarati
     (cert : BoundedDeclarationCertificate) : Option (CheckedBoundedDeclaration earlier d) := do
   guard (d.instanceData.check d.schemaKinds d.signature)
   let checked ← replay d.instanceData.limits earlier cert.proof
-  let extra ← replaySchemaReferences earlier d d.instanceData.args cert.schemaReferences
+  let extra ← checkSchemaReferences earlier d d.instanceData.args cert.schemaReferences
   if h : checked.goal = d.instanceData.judgment then
     return ⟨⟨checked.dependencies.append extra, noDependencies⟩,
       fun support => h ▸ checked.sound support.left⟩

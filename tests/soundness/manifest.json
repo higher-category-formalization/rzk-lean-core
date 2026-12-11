@@ -302,10 +302,12 @@
       "id": "restriction-conversion-replay",
       "checker": "lean",
       "mode": "bounded",
-      "expected": {
-        "outcome": "pending"
+      "source": {
+        "local": "../conversion-certificate/Replay.lean"
       },
-      "reason": "Declarative conversion and fixed-chain forgetting have Lean controls. Executable rejection at the variance comparison depends on the conversion certificate checker.",
+      "expected": {
+        "outcome": "accept"
+      },
       "issues": [
         680,
         689
