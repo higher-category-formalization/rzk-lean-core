@@ -188,6 +188,14 @@ private theorem ShapeContextMap.mapType {Δ Γ : Context} (map : ShapeContextMap
   rw [map.types]
   exact h.substCube map.cubes
 
+private theorem ShapeContextMap.mapExprScope {Δ Γ : Context} (map : ShapeContextMap Δ Γ)
+    {e : Expr} (hs : e.checkScope Γ.cubes Γ.types.length = true) :
+    (e.substCube map.cubes).checkScope Δ.cubes Δ.types.length = true := by
+  have hLength : Δ.types.length = Γ.types.length := by
+    simpa only [Context.substCube, List.length_map] using congrArg List.length map.types
+  rw [hLength]
+  exact Expr.checkScope_substCube map.cubes hs
+
 private theorem Expr.substCube_inst {Ξ' Ξ : CubeCtx} (σ : CubeSubst Ξ' Ξ)
     {J : Cube} {arg : CubeTerm} (sorted : CubeTyping Ξ arg J) (A : Expr) :
     (A.substCube (CubeSubst.single sorted)).substCube σ =
@@ -259,11 +267,7 @@ theorem Derivable.reindexCube {limits : UniverseLimits} {j : Judgment} (h : Deri
         ((B.substTerm ctx.cubes (TermSubst.single arg)).substCube map.cubes))
       exact (Expr.substTerm_single_substCube map.cubes B arg).symm ▸
         Derivable.piApp (ihf map) (iharg map)
-  | typeRefl _ hscope ih =>
-      exact .typeRefl (ih map) (by
-        rw [map.types]
-        simpa only [Context.substCube, List.length_map, Judgment.context] using
-          Expr.checkScope_substCube _ hscope)
+  | typeRefl _ hscope ih => exact .typeRefl (ih map) (map.mapExprScope hscope)
   | @piCongr ctx A A' B B' l k i _ _ _ _ _ ihA ih ih' ihDom ihCod =>
       exact .piCongr (ihA map) (ih map) (ih' map) (ihDom map) (ihCod (map.withTerm A))
   | @piBeta ctx A B body arg l k _ _ _ _ hscope ihA ihB ihbody iharg =>
@@ -272,15 +276,46 @@ theorem Derivable.reindexCube {limits : UniverseLimits} {j : Judgment} (h : Deri
         (.app (.lam (A.substCube map.cubes) (body.substCube map.cubes)) (arg.substCube map.cubes))
         ((body.substTerm ctx.cubes (TermSubst.single arg)).substCube map.cubes)
         ((B.substTerm ctx.cubes (TermSubst.single arg)).substCube map.cubes))
-      have hLength : Δ.types.length = ctx.types.length := by
-        simpa only [Context.substCube, List.length_map] using congrArg List.length map.types
-      have hs : (arg.substCube map.cubes).checkScope Δ.cubes Δ.types.length = true := by
-        rw [hLength]
-        exact Expr.checkScope_substCube map.cubes hscope
       have beta := Derivable.piBeta (ctx := Δ) (ihA map) (ihB (map.withTerm A))
-        (ihbody (map.withTerm A)) (iharg map) hs
+        (ihbody (map.withTerm A)) (iharg map) (map.mapExprScope hscope)
       exact (Expr.substTerm_single_substCube map.cubes body arg).symm ▸
         (Expr.substTerm_single_substCube map.cubes B arg).symm ▸ beta
+  | @sigmaForm ctx A B l k _ _ hk ihA ihB =>
+      exact .sigmaForm (ihA map) (ihB (map.withTerm A)) hk
+  | @sigmaPair ctx A B a b l k _ _ _ _ ihA ihB iha ihb =>
+      change ShapeContextMap Δ ctx at map
+      exact .sigmaPair (ihA map) (ihB (map.withTerm A)) (iha map)
+        (Expr.substTerm_single_substCube map.cubes B a ▸ ihb map)
+  | sigmaFst _ ih => exact .sigmaFst (ih map)
+  | @sigmaSnd ctx A B p _ ih =>
+      change ShapeContextMap Δ ctx at map
+      simp only [Judgment.reindexCube]
+      erw [Expr.substTerm_single_substCube map.cubes B (.fst p)]
+      exact .sigmaSnd (ih map)
+  | sigmaFstBeta _ _ ihp iha => exact .sigmaFstBeta (ihp map) (iha map)
+  | @familyCongr ctx A B a b l k _ _ _ _ _ hsB hsa hsb ihA ihB iha ihb ihEq =>
+      change ShapeContextMap Δ ctx at map
+      let under := map.withTerm A
+      have congruence := Derivable.familyCongr (ihA map) (ihB under) (iha map) (ihb map) (ihEq map)
+        (under.mapExprScope hsB) (map.mapExprScope hsa) (map.mapExprScope hsb)
+      simp only [Judgment.reindexCube]
+      erw [Expr.substTerm_single_substCube map.cubes B a, Expr.substTerm_single_substCube map.cubes B b]
+      exact congruence
+  | @sigmaSndConvert ctx B a b k _ _ _ ihb ihType ihEq =>
+      change ShapeContextMap Δ ctx at map
+      have component := ihb map
+      have formed := ihType map
+      have fibers := ihEq map
+      simp only [Judgment.reindexCube] at component formed fibers ⊢
+      erw [Expr.substTerm_single_substCube map.cubes B a] at component fibers
+      erw [Expr.substTerm_single_substCube map.cubes B (.fst (.pair a b))] at formed fibers ⊢
+      exact .sigmaSndConvert component formed fibers
+  | @sigmaSndBeta ctx A B a b _ _ ihp ihb =>
+      change ShapeContextMap Δ ctx at map
+      have component := ihb map
+      simp only [Judgment.reindexCube] at component ⊢
+      erw [Expr.substTerm_single_substCube map.cubes B (.fst (.pair a b))] at component ⊢
+      exact .sigmaSndBeta (ihp map) component
   | @shapeForm ctx J φ A l _ hA ihctx ih =>
       exact .shapeForm (ihctx map) (ih (map.withGuard J φ hA.guardScope))
   | @shapeLam ctx J φ A body l _ hA hbody ihctx ihA ihbody =>
