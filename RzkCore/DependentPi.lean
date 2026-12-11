@@ -165,6 +165,48 @@ private theorem Derivable.reindexTerms {limits : UniverseLimits} (action : TermA
         (Expr.checkScope_substTerm (action.checked map).scopeProof hscope)
       exact (Expr.substTerm_single_after body arg ctx.cubes τ).symm ▸
         (Expr.substTerm_single_after B arg ctx.cubes τ).symm ▸ hbeta
+  | sigmaForm _ hB hk ihA ihB =>
+      have under := action.liftTerm map (ihA map) hB.checkedContext.annotationScope
+      exact .sigmaForm (ihA map) (ihB under) hk
+  | @sigmaPair ctx A B a b l k _ hB _ _ ihA ihB iha ihb =>
+      change action.map ctx Δ τ at map
+      have under := action.liftTerm map (ihA map) hB.checkedContext.annotationScope
+      exact .sigmaPair (ihA map) (ihB under) (iha map)
+        (Expr.substTerm_single_after B a ctx.cubes τ ▸ ihb map)
+  | sigmaFst _ ih => exact .sigmaFst (ih map)
+  | @sigmaSnd ctx A B p _ ih =>
+      change action.map ctx Δ τ at map
+      simp only [Judgment.substTerm, Judgment.context]
+      rw [Expr.substTerm_single_after B (.fst p) ctx.cubes τ]
+      exact .sigmaSnd (ih map)
+  | sigmaFstBeta _ _ ihp iha => exact .sigmaFstBeta (ihp map) (iha map)
+  | @familyCongr ctx A B a b l k _ hB _ _ _ hsB hsa hsb ihA ihB iha ihb ihEq =>
+      change action.map ctx Δ τ at map
+      have hA := hB.checkedContext.annotationScope
+      have renamed := action.checked map
+      have under := action.liftTerm map (ihA map) hA
+      have congruence := Derivable.familyCongr (ihA map) (ihB under) (iha map) (ihb map) (ihEq map)
+        (Expr.checkScope_substTerm renamed.scopeProof.lift hsB)
+        (Expr.checkScope_substTerm renamed.scopeProof hsa)
+        (Expr.checkScope_substTerm renamed.scopeProof hsb)
+      simp only [Judgment.substTerm, Judgment.context]
+      rw [Expr.substTerm_single_after B a ctx.cubes τ, Expr.substTerm_single_after B b ctx.cubes τ]
+      exact congruence
+  | @sigmaSndConvert ctx B a b k _ _ _ ihb ihType ihEq =>
+      change action.map ctx Δ τ at map
+      have component := ihb map
+      have formed := ihType map
+      have fibers := ihEq map
+      simp only [Judgment.substTerm, Judgment.context] at component formed fibers ⊢
+      rw [Expr.substTerm_single_after B a ctx.cubes τ] at component fibers
+      rw [Expr.substTerm_single_after B (.fst (.pair a b)) ctx.cubes τ] at formed fibers ⊢
+      exact .sigmaSndConvert component formed fibers
+  | @sigmaSndBeta ctx A B a b _ _ ihp ihb =>
+      change action.map ctx Δ τ at map
+      have component := ihb map
+      simp only [Judgment.substTerm, Judgment.context] at component ⊢
+      rw [Expr.substTerm_single_after B (.fst (.pair a b)) ctx.cubes τ] at component ⊢
+      exact .sigmaSndBeta (ihp map) component
   | shapeForm _ hA ihctx ihA =>
       exact .shapeForm (ihctx map) (ihA (action.liftCube map hA.guardScope))
   | shapeLam _ hA _ ihctx ihA ihbody =>
@@ -380,10 +422,7 @@ theorem CheckedTermSubst.single {limits : UniverseLimits} {Γ : Context} {A arg 
     (hs : arg.checkScope Γ.cubes Γ.types.length = true) :
     CheckedTermSubst limits (Γ.withTerm A) Γ.types (TermSubst.single arg) where
   target := harg.checkedContext
-  scopeProof i hi := by
-    cases i with
-    | zero => exact hs
-    | succ i => exact decide_eq_true (Nat.lt_of_succ_lt_succ hi)
+  scopeProof := TermSubst.single_scoped hs
   imageTyping := by
     intro i B hget
     cases i with
@@ -424,6 +463,9 @@ private theorem Derivable.conversionScopeAux {limits : UniverseLimits} {j : Judg
   case piCongr _ _ _ _ _ _ _ _ ihDom ihCod =>
     simp only [Expr.checkScope, Bool.and_eq_true]
     exact ⟨⟨ihDom.1, ihCod.1⟩, ⟨ihDom.2, ihCod.2⟩⟩
+  case familyCongr _ _ _ _ _ hsB hsa hsb _ _ _ _ _ =>
+    exact ⟨Expr.checkScope_substTerm (TermSubst.single_scoped hsa) hsB,
+      Expr.checkScope_substTerm (TermSubst.single_scoped hsb) hsB⟩
   all_goals trivial
 
 /-- Type conversion checks the scope of both types, including their dependent codomains. -/

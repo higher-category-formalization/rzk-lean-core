@@ -1,0 +1,3 @@
+#lang rzk-1
+#define total : U := Sigma (X : U), X
+#define wrong-fiber (P Q : U) (q : Q) : total := (P, q)

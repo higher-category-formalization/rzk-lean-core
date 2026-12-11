@@ -1,0 +1,7 @@
+#lang rzk-1
+#define total : U := Sigma (X : U), X
+#define dependent-pair (A : U) (a : A) : total := (A, a)
+#define dependent-second (p : total) : first p := second p
+#define first-beta (A : U) (a : A) : first (dependent-pair A a) = A := refl
+#define second-beta (A : U) (a : A) : second (dependent-pair A a) = a := refl
+#define sum-eta (p : total) : dependent-pair (first p) (second p) = p := refl

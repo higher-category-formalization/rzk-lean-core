@@ -5,7 +5,7 @@ import RzkCore.UniverseBounds
 # Declarative Judgments & Certifying Checker Contract
 
 The trusted fragment checks contexts, universe formation, variables,
-ordinary dependent functions, and guarded shape functions at a fixed
+ordinary dependent functions and sums, and guarded shape functions at a fixed
 level valuation and stack height. Cumulativity raises the classifier of
 a type or a universe-valued term.
 -/
@@ -79,6 +79,13 @@ def TermSubst.single (arg : Expr) : TermSubst
   | 0 => arg
   | i + 1 => .var i
 
+theorem TermSubst.single_scoped {Ξ : CubeCtx} {n : Nat} {a : Expr}
+    (hs : a.checkScope Ξ n = true) : (TermSubst.single a).Scoped Ξ (n + 1) n := by
+  intro i hi
+  cases i with
+  | zero => exact hs
+  | succ i => exact decide_eq_true (Nat.lt_of_succ_lt_succ hi)
+
 /-- Bounded judgments in the initial universe fragment, with the existing subtyping forms. -/
 inductive Derivable (limits : UniverseLimits) : Judgment → Prop where
   | boundedContext {ctx : Context} :
@@ -151,6 +158,51 @@ inductive Derivable (limits : UniverseLimits) : Judgment → Prop where
       Derivable limits (.convTerm ctx (.app (.lam A body) arg)
         (body.substTerm ctx.cubes (TermSubst.single arg))
         (B.substTerm ctx.cubes (TermSubst.single arg)))
+  | sigmaForm {ctx : Context} {A B : Expr} {l k : Level} :
+      Derivable limits (.isType ctx A l) →
+      Derivable limits (.isType (ctx.withTerm A) B k) →
+      limits.Allows (.max l k) →
+      Derivable limits (.isType ctx (.sigma A B) (.max l k))
+  | sigmaPair {ctx : Context} {A B a b : Expr} {l k : Level} :
+      Derivable limits (.isType ctx A l) →
+      Derivable limits (.isType (ctx.withTerm A) B k) →
+      Derivable limits (.hasType ctx a A) →
+      Derivable limits (.hasType ctx b (B.substTerm ctx.cubes (TermSubst.single a))) →
+      Derivable limits (.hasType ctx (.pair a b) (.sigma A B))
+  | sigmaFst {ctx : Context} {A B p : Expr} :
+      Derivable limits (.hasType ctx p (.sigma A B)) →
+      Derivable limits (.hasType ctx (.fst p) A)
+  | sigmaSnd {ctx : Context} {A B p : Expr} :
+      Derivable limits (.hasType ctx p (.sigma A B)) →
+      Derivable limits (.hasType ctx (.snd p) (B.substTerm ctx.cubes (TermSubst.single (.fst p))))
+  | sigmaFstBeta {ctx : Context} {A B a b : Expr} :
+      Derivable limits (.hasType ctx (.pair a b) (.sigma A B)) →
+      Derivable limits (.hasType ctx a A) →
+      Derivable limits (.convTerm ctx (.fst (.pair a b)) a A)
+  /-- A formed family respects a typed equality of its replacement terms. -/
+  | familyCongr {ctx : Context} {A B a b : Expr} {l k : Level} :
+      Derivable limits (.isType ctx A l) →
+      Derivable limits (.isType (ctx.withTerm A) B k) →
+      Derivable limits (.hasType ctx a A) →
+      Derivable limits (.hasType ctx b A) →
+      Derivable limits (.convTerm ctx a b A) →
+      B.checkScope ctx.cubes (ctx.types.length + 1) = true →
+      a.checkScope ctx.cubes ctx.types.length = true →
+      b.checkScope ctx.cubes ctx.types.length = true →
+      Derivable limits (.convType ctx (B.substTerm ctx.cubes (TermSubst.single a))
+        (B.substTerm ctx.cubes (TermSubst.single b)))
+  /-- Convert a pair's second component along the first projection's computation. -/
+  | sigmaSndConvert {ctx : Context} {B a b : Expr} {k : Level} :
+      Derivable limits (.hasType ctx b (B.substTerm ctx.cubes (TermSubst.single a))) →
+      Derivable limits (.isType ctx (B.substTerm ctx.cubes (TermSubst.single (.fst (.pair a b)))) k) →
+      Derivable limits (.convType ctx (B.substTerm ctx.cubes (TermSubst.single (.fst (.pair a b))))
+        (B.substTerm ctx.cubes (TermSubst.single a))) →
+      Derivable limits (.hasType ctx b (B.substTerm ctx.cubes (TermSubst.single (.fst (.pair a b)))))
+  | sigmaSndBeta {ctx : Context} {A B a b : Expr} :
+      Derivable limits (.hasType ctx (.pair a b) (.sigma A B)) →
+      Derivable limits (.hasType ctx b (B.substTerm ctx.cubes (TermSubst.single (.fst (.pair a b))))) →
+      Derivable limits (.convTerm ctx (.snd (.pair a b)) b
+        (B.substTerm ctx.cubes (TermSubst.single (.fst (.pair a b)))))
   /-- A shape function has the level of its family on the guarded cube. -/
   | shapeForm {ctx : Context} {J : Cube} {guard : Tope} {A : Expr} {l : Level} :
       Derivable limits (.isContext ctx) →
