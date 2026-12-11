@@ -14,6 +14,9 @@ The per-declaration verifier supplies the footprint of the checked certificate,
 including dependencies used for conversion and in instantiated arguments. Its
 soundness contract is about this footprint. The ordered checker neither reads
 dependency claims from an unverified exporter nor implements a judgment kernel.
+Named schema references in arguments resolve through qualified bindings. A
+partially applied schema must be named by its own elaborated binding before it
+appears as a referenced argument in this fragment.
 -/
 
 namespace RzkCore
@@ -27,12 +30,26 @@ structure DeclarationId where
   name : String
   deriving DecidableEq
 
+/-- A named schematic binding, with its qualified identity and checked kind. -/
+structure SchemaBinding where
+  identity : DeclarationId
+  kind : SchemaKind
+  deriving DecidableEq
+
+/-- A concrete argument or a resolved binding, independent of the binding table's index. -/
+inductive DeclarationArgument where
+  | literal : SchemaArg → DeclarationArgument
+  | named : SchemaBinding → DeclarationArgument
+  /-- Retained in raw keys for diagnostics. An instance with this argument fails the prefix check. -/
+  | unresolved : Nat → DeclarationArgument
+  deriving DecidableEq
+
 /-- Identity of one checked application of a schematic declaration. -/
 structure DeclarationKey where
   source : DeclarationId
   levelValues : List Nat
   height : Nat
-  args : List SchemaArg
+  args : List DeclarationArgument
   deriving DecidableEq
 
 /-- A declaration use expects this exact instance and this exact judgment. -/
@@ -72,12 +89,23 @@ def DeclarationFootprint.assumptions (a : DeclarationFootprint) : List ExternalA
 /-- The proposed source and raw object data for one declaration instance. -/
 structure DeclarationInstance where
   source : DeclarationId
-  schemaKinds : List SchemaKind
+  schemaBindings : List SchemaBinding
   signature : SchemaSignature
   instanceData : SchemaInstance
 
+def DeclarationInstance.schemaKinds (d : DeclarationInstance) : List SchemaKind :=
+  d.schemaBindings.map SchemaBinding.kind
+
+private def resolveSchemaArgument (bindings : List SchemaBinding) : SchemaArg → DeclarationArgument
+  | .decl i =>
+      match bindings[i]? with
+      | some binding => .named binding
+      | none => .unresolved i
+  | a => .literal a
+
 def DeclarationInstance.key (d : DeclarationInstance) : DeclarationKey :=
-  ⟨d.source, d.instanceData.values, d.instanceData.height, d.instanceData.args⟩
+  ⟨d.source, d.instanceData.values, d.instanceData.height,
+    d.instanceData.args.map (resolveSchemaArgument d.schemaBindings)⟩
 
 /-- An elaborated declaration and its optional certificate. `none` represents an unresolved hole. -/
 structure DeclarationSubmission (Cert : Type) where
@@ -383,5 +411,22 @@ example : (checkDeclarations sampleVerifier [axiomUse]
     [baseSubmission, ⟨firstUser, none⟩]).isNone = true := rfl
 
 example : (checkDeclarations sampleVerifier [] [baseSubmission, firstSubmission]).isNone = true := rfl
+
+private def namedInstance (name : String) : DeclarationInstance :=
+  let bindingKind := SchemaKind.function .cube .term
+  { imported with
+    schemaBindings := [⟨(sampleDeclaration "Foundation" name).source, bindingKind⟩]
+    signature := ⟨0, [], [], [bindingKind]⟩
+    instanceData := { sampleInstance with args := [.decl 0] } }
+
+-- Both candidates pass the instance check, but changing the resolved binding changes the
+-- identity of the checked import even though the raw argument index and judgment agree.
+example : (checkDeclarations sampleVerifier []
+    [submission (namedInstance "schema-A") [] [] [],
+      submission firstUser [useOf (namedInstance "schema-B")] [] []]).isNone = true := rfl
+
+example : (checkDeclarations sampleVerifier []
+    [submission (namedInstance "schema-A") [] [] [],
+      submission firstUser [useOf (namedInstance "schema-A")] [] []]).isSome = true := rfl
 
 end RzkCore
