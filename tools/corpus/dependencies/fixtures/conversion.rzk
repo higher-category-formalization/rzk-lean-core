@@ -1,0 +1,6 @@
+#lang rzk-1
+#data nat := zero
+#postulate hidden : nat
+#def alias : U := (\ (n : nat) → nat) hidden
+#def given : alias := zero
+#def by-conversion : nat := given
