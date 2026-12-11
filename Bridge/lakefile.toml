@@ -1,0 +1,16 @@
+name = "rzk-bridge"
+version = "0.1.0"
+defaultTargets = ["RzkBridge"]
+
+[[require]]
+name = "rzk-lean-core"
+path = ".."
+
+[[require]]
+name = "lean-formalizations"
+git = "https://github.com/higher-category-formalization/lean-formalizations"
+rev = "0bb42177c82e871c4fb893f1091acb0057179442"
+
+[[lean_lib]]
+name = "RzkBridge"
+globs = ["RzkBridge", "RzkBridge.+"]
