@@ -1,0 +1,2 @@
+#lang rzk-1
+#def wrong-unit : Unit := *₁

@@ -89,6 +89,7 @@ def SchemaInstance.limits (inst : SchemaInstance) : UniverseLimits where
 private def Expr.levels : Expr → List Level
   | .var _ => []
   | .univ l => [l]
+  | .unitType | .unit | .recBot => []
   | .pi A B | .lam A B | .app A B | .sigma A B | .pair A B | .restrict A _ B =>
       A.levels ++ B.levels
   | .id A B C | .coerce A B C => A.levels ++ B.levels ++ C.levels

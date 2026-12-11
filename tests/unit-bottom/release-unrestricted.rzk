@@ -1,0 +1,2 @@
+#lang rzk-1
+#def unrestricted (A : U) : A := recBOT

@@ -21,6 +21,10 @@ inductive Modality where
 inductive Expr where
   | var : Nat → Expr
   | univ : Level → Expr
+  /-- Ordinary Unit, its inhabitant, and elimination of an empty tope context. -/
+  | unitType
+  | unit
+  | recBot
   | pi : Expr → Expr → Expr
   | lam : Expr → Expr → Expr
   | app : Expr → Expr → Expr

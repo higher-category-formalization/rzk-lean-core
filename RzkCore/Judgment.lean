@@ -266,6 +266,23 @@ inductive Derivable (limits : UniverseLimits) : Judgment → Prop where
       TopeEntails ctx.cubes ctx.topes φ →
       Derivable limits (.convTerm ctx
         (.coerce (.lam (.restrict A φ a) (.var 0)) A t) a A)
+  | unitForm {ctx : Context} :
+      Derivable limits (.isContext ctx) →
+      limits.Allows .zero →
+      Derivable limits (.isType ctx .unitType .zero)
+  | unitIntro {ctx : Context} :
+      Derivable limits (.isContext ctx) →
+      limits.Allows .zero →
+      Derivable limits (.hasType ctx .unit .unitType)
+  /-- A typed ordinary Unit expression computes to its canonical inhabitant. -/
+  | unitEta {ctx : Context} {t : Expr} :
+      Derivable limits (.hasType ctx t .unitType) →
+      Derivable limits (.convTerm ctx t .unit .unitType)
+  /-- Empty-face elimination checks the expected type in the local context. -/
+  | recBot {ctx : Context} {A : Expr} {l : Level} :
+      Derivable limits (.isType ctx A l) →
+      TopeEntails ctx.cubes ctx.topes .bot →
+      Derivable limits (.hasType ctx .recBot A)
 
 /-- Cube sorts are intrinsically scoped. The judgment checks the topes and the telescope. -/
 abbrev CheckedContext (limits : UniverseLimits) (ctx : Context) : Prop :=

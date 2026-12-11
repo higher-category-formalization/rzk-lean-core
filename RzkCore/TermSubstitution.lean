@@ -23,6 +23,9 @@ def TermRenaming.lift (ρ : TermRenaming) : TermRenaming
 def Expr.renameTerm (ρ : TermRenaming) : Expr → Expr
   | .var i => .var (ρ i)
   | .univ l => .univ l
+  | .unitType => .unitType
+  | .unit => .unit
+  | .recBot => .recBot
   | .pi A B => .pi (A.renameTerm ρ) (B.renameTerm ρ.lift)
   | .lam A t => .lam (A.renameTerm ρ) (t.renameTerm ρ.lift)
   | .app f t => .app (f.renameTerm ρ) (t.renameTerm ρ)
@@ -56,6 +59,9 @@ def TermSubst.reindexCube {Ξ' Ξ : CubeCtx} (τ : TermSubst) (σ : CubeSubst Ξ
 def Expr.substTerm (Ξ : CubeCtx) (τ : TermSubst) : Expr → Expr
   | .var i => τ i
   | .univ l => .univ l
+  | .unitType => .unitType
+  | .unit => .unit
+  | .recBot => .recBot
   | .pi A B => .pi (A.substTerm Ξ τ) (B.substTerm Ξ τ.lift)
   | .lam A t => .lam (A.substTerm Ξ τ) (t.substTerm Ξ τ.lift)
   | .app f t => .app (f.substTerm Ξ τ) (t.substTerm Ξ τ)
@@ -200,7 +206,7 @@ theorem Expr.checkScope_renameTerm {Ξ : CubeCtx} {source target : Nat} {e : Exp
     (h : e.checkScope Ξ source = true) : (e.renameTerm ρ).checkScope Ξ target = true := by
   induction e generalizing Ξ source target ρ with
   | var i => exact decide_eq_true (hρ (of_decide_eq_true h))
-  | univ l => rfl
+  | univ | unitType | unit | recBot => rfl
   | pi A B ihA ihB | sigma A B ihA ihB | lam A B ihA ihB =>
       simp only [checkScope, Bool.and_eq_true] at h
       simp only [renameTerm, checkScope, Bool.and_eq_true]
@@ -252,7 +258,7 @@ theorem Expr.checkScope_substTerm {Ξ : CubeCtx} {source target : Nat} {e : Expr
     (e.substTerm Ξ τ).checkScope Ξ target = true := by
   induction e generalizing Ξ source target τ with
   | var i => exact hτ (of_decide_eq_true h)
-  | univ l => rfl
+  | univ | unitType | unit | recBot => rfl
   | pi A B ihA ihB | sigma A B ihA ihB | lam A B ihA ihB =>
       simp only [checkScope, Bool.and_eq_true] at h
       simp only [substTerm, checkScope, Bool.and_eq_true]

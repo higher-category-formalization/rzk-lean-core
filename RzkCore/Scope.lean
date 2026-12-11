@@ -19,7 +19,7 @@ namespace RzkCore
 extend only the depth. Shape binders extend the cube context for their extent and body. -/
 def Expr.checkScope (Ξ : CubeCtx) (depth : Nat) : Expr → Bool
   | .var i => decide (i < depth)
-  | .univ _ => true
+  | .univ _ | .unitType | .unit | .recBot => true
   | .pi A B | .sigma A B | .lam A B => A.checkScope Ξ depth && B.checkScope Ξ (depth + 1)
   | .app f t | .pair f t => f.checkScope Ξ depth && t.checkScope Ξ depth
   | .fst t | .snd t | .refl t | .modal _ t | .modIntro _ t => t.checkScope Ξ depth
@@ -34,7 +34,7 @@ theorem Expr.checkScope_substCube {Ξ' Ξ : CubeCtx} (σ : CubeSubst Ξ' Ξ) {de
     (h : e.checkScope Ξ depth = true) : (e.substCube σ).checkScope Ξ' depth = true := by
   induction e generalizing Ξ' Ξ depth with
   | var i => exact h
-  | univ l => rfl
+  | univ | unitType | unit | recBot => rfl
   | pi A B ihA ihB | sigma A B ihA ihB | lam A B ihA ihB
   | app A B ihA ihB | pair A B ihA ihB =>
       simp only [checkScope, Bool.and_eq_true] at h
