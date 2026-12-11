@@ -55,8 +55,10 @@ printed forms retain different raw commitments.
   the complete earlier directive history newest first with file and section
   locations. The history binds set/unset choices even when an option is later
   overridden. Interpreting their effect, including CLI overrides, is upstream.
-  The section parameter list describes active slots, not the list generalized
-  at closing. Full term resolution and implicit argument plans remain separate.
+  The section parameter list describes active slots before generalization.
+  For nested sections the release flattens inner commands. Parameters survive
+  until the outermost explicit close. Lexical paths retain the inner names.
+  Full term resolution and implicit argument plans remain separate.
 * `accepts_sound` recovers the requested site and its exact row from this
   resolution, with manifest order, every import prefix and hole exclusion.
   `verify_sound` additionally connects an open, ordinary named application

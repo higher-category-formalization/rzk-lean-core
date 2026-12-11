@@ -91,6 +91,18 @@ class DriverTests(unittest.TestCase):
         swapped["modules"][1]["events"][7]["generated"][0] = "other"
         self.check(original, swapped, "capture mismatch")
 
+    def test_nested_section_and_top_level_freshness(self):
+        source = CLIENT["text"]
+        nested = source.replace("#variable P : U", "#section Inner\n#variable P : U\n#end Inner")
+        self.check(fixture(dict(CLIENT, text=nested)))
+        for text in [
+            source.replace("#variable P", "#variable x : U\n#variable P"),
+            source.replace("#variable P", "#variable P : U\n#variable P"),
+            source.replace("#def local", "#def P"),
+            source.replace("#data Bit", "#variable ind-Bit : U\n#data Bit"),
+        ]:
+            self.check(fixture(dict(CLIENT, text=text)), error="rejected source environment")
+
     def test_hole_and_scope_escape(self):
         for text in [CLIENT["text"].replace(":= p\n```", ":= ?missing\n```"),
                      CLIENT["text"].replace("imported (p", "imported uses (P) (p")]:

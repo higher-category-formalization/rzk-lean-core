@@ -121,25 +121,28 @@ private def step (file : FileKey) (s : Scope) (pair : Event × Nat) : Option Sco
     (e.line < e.endLine ∨ (e.line = e.endLine ∧ e.column < e.endColumn)))
   let path := (s.sections.map Prod.fst).reverse
   let site := fun name => Site.mk ⟨file.owner, file.revision, file.path, path, name⟩ i
+  let fresh := fun (n : String) => !n.isEmpty &&
+    (findName s.parameters n).isNone && (findName s.globals n).isNone
   match e.tag, e.names with
   | "open", [n] => return { s with sections := (n, s.parameters) :: s.sections }
   | "close", [n] =>
     let (name, saved) :: rest := s.sections | none
     guard (name = n)
-    return { s with sections := rest, parameters := saved }
+    -- Decl.splitSectionCommands flattens inner blocks into the outer section.
+    -- Keep their lexical path, but pop parameters only at the outer close.
+    return { s with sections := rest, parameters := if rest.isEmpty then saved else s.parameters }
   | "set", [_, _] | "unset", [_] =>
     return { s with options := ⟨file, path, i, e⟩ :: s.options }
   | "diagnostic", [] => return s
   | "parameter", names =>
-    guard (!names.isEmpty && decide names.Nodup)
+    guard (!names.isEmpty && decide names.Nodup && names.all fresh)
     return { s with parameters := (names.map site).reverse ++ s.parameters }
   | "definition", [n] | "postulate", [n] | "data", [n] =>
     guard (e.tag = "data" ∨ e.generated = [])
     let names := n :: e.generated
-    guard names.Nodup
+    guard (decide names.Nodup && names.all fresh)
     let uses ← e.uses.mapM fun x => findName s.parameters x <|> findName s.globals x
     let entries := names.map site
-    guard (entries.all fun x => !x.id.name.isEmpty && (findName s.globals x.id.name).isNone)
     let rows := entries.zipIdx.map fun (x, slot) =>
       Row.mk x slot e s.parameters uses s.options s.globals
     return { s with globals := entries.reverse ++ s.globals, rows := rows.reverse ++ s.rows }
