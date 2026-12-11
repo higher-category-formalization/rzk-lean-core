@@ -55,6 +55,14 @@ structure CCTTWithShapes extends SplitComprehensionCat.{u, v, w} where
   reindexRestrict : ∀ {Γ Δ} (σ : Subst Γ Δ) (A : Ty Δ) (φ : Shape Δ),
     reindexTy σ (Restrict A φ) = Restrict (reindexTy σ A) (reindexShape σ φ)
 
+/-- A realization of a face as a monomorphism into the ambient context. -/
+structure CCTTWithShapes.FaceContext (M : CCTTWithShapes.{u, v, w})
+    {Γ : M.Ctx} (_φ : M.Shape Γ) where
+  domain : M.Ctx
+  inclusion : M.Subst domain Γ
+  cancel : ∀ {Δ} {f g : M.Subst Δ domain},
+    M.compSubst inclusion f = M.compSubst inclusion g → f = g
+
 /--
 Finite-height internal universe hierarchy `U_0 : U_1 : ... : U_{N-1}` inside a
 `CCTTWithShapes` model (following SynthLean/HoTTLean's finite-stack strategy

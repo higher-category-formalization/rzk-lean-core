@@ -6,3 +6,4 @@ import Semantics.Examples.FiniteUniverses
 import Semantics.Bisimplicial
 import Semantics.ShapeContexts
 import Semantics.Examples.HorizontalInterval
+import Semantics.Restriction
