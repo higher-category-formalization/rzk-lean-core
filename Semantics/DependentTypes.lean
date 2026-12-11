@@ -54,6 +54,60 @@ theorem instantiate_reindex (P : Comprehension M) {Γ Δ : M.Ctx}
       M.reindexTy (P.reindex σ a).val (M.reindexTy (P.square σ A).map B) :=
   typeAlongSquare (P.pair_reindex σ a).symm B
 
+/-- Pairing commutes with changing the base of the displayed section. -/
+theorem pair_precomp (P : Comprehension M) {Γ Δ Θ : M.Ctx} (τ : M.Subst Δ Θ)
+    (σ : M.Subst Γ Δ) (A : M.Ty Θ) (b : Section M (M.reindexTy τ A)) :
+    M.compSubst (P.pair τ A b).val σ =
+      (P.pair (M.compSubst τ σ) A
+        ((P.reindex σ b).transport (M.reindexTy_comp τ σ A).symm)).val := by
+  rw [P.pair_comp, Section.transport_trans]
+  change M.compSubst (M.compSubst (P.square τ A).map b.val) σ =
+    M.compSubst (P.square τ A).map (P.pair σ (M.reindexTy τ A) (P.reindex σ b)).val
+  rw [← M.comp_assoc, P.pair_reindex]
+
+private theorem pair_transported (P : Comprehension M) {Γ Δ : M.Ctx}
+    {σ τ : M.Subst Γ Δ} (e : σ = τ) (A : M.Ty Δ) (b : Section M (M.reindexTy σ A)) :
+    (P.pair σ A b).val =
+      (P.pair τ A (b.transport (congrArg (fun f => M.reindexTy f A) e))).val := by
+  cases e
+  rfl
+
+/-- The generic term is preserved by each chosen cartesian comparison. -/
+theorem generic_square (P : Comprehension M) {Γ Δ : M.Ctx}
+    (σ : M.Subst Δ Γ) (A : M.Ty Γ) :
+    (P.reindex (P.square σ A).map (P.generic A)).transport
+      (typeAlongSquare (P.square σ A).commutes A) = P.generic (M.reindexTy σ A) := by
+  let s := P.square σ A
+  let B := M.reindexTy σ A
+  let v := (P.reindex s.map (P.generic A)).transport (typeAlongSquare s.commutes A)
+  have e := P.pair_precomp (M.proj A) s.map A (P.generic A)
+  rw [P.pair_generic, M.comp_id, P.pair_transported s.commutes, P.pair_comp,
+    Section.transport_trans, Section.transport_trans] at e
+  let w := P.pair (M.proj B) B v
+  have hw : w.val = M.idSubst (M.ext Δ B) := by
+    let h : M.compSubst (M.proj A) s.map = M.compSubst σ (M.proj B) := s.commutes
+    exact (s.lift_unique _ _ h w.val w.property e.symm).trans
+      (s.lift_unique _ _ h _ (M.id_comp _) (M.id_comp _)).symm
+  have hp : w = P.pair (M.proj B) B (P.generic B) :=
+    Subtype.ext (hw.trans (P.pair_generic B).symm)
+  have hv := congrArg (P.unpair (M.proj B) B) hp
+  unfold w at hv
+  simpa only [P.unpair_pair] using hv
+
+/-- Pairing around a square, with a transported family on the lower base. -/
+theorem pair_square (P : Comprehension M) {Γ Δ Θ Ω : M.Ctx}
+    {σ : M.Subst Γ Δ} {τ : M.Subst Δ Ω} {ρ : M.Subst Γ Θ} {κ : M.Subst Θ Ω}
+    (commutes : M.compSubst τ σ = M.compSubst κ ρ) (A : M.Ty Ω)
+    {B : M.Ty Θ} (e : M.reindexTy κ A = B) (b : Section M (M.reindexTy τ A)) :
+    M.compSubst (P.pair τ A b).val σ =
+      M.compSubst (changeSource e (P.square κ A).map)
+        (P.pair ρ B ((P.reindex σ b).transport ((typeAlongSquare commutes A).trans
+          (congrArg (M.reindexTy ρ) e)))).val := by
+  cases e
+  rw [P.pair_precomp, P.pair_transported commutes, P.pair_comp,
+    Section.transport_trans, Section.transport_trans]
+  rfl
+
 end Comprehension
 
 /-- Chosen dependent products and the bijection for their sections. The
@@ -263,34 +317,59 @@ theorem pathTuple_endpoint (a y : Section M A) (p : Section M (D.form a y)) :
     M.compSubst (M.proj (D.pathBinder a)) (D.pathTuple a y p) = y.val :=
   (P.pair y.val (D.pathBinder a) _).property
 
+/-- The weakening and generic endpoint in the path binder commute with
+pullback by the same comparison of types. -/
+theorem pathBinder_reindex (σ : M.Subst Δ Γ) (a : Section M A) :
+    M.reindexTy (P.square σ A).map (D.pathBinder a) = D.pathBinder (P.reindex σ a) := by
+  unfold pathBinder
+  refine (D.form_reindex _ _ _).trans
+    ((D.form_transport (Comprehension.typeAlongSquare (P.square σ A).commutes A) _ _).trans ?_)
+  rw [P.reindexAlongSquare (P.square σ A).commutes, P.generic_square]
+
+/-- The comparison induced by the two chosen cartesian squares over the
+substituted point and path. -/
+def pathMap (σ : M.Subst Δ Γ) (a : Section M A) :
+    M.Subst (D.PathContext (P.reindex σ a)) (D.PathContext a) :=
+  changeSource (D.pathBinder_reindex σ a) (P.square (P.square σ A).map (D.pathBinder a)).map
+
+private theorem reindex_transport {X Y : M.Ty Γ} (σ : M.Subst Δ Γ) (e : X = Y)
+    (x : Section M X) :
+    P.reindex σ (x.transport e) = (P.reindex σ x).transport (congrArg (M.reindexTy σ) e) := by
+  cases e
+  rfl
+
+/-- Both components of a path tuple, including the chosen path, commute
+with substitution. This uses no stability assumption on the eliminator. -/
+theorem tuple_reindex (σ : M.Subst Δ Γ) (a y : Section M A) (p : Section M (D.form a y)) :
+    M.compSubst (D.pathTuple a y p) σ = M.compSubst (D.pathMap σ a)
+      (D.pathTuple (P.reindex σ a) (P.reindex σ y)
+        ((P.reindex σ p).transport (D.form_reindex σ a y))) := by
+  unfold pathTuple pathMap
+  rw [P.pair_square (P.pair_reindex σ y).symm _ (D.pathBinder_reindex σ a),
+    reindex_transport, Section.transport_trans, Section.transport_trans]
+
+theorem reflexiveTuple_reindex (σ : M.Subst Δ Γ) (a : Section M A) :
+    M.compSubst (D.pathTuple a a (D.refl a)) σ =
+      M.compSubst (D.pathMap σ a) (D.pathTuple (P.reindex σ a) (P.reindex σ a) (D.refl (P.reindex σ a))) :=
+  (D.tuple_reindex σ a a (D.refl a)).trans
+    (congrArg (fun p => M.compSubst (D.pathMap σ a) (D.pathTuple (P.reindex σ a) (P.reindex σ a) p))
+      (D.refl_reindex σ a))
+
 end IdentityTypes
 
-/-- A model's based identity elimination extends a section on the reflexive
-tuple to the whole path context. Its stability data compare the actual
-endpoint/path substitutions and extension after changing the base. -/
+/-- A based eliminator supplies a chosen extension from the reflexive tuple,
+with its restriction equation and stability under base change. -/
 structure BasedElimination {P : Comprehension M} (D : IdentityTypes P) where
   extend : ∀ {Γ : M.Ctx} {A : M.Ty Γ} (a : Section M A) (B : M.Ty (D.PathContext a)),
     Section M (M.reindexTy (D.pathTuple a a (D.refl a)) B) → Section M B
   extend_refl : ∀ {Γ : M.Ctx} {A : M.Ty Γ} (a : Section M A) (B : M.Ty (D.PathContext a))
     (d : Section M (M.reindexTy (D.pathTuple a a (D.refl a)) B)),
     P.reindex (D.pathTuple a a (D.refl a)) (extend a B d) = d
-  pathBinder_reindex : ∀ {Γ Δ : M.Ctx} (σ : M.Subst Δ Γ) {A : M.Ty Γ} (a : Section M A),
-    M.reindexTy (P.square σ A).map (D.pathBinder a) = D.pathBinder (P.reindex σ a)
-  tuple_reindex : ∀ {Γ Δ : M.Ctx} (σ : M.Subst Δ Γ) {A : M.Ty Γ} (a y : Section M A)
-    (p : Section M (D.form a y)),
-    M.compSubst (D.pathTuple a y p) σ = M.compSubst
-      (changeSource (pathBinder_reindex σ a) (P.square (P.square σ A).map (D.pathBinder a)).map)
-      (D.pathTuple (P.reindex σ a) (P.reindex σ y) ((P.reindex σ p).transport (D.form_reindex σ a y)))
   extension_reindex : ∀ {Γ Δ : M.Ctx} (σ : M.Subst Δ Γ) {A : M.Ty Γ} (a : Section M A)
     (B : M.Ty (D.PathContext a)) (d : Section M (M.reindexTy (D.pathTuple a a (D.refl a)) B)),
-    let k := changeSource (pathBinder_reindex σ a) (P.square (P.square σ A).map (D.pathBinder a)).map
-    let r := D.pathTuple (P.reindex σ a) (P.reindex σ a) (D.refl (P.reindex σ a))
-    let e : M.compSubst (D.pathTuple a a (D.refl a)) σ = M.compSubst k r :=
-      (tuple_reindex σ a a (D.refl a)).trans
-        (congrArg (fun p => M.compSubst k (D.pathTuple (P.reindex σ a) (P.reindex σ a) p))
-          (D.refl_reindex σ a))
-    P.reindex k (extend a B d) =
-      extend (P.reindex σ a) (M.reindexTy k B) ((P.reindex σ d).transport (Comprehension.typeAlongSquare e B))
+    P.reindex (D.pathMap σ a) (extend a B d) =
+      extend (P.reindex σ a) (M.reindexTy (D.pathMap σ a) B)
+        ((P.reindex σ d).transport (Comprehension.typeAlongSquare (D.reflexiveTuple_reindex σ a) B))
 
 namespace BasedElimination
 
@@ -308,28 +387,15 @@ theorem beta (a : Section M A) (B : M.Ty (D.PathContext a))
     (d : Section M (M.reindexTy (D.pathTuple a a (D.refl a)) B)) :
     J.apply a B d a (D.refl a) = d := J.extend_refl a B d
 
-/-- The comparison induced by the two chosen cartesian squares over the
-substituted point and path. -/
-def pathMap (σ : M.Subst Δ Γ) (a : Section M A) :
-    M.Subst (D.PathContext (P.reindex σ a)) (D.PathContext a) :=
-  changeSource (J.pathBinder_reindex σ a) (P.square (P.square σ A).map (D.pathBinder a)).map
-
-theorem reflexiveTuple_reindex (σ : M.Subst Δ Γ) (a : Section M A) :
-    M.compSubst (D.pathTuple a a (D.refl a)) σ =
-      M.compSubst (J.pathMap σ a) (D.pathTuple (P.reindex σ a) (P.reindex σ a) (D.refl (P.reindex σ a))) :=
-  (J.tuple_reindex σ a a (D.refl a)).trans
-    (congrArg (fun p => M.compSubst (J.pathMap σ a) (D.pathTuple (P.reindex σ a) (P.reindex σ a) p))
-      (D.refl_reindex σ a))
-
 theorem apply_reindex (σ : M.Subst Δ Γ) (a : Section M A) (B : M.Ty (D.PathContext a))
     (d : Section M (M.reindexTy (D.pathTuple a a (D.refl a)) B))
     (y : Section M A) (p : Section M (D.form a y)) :
     (P.reindex σ (J.apply a B d y p)).transport
-      (Comprehension.typeAlongSquare (J.tuple_reindex σ a y p) B) =
-    J.apply (P.reindex σ a) (M.reindexTy (J.pathMap σ a) B)
-      ((P.reindex σ d).transport (Comprehension.typeAlongSquare (J.reflexiveTuple_reindex σ a) B))
+      (Comprehension.typeAlongSquare (D.tuple_reindex σ a y p) B) =
+    J.apply (P.reindex σ a) (M.reindexTy (D.pathMap σ a) B)
+      ((P.reindex σ d).transport (Comprehension.typeAlongSquare (D.reflexiveTuple_reindex σ a) B))
       (P.reindex σ y) ((P.reindex σ p).transport (D.form_reindex σ a y)) :=
-  (P.reindexAlongSquare (J.tuple_reindex σ a y p) (J.extend a B d)).trans
+  (P.reindexAlongSquare (D.tuple_reindex σ a y p) (J.extend a B d)).trans
     (congrArg (P.reindex (D.pathTuple (P.reindex σ a) (P.reindex σ y)
       ((P.reindex σ p).transport (D.form_reindex σ a y)))) (J.extension_reindex σ a B d))
 

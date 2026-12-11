@@ -135,7 +135,7 @@ theorem reindex_id {Γ : M.Ctx} {A : M.Ty Γ} (a : Section M A) :
     _ = M.compSubst a.val (M.idSubst Γ) := P.pair_reindex _ _
     _ = a.val := M.id_comp _
 
-private theorem pair_comp {Γ Δ Θ : M.Ctx} (τ : M.Subst Δ Θ) (σ : M.Subst Γ Δ) (A : M.Ty Θ)
+theorem pair_comp {Γ Δ Θ : M.Ctx} (τ : M.Subst Δ Θ) (σ : M.Subst Γ Δ) (A : M.Ty Θ)
     (b : Section M (M.reindexTy (M.compSubst τ σ) A)) :
     (P.pair (M.compSubst τ σ) A b).val = M.compSubst (P.square τ A).map
       (P.pair σ (M.reindexTy τ A) (b.transport (M.reindexTy_comp τ σ A))).val := by
