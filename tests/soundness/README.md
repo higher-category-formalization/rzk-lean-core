@@ -12,6 +12,8 @@ python3 tests/soundness/run.py \
 
 `--checker lean`, `--checker release`, and `--checker postfix` select subsets. The process exits `1` for an unexpected result and `2` for an unavailable selected checker. The report preserves manifest entries marked `pending` as a separate outcome. The executable's version and digest identify the runtime. Its digest indicates whether it matches the reference build.
 
+`python3 -B -m unittest discover -s tests/soundness` checks that matching uses only the first Lean error, including a named diagnostic. The core build also runs the existing compile-time `TopeTests` certificate witnesses. The Lean replay of identity elimination belongs to #546, and the source-to-model replay belongs to #31. [Tope certificates](../../RzkCore/Tope.lean) · [Identity elimination](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/546) · [Transport verifier](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/31)
+
 ## Pinned evidence
 
 - The release reference is the official Linux x64 v0.11.4 binary. Both pinned Rzk revisions carry the same BSD 3-clause license. The seven post-fix fixtures and the Hurkens example are read from pinned Git blobs with the SHA-256 digests in the manifest. The repository contains the independently authored reductions and Lean cases. [Release license](https://github.com/rzk-lang/rzk/blob/fbd8b2676c1aeabdad4ec3fc4df8b0948218584a/rzk/LICENSE) · [Post-fix license](https://github.com/rzk-lang/rzk/blob/575d5954fec92e539f05511b2c7c1c9c3bc1ddf1/rzk/LICENSE)

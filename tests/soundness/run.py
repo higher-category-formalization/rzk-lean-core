@@ -5,7 +5,6 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import tempfile
@@ -76,17 +75,15 @@ def setup_checker(name, pinned, args):
     }
 
 
-def rzk_diagnostics(text):
-    diagnostics = []
+def json_lines(text):
     for line in text.splitlines():
-        if not line.lstrip().startswith("["):
-            continue
         try:
-            records = json.loads(line)
+            yield json.loads(line)
         except json.JSONDecodeError:
-            continue
-        if isinstance(records, list):
-            diagnostics.extend(item for item in records if isinstance(item, dict) and "code" in item)
+            pass
+
+
+def rzk_diagnostics(text):
     return [
         {
             "code": item["code"],
@@ -94,8 +91,27 @@ def rzk_diagnostics(text):
             "line": (item.get("location") or {}).get("line"),
             "message": item.get("message", ""),
         }
-        for item in diagnostics
+        for records in json_lines(text) if isinstance(records, list)
+        for item in records if isinstance(item, dict) and "code" in item
     ]
+
+
+def lean_result(result):
+    text = output(result)
+    diagnostics = [
+        {"code": item["kind"], "severity": item["severity"],
+         "line": (item.get("pos") or {}).get("line"), "message": item["data"]}
+        for item in json_lines(text)
+        if isinstance(item, dict) and {"kind", "severity", "data"} <= item.keys()
+    ]
+    first_error = next((d for d in diagnostics if d["severity"] == "error"), None)
+    if result.returncode == 0 and first_error is None:
+        return {"outcome": "accept", "exit": 0, "diagnostics": diagnostics}
+    if result.returncode == 1 and first_error is not None:
+        message = first_error["message"]
+        outcome = "syntax_error" if message.startswith(("unexpected token", "unexpected end of input")) else "reject"
+        return {"outcome": outcome, "exit": 1, "diagnostics": diagnostics, **first_error}
+    return {"outcome": "tool_error", "exit": result.returncode, "message": text}
 
 
 def source_for(case, args):
@@ -114,16 +130,7 @@ def source_for(case, args):
 def execute_case(case, command, args):
     source, contents = source_for(case, args)
     if case["checker"] == "lean":
-        result = run([*command, str(source)])
-        text = output(result)
-        match = re.search(r":(\d+):\d+: error: ([^\n]+)", text)
-        if result.returncode == 0:
-            return {"outcome": "accept", "exit": 0, "message": text}
-        if match and match[2].startswith(("unexpected token", "unexpected end of input")):
-            return {"outcome": "syntax_error", "exit": result.returncode, "line": int(match[1]), "message": text}
-        if result.returncode == 1 and match:
-            return {"outcome": "reject", "exit": 1, "line": int(match[1]), "message": text}
-        return {"outcome": "tool_error", "exit": result.returncode, "message": text}
+        return lean_result(run([*command, "--json", str(source)]))
 
     with tempfile.TemporaryDirectory(prefix="rzk-soundness-") as scratch:
         if contents is not None:
@@ -138,7 +145,7 @@ def execute_case(case, command, args):
         return {"outcome": "accept", "exit": 0, "diagnostics": diagnostics}
     if result.returncode == 1 and first_error is not None:
         return {"outcome": "reject", "exit": 1, "diagnostics": diagnostics, **first_error}
-    if "An error occurred when parsing file" in text:
+    if "An error occurred when parsing file" in text or "Layout error:" in text:
         return {"outcome": "syntax_error", "exit": result.returncode, "message": text}
     return {"outcome": "tool_error", "exit": result.returncode, "message": text}
 
