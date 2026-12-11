@@ -10,3 +10,4 @@ import RzkCore.TermSubstitution
 import RzkCore.Bounded
 import RzkCore.Instantiation
 import RzkCore.Declarations
+import RzkCore.Certificate

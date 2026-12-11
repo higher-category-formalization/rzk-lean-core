@@ -99,18 +99,21 @@ private def SchemaArg.levels : SchemaArg → List Level
   | .objectType A | .term A => A.levels
   | _ => []
 
-private def Judgment.context : Judgment → Context
+/-- The local context of any raw judgment. -/
+def Judgment.context : Judgment → Context
   | .isType ctx _ _ | .hasType ctx _ _ | .convType ctx _ _
   | .convTerm ctx _ _ _ | .subType ctx _ _ _ => ctx
 
-private def Judgment.levels (j : Judgment) : List Level :=
+/-- The levels written in the judgment and its local telescope. -/
+def Judgment.levels (j : Judgment) : List Level :=
   let telescopeLevels := j.context.types.flatMap fun (_, A) => A.levels
   telescopeLevels ++ match j with
     | .isType _ A l => l :: A.levels
     | .hasType _ t A | .convType _ t A => t.levels ++ A.levels
     | .convTerm _ t u A | .subType _ t u A => t.levels ++ u.levels ++ A.levels
 
-private def Judgment.checkObjectScope (j : Judgment) : Bool :=
+/-- Check the raw context and the scope of the expressions in the judgment. -/
+def Judgment.checkObjectScope (j : Judgment) : Bool :=
   let ctx := j.context
   let check (e : Expr) := e.checkScope ctx.cubes ctx.types.length
   ctx.checkScope && match j with
