@@ -19,3 +19,4 @@ import RzkCore.UnitAndBottom
 import RzkCore.TopeElimination
 import RzkCore.Identity
 import RzkCore.Conversion
+import RzkCore.ConversionCertificate
