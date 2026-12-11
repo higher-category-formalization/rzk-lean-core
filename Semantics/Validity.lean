@@ -106,7 +106,12 @@ def Valid : RzkCore.Judgment → Prop
   | .convType ctx A B =>
       ∃ G, I.ContextReady ctx G ∧ ∃ A',
         I.interpType ctx G A = some A' ∧ I.interpType ctx G B = some A'
-  | .convTerm ctx t u A =>
+  | .typeEq ctx A B l =>
+      ∃ G, I.ContextReady ctx G ∧ ∃ A',
+        I.interpType ctx G A = some A' ∧ I.interpType ctx G B = some A' ∧
+        l.WellScoped limits.arity ∧
+        ∃ i : Fin limits.height, i.val = l.eval limits.valuation ∧ I.universes.Small i A'
+  | .convTerm ctx t u A | .termEq ctx t u A =>
       ∃ G, I.ContextReady ctx G ∧ ∃ A', I.interpType ctx G A = some A' ∧
         ∃ a, I.TermDenotes ctx G A' t a ∧ I.TermDenotes ctx G A' u a
   | .subType ctx A B c =>

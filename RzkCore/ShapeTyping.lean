@@ -194,15 +194,20 @@ theorem Derivable.checkedContext {limits : UniverseLimits} {j : Judgment}
   case extendContext hctx hA hs _ _ => exact .extendContext hctx hA hs
   all_goals assumption
 
+/-- A guard in a checked shape context is scoped over the extended cube. -/
+theorem CheckedContext.guardScope {limits : UniverseLimits} {ctx : Context}
+    {J : Cube} {φ : Tope} (h : CheckedContext limits (ctx.withCubeGuard J φ)) :
+    φ.checkScope (J :: ctx.cubes) = true := by
+  have sorted := h.topeScope
+  simp only [Context.withCubeGuard, Context.substCube, List.all_cons, Bool.and_eq_true] at sorted
+  exact sorted.1
+
 /-- The guard in a well-formed family is scoped over the extended cube. -/
 theorem Derivable.guardScope {limits : UniverseLimits} {ctx : Context}
     {J : Cube} {φ : Tope} {A : Expr} {l : Level}
     (h : Derivable limits (.isType (ctx.withCubeGuard J φ) A l)) :
-    φ.checkScope (J :: ctx.cubes) = true := by
-  have sorted := h.checkedContext.topeScope
-  simp only [Judgment.context, Context.withCubeGuard, Context.substCube, List.all_cons,
-    Bool.and_eq_true] at sorted
-  exact sorted.1
+    φ.checkScope (J :: ctx.cubes) = true :=
+  h.checkedContext.guardScope
 
 /-- A face in a checked context extension is sorted in the original cube. -/
 theorem CheckedContext.faceScope {limits : UniverseLimits} {ctx : Context} {φ : Tope}
@@ -261,6 +266,8 @@ def Judgment.reindexCube {Δ : Context} : (j : Judgment) → ShapeContextMap Δ 
   | .hasType _ t A, k => .hasType Δ (t.substCube k.cubes) (A.substCube k.cubes)
   | .convType _ A B, k => .convType Δ (A.substCube k.cubes) (B.substCube k.cubes)
   | .convTerm _ t u A, k => .convTerm Δ (t.substCube k.cubes) (u.substCube k.cubes) (A.substCube k.cubes)
+  | .typeEq _ A B l, k => .typeEq Δ (A.substCube k.cubes) (B.substCube k.cubes) l
+  | .termEq _ t u A, k => .termEq Δ (t.substCube k.cubes) (u.substCube k.cubes) (A.substCube k.cubes)
   | .subType _ A B c, k => .subType Δ (A.substCube k.cubes) (B.substCube k.cubes) (c.substCube k.cubes)
 
 /-- Simultaneous cube substitution and refinement preserve derivability. -/
@@ -423,6 +430,65 @@ theorem Derivable.reindexCube {limits : UniverseLimits} {j : Judgment} (h : Deri
       erw [Expr.forPath_substCube map.cubes B a (.refl a)] at hd ⊢
       exact .idBeta (ihA map) (iha map) hId (ihB (map.withPath A a)) hd
 
+  | typeEqStep _ _ _ ihA ihB ihEq => exact .typeEqStep (ihA map) (ihB map) (ihEq map)
+  | termEqStep _ _ _ iha ihb ihEq => exact .termEqStep (iha map) (ihb map) (ihEq map)
+  | typeSymm _ ih => exact .typeSymm (ih map)
+  | typeTrans _ _ ihAB ihBC => exact .typeTrans (ihAB map) (ihBC map)
+  | termSymm _ ih => exact .termSymm (ih map)
+  | termTrans _ _ ihab ihbc => exact .termTrans (ihab map) (ihbc map)
+  | codeCongr _ _ _ hsA hsB ihA ihB ihEq =>
+      exact .codeCongr (ihA map) (ihB map) (ihEq map) (map.mapExprScope hsA) (map.mapExprScope hsB)
+  | typeEqCodes _ ih => exact .typeEqCodes (ih map)
+  | typeEqLift _ hBound hLe ih => exact .typeEqLift (ih map) hBound hLe
+  | piTypeCongr _ _ _ _ _ ihA ihAB ihAB' ihDom ihCod =>
+      exact .piTypeCongr (ihA map) (ihAB map) (ihAB' map) (ihDom map) (ihCod (map.withTerm _))
+  | sigmaCongr _ _ _ _ _ ihA ihAB ihAB' ihDom ihCod =>
+      exact .sigmaCongr (ihA map) (ihAB map) (ihAB' map) (ihDom map) (ihCod (map.withTerm _))
+  | @familyTypeCongr ctx A B a b l k _ _ _ hsB hsa hsb ihA ihB ihEq =>
+      change ShapeContextMap Δ ctx at map
+      let under := map.withTerm A
+      have congruence := Derivable.familyTypeCongr (ihA map) (ihB under) (ihEq map)
+        (under.mapExprScope hsB) (map.mapExprScope hsa) (map.mapExprScope hsb)
+      simp only [Judgment.reindexCube]
+      erw [Expr.substTerm_single_substCube map.cubes B a, Expr.substTerm_single_substCube map.cubes B b]
+      exact congruence
+  | shapeCongr _ _ hEq ihA ihB ihEq =>
+      exact .shapeCongr (ihA map) (ihB map) (ihEq (map.withGuard _ _ hEq.checkedContext.guardScope))
+  | idCongr _ _ _ _ _ hsA hsB ihA ihB ihType iha ihb =>
+      exact .idCongr (ihA map) (ihB map) (ihType map) (iha map) (ihb map)
+        (map.mapExprScope hsA) (map.mapExprScope hsB)
+  | @restrictCongr ctx A B a b φ ψ l _ _ _ _ hForward hBack hsA hsB ihA ihB ihType ihEq =>
+      have sortedLeft : φ.checkScope ctx.cubes = true :=
+        (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp hsA).1).2
+      have sortedRight : ψ.checkScope ctx.cubes = true :=
+        (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp hsB).1).2
+      let left := map.withFace φ sortedLeft
+      let right := map.withFace ψ sortedRight
+      exact .restrictCongr (ihA map) (ihB map) (ihType map) (ihEq (left.withFace ψ sortedRight))
+        (left.mapEntails hForward) (right.mapEntails hBack)
+        (map.mapExprScope hsA) (map.mapExprScope hsB)
+  | @lamCongr ctx A B a b l k _ _ _ ihA ihB ihEq =>
+      let under := map.withTerm A
+      exact .lamCongr (ihA map) (ihB under) (ihEq under)
+  | @appCongr ctx A B f g a _ _ ihEq iha =>
+      change ShapeContextMap Δ ctx at map
+      simp only [Judgment.reindexCube]
+      erw [Expr.substTerm_single_substCube map.cubes B a]
+      exact .appCongr (ihEq map) (iha map)
+  | castCongr _ _ ihType ihTerm => exact .castCongr (ihType map) (ihTerm map)
+  | termCover _ _ hLeft hRight hcover iha ihb ihLeft ihRight =>
+      exact .termCover (iha map) (ihb map)
+        (ihLeft (map.withFace _ hLeft.checkedContext.faceScope))
+        (ihRight (map.withFace _ hRight.checkedContext.faceScope)) (map.mapEntails hcover)
+  | subConv _ ih => exact .subConv (ih map)
+  | restrictIntroEq _ _ hb ihR iht ihb =>
+      exact .restrictIntroEq (ihR map) (iht map) (ihb (map.withFace _ hb.checkedContext.faceScope))
+  | recOrEq _ ha hb _ hcover ihA iha ihb ihEq =>
+      let left := map.withFace _ ha.checkedContext.faceScope
+      let right := map.withFace _ hb.checkedContext.faceScope
+      exact .recOrEq (ihA map) (iha left) (ihb right)
+        (ihEq (left.withFace _ hb.checkedContext.faceScope)) (map.mapEntails hcover)
+
 /-- A typed cube substitution reindexes the original tope context and telescope. -/
 def ShapeContextMap.substitution {Γ : Context} {Ξ' : CubeCtx}
     (σ : CubeSubst Ξ' Γ.cubes) (h : Γ.topes.all (Tope.checkScope Γ.cubes) = true) :
@@ -459,6 +525,8 @@ def Judgment.withContext (Δ : Context) : Judgment → Judgment
   | .hasType _ t A => .hasType Δ t A
   | .convType _ A B => .convType Δ A B
   | .convTerm _ t u A => .convTerm Δ t u A
+  | .typeEq _ A B l => .typeEq Δ A B l
+  | .termEq _ t u A => .termEq Δ t u A
   | .subType _ A B c => .subType Δ A B c
 
 /-- Stronger tope assumptions preserve judgments, including under shape binders. -/

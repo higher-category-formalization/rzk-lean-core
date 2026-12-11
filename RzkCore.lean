@@ -18,3 +18,4 @@ import RzkCore.Restriction
 import RzkCore.UnitAndBottom
 import RzkCore.TopeElimination
 import RzkCore.Identity
+import RzkCore.Conversion

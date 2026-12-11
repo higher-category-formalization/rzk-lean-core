@@ -176,6 +176,26 @@ private def realized : RealizedForgetting limits ctx inner (restrict innerBounda
 
 example : realized.path.denote = chain.denote := rfl
 
+-- A total-face restriction in the variance example has exactly the
+-- chosen color in each fiber. The ambient display has both colors.
+private def chosen := faceValue totalFace true
+
+example {p q} (base : Γ.obj p q) :
+    Subsingleton {x : (restrict chosen).total.obj p q // (restrict chosen).proj.app p q x = base} where
+  allEq x y := by
+    apply Subtype.ext
+    apply Subtype.ext
+    have xc := congrArg Prod.snd (allowed_current chosen x.1.2 trivial)
+    have yc := congrArg Prod.snd (allowed_current chosen y.1.2 trivial)
+    exact Prod.ext (x.2.trans y.2.symm) (xc.trans yc.symm)
+
+example {p q} (base : Γ.obj p q) :
+    ¬ Subsingleton {x : colors.total.obj p q // colors.proj.app p q x = base} := by
+  intro oneColor
+  have he := oneColor.allEq ⟨(base, true), rfl⟩ ⟨(base, false), rfl⟩
+  have incompatible := congrArg (fun x => x.1.2) he
+  contradiction
+
 #print axioms ForgettingChain.append_assoc
 #print axioms ForgettingPath.coherent
 #print axioms ForgettingPath.denote_pullback
