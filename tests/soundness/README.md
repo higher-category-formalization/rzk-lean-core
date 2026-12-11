@@ -1,0 +1,19 @@
+# Track 05 soundness regressions
+
+`run.py` reports each manifest case by checker, mode, pinned revision, expected decision and observed diagnostics. A negative Rzk case matches the first error's code and source line. The Lean rejection cases check the intended diagnostic and location. The manifest records the cases whose Lean support is still pending and links their work units.
+
+Use Python 3, Git, Lean 4.35.0 and Rzk executables for the two source baselines. Check out [v0.11.4](https://github.com/rzk-lang/rzk/tree/fbd8b2676c1aeabdad4ec3fc4df8b0948218584a) and the [post-fix revision](https://github.com/rzk-lang/rzk/tree/575d5954fec92e539f05511b2c7c1c9c3bc1ddf1) separately. Use the official v0.11.4 release binary for the first checkout. For the second, build the pinned checkout with `stack build` and use its installed `rzk`, or use the Linux CI artifact described below.
+
+```sh
+python3 tests/soundness/run.py \
+  --release-tree /path/to/rzk-release --release-rzk /path/to/release-rzk \
+  --postfix-tree /path/to/rzk-postfix --postfix-rzk /path/to/postfix-rzk
+```
+
+`--checker lean`, `--checker release`, and `--checker postfix` select subsets. The process exits `1` for an unexpected result and `2` for an unavailable selected checker. The report preserves manifest entries marked `pending` as a separate outcome. The executable's version and digest identify the runtime. Its digest indicates whether it matches the reference build.
+
+## Pinned evidence
+
+- The release reference is the official Linux x64 v0.11.4 binary. Both pinned Rzk revisions carry the same BSD 3-clause license. The seven post-fix fixtures and the Hurkens example are read from pinned Git blobs with the SHA-256 digests in the manifest. The repository contains the independently authored reductions and Lean cases. [Release license](https://github.com/rzk-lang/rzk/blob/fbd8b2676c1aeabdad4ec3fc4df8b0948218584a/rzk/LICENSE) · [Post-fix license](https://github.com/rzk-lang/rzk/blob/575d5954fec92e539f05511b2c7c1c9c3bc1ddf1/rzk/LICENSE)
+- The post-fix reference is the Linux x64 build from Actions run `46260924252`, artifact `15310087042`, head `3e8ac4d98e4e17e7d355c09978a5ce1e7180de51`. Its source tree and the pinned merge commit resolve to `ccc2e1ed019fbdae969fc6258c8d27ffa9b4d84f`. The archive SHA-256 is `1c1aac23fc6b38d9028bb37373ebba29df8c8de6731e8cd04f5aa8064a0add3e`. On Linux systems with an older libc, the optional `--postfix-loader` and `--postfix-library-path` select a compatible userspace runtime. The reference build was tested with Debian libc6 `2.43-9` extracted into a temporary directory. [CI build](https://github.com/rzk-lang/rzk/actions/runs/46260924252) · [Artifact](https://github.com/rzk-lang/rzk/actions/runs/46260924252/artifacts/15310087042)
+- The object-universe reduction and legal schema case exercise the boundary in the Track 05 language profile. The upstream variance and modal fixtures use the ordinary release flags (`--rstt-safe=off`) to reach those rules. The two release modes are run separately for the universe cases. [Track 05 source profile](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/532#issuecomment-7626460266)
