@@ -81,6 +81,9 @@ term variables. Shape binders lift the substitution in both the extent and body.
 def Expr.substCube {Ξ' Ξ : CubeCtx} (σ : CubeSubst Ξ' Ξ) : Expr → Expr
   | .var i => .var i
   | .univ l => .univ l
+  | .unitType => .unitType
+  | .unit => .unit
+  | .recBot => .recBot
   | .pi A B => .pi (A.substCube σ) (B.substCube σ)
   | .lam A t => .lam (A.substCube σ) (t.substCube σ)
   | .app f t => .app (f.substCube σ) (t.substCube σ)

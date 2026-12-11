@@ -370,6 +370,10 @@ theorem Derivable.reindexCube {limits : UniverseLimits} {j : Judgment} (h : Deri
   | restrictBoundary _ ha _ hp ihA iha iht =>
       exact .restrictBoundary (ihA map) (iha (map.withFace _ ha.checkedContext.faceScope))
         (iht map) (map.mapEntails hp)
+  | unitForm _ h ih => exact .unitForm (ih map) h
+  | unitIntro _ h ih => exact .unitIntro (ih map) h
+  | unitEta _ ih => exact .unitEta (ih map)
+  | recBot _ h ih => exact .recBot (ih map) (map.mapEntails h)
 
 /-- A typed cube substitution reindexes the original tope context and telescope. -/
 def ShapeContextMap.substitution {Γ : Context} {Ξ' : CubeCtx}
