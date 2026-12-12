@@ -47,7 +47,7 @@ The checker also checks each remaining overlap in the original ambient
 context. A proof that relies on an extra, contradictory head guard cannot
 justify the same comparison on the larger suffix overlap.
 
-This certificate asks for stronger evidence than the source list of
+The original `Rule.faceList` certificate asks for stronger evidence than
 pairwise comparisons. The theorem `Faces.coherent` recovers typed agreement
 of any two original branches under their guards. `Faces.derive` proves
 computation at any active branch after adding sorted face hypotheses.
@@ -97,3 +97,21 @@ meaning under arbitrary well-sorted refinements.
 
 Run `lake env lean -DwarningAsError=true tests/full-verify/Admission.lean`
 for the explicit rejection theorem and the contradictory-context control.
+
+### Pairwise input
+
+`Rule.facePairs` accepts the same guards, admission, coverage and optional
+computation request as `Rule.faceList`. After type formation, give each
+branch typing followed by its equations with all later branches, in
+order. For three branches the children after formation are
+
+```text
+type₁   eq₁₂   eq₁₃   type₂   eq₂₃   type₃
+```
+
+An equation uses the first guard followed by the second, so the second
+guard is the newest hypothesis. `Faces.assemble` derives the equations
+with compiled suffixes by applying typed equality on a cover.
+[FaceBranches](../full-verify/FaceBranches.lean) exercises both layouts
+on the same terms. Omitting the last comparison, borrowing a proof
+of emptiness from an extra hypothesis or reusing the wrong pair fails.

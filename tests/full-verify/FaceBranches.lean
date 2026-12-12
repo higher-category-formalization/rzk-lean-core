@@ -93,6 +93,26 @@ private def intersection (g : Context) := (g.withFace middle).withFace last
 #guard !check (.termEq (intersection Γ) a idB A) (onEmpty a ha)
 #guard !check (.hasType Γ (term a) A) (tree a ha (onEmpty a ha))
 
+-- The pairwise layout uses three individual comparisons. Nothing
+-- in these children mentions the compiled suffix term.
+private def firstMiddle := conversion
+  (.equalityOnEmpty A a b (emptyFromEndpoints 1 (.conjElimL le (.assume 0)))) [ha, hb]
+private def firstLast := conversion
+  (.equalityOnEmpty A a idB (emptyFromEndpoints 1 (.conjElimL ge (.assume 0)))) [ha, applied]
+private def pairs (cs : List Proof) (pick : Option (FaceArm × TopeCert) := none) :=
+  let arms := Faces.more ⟨left, a⟩ (.more ⟨middle, b⟩ (.last third))
+  Proof.node (.facePairs ⟨arms, A, .zero, coverage 0, pick⟩ admission
+    (if pick.isSome then 1 else 0)) cs
+private def rows := [hA, ha, firstMiddle, firstLast, hb, beta, applied]
+#guard check (.hasType Γ (term b) A) (pairs rows)
+#guard check (.termEq (Γ.withFace last) (term b) idB A)
+  (pairs rows (some (third, .assume 0)))
+#guard !check (.hasType Γ (term b) A) (pairs [hA, ha, firstMiddle, firstLast, hb, applied])
+#guard !check (.hasType Γ (term b) A)
+  (pairs [hA, ha, firstMiddle, firstLast, hb, onEmpty b hb, applied])
+#guard !check (.hasType Γ (term b) A)
+  (pairs [hA, ha, firstMiddle, firstMiddle, hb, beta, applied])
+
 private def decl (n : String) (j : Judgment) : DeclarationInstance :=
   ⟨⟨"test", "pinned", "module", [], n⟩, [], ⟨0, [], [], []⟩, ⟨[], 2, [], j⟩⟩
 private def useOf (d : DeclarationInstance) : DeclarationUse := ⟨d.key, d.instanceData.judgment⟩
@@ -111,6 +131,16 @@ private def history (d : DeclarationInstance) := [submit d hb, submit agreement 
   some [([useOf branch], [useOf agreement]), ([], []), ([], [])]
 #guard (run [] (history (decl "middle" (.hasType (Γ.withFace last) b A)))).isNone
 
+private def pairHistory := [submit branch hb, submit agreement beta,
+  submit result (pairs [hA, ha, firstMiddle, firstLast, ref branch, ref agreement, applied])]
+#guard (run [] pairHistory).bind (fun ds => ds.head?.map fun d =>
+    (d.footprint.proofDeps.declarations, d.footprint.conversionDeps.declarations)) =
+  some ([useOf branch], [useOf agreement])
+
+#print axioms Faces.glue
+#print axioms Faces.compareOnUnion
+#print axioms Faces.assemble
+#print axioms FaceLayout.compile
 #print axioms Faces.coherent
 #print axioms Faces.derive
 

@@ -64,6 +64,15 @@ def ConversionPlan.Premises (limits : UniverseLimits) : List Judgment → Prop
   | [] => True
   | j :: remaining => Derivable limits j ∧ ConversionPlan.Premises limits remaining
 
+theorem ConversionPlan.Premises.separate {L : UniverseLimits} (js ks : List Judgment)
+    (ok : ConversionPlan.Premises L (js ++ ks)) :
+    ConversionPlan.Premises L js ∧ ConversionPlan.Premises L ks := by
+  induction js with
+  | nil => exact ⟨trivial, ok⟩
+  | cons _ _ ih =>
+    obtain ⟨left, right⟩ := ih ok.2
+    exact ⟨⟨ok.1, left⟩, right⟩
+
 /-- One proof-producing step, shared by tree and indexed replay. -/
 structure ConversionPlan (limits : UniverseLimits) where
   goal : Judgment

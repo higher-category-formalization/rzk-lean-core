@@ -41,15 +41,6 @@ private def components (v : Projection q L Γ) (A B : Expr) (h : v.ty = .sigma A
   (⟨.fst v.term, A, fun d => .sigmaFst (pair d)⟩,
    ⟨.snd v.term, B.substTerm Γ.cubes (.single (.fst v.term)), fun d => .sigmaSnd (pair d)⟩)
 
-private theorem separate (js ks : List Judgment)
-    (ok : ConversionPlan.Premises L (js ++ ks)) :
-    ConversionPlan.Premises L js ∧ ConversionPlan.Premises L ks := by
-  induction js with
-  | nil => exact ⟨trivial, ok⟩
-  | cons _ _ ih =>
-    obtain ⟨left, right⟩ := ih ok.2
-    exact ⟨⟨ok.1, left⟩, right⟩
-
 private structure BodyPlan (q : BinderStep) (L : UniverseLimits) (Γ : Context) where
   term : Expr
   ty : Expr
@@ -71,7 +62,7 @@ private def compile (locals : List (String × Projection q L Γ)) :
       if a : x.ty = A then
         return ⟨.app f.term x.term, B.substTerm Γ.cubes (.single x.term), f.premises ++ x.premises,
           fun d kids => by
-            obtain ⟨hf, hx⟩ := separate f.premises x.premises kids
+            obtain ⟨hf, hx⟩ := ConversionPlan.Premises.separate f.premises x.premises kids
             exact .piApp (e ▸ f.derive d hf) (a ▸ x.derive d hx)⟩
       else none
     | _ => none

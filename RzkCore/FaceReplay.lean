@@ -151,7 +151,119 @@ theorem coherent {c : FaceArm} (formed : Derivable L (.isType Γ A l))
   exact (derive formed scope kids sorted (fun _ m => .tail _ (.tail _ m))
     (covers (Γ := Γ) ma ha)).agree ma mc ha hc
 
+variable {t u : Expr}
+
+/-- Typed equality is local for any finite nonempty cover. -/
+theorem glue (scope : b.cover.checkScope Γ.cubes)
+    (cover : TopeEntails Γ.cubes Γ.topes b.cover)
+    (ht : Derivable L (.hasType Γ t A)) (hu : Derivable L (.hasType Γ u A))
+    (each : ∀ a ∈ b.arms, Derivable L (.termEq (Γ.withFace a.face) t u A)) :
+    Derivable L (.termEq Γ t u A) := by
+  induction b generalizing Γ with
+  | last a =>
+    exact (each a (.head _)).refineTopes ht.checkedContext.topeScope fun _ m =>
+      (List.mem_cons.mp m).elim (fun e => e.symm ▸ cover) .assume
+  | more a rest ih =>
+    have sr : rest.cover.checkScope Γ.cubes := (Bool.and_eq_true_iff.mp scope).2
+    refine .termCover ht hu (each a (.head _))
+      (ih (Γ := Γ.withFace rest.cover) sr (.assume (.head _))
+        (ht.assumeFace sr) (hu.assumeFace sr) ?_) cover
+    intro c mc
+    have e := each c (.tail _ mc)
+    have sorted := e.checkedContext.topeScope
+    change (c.face :: Γ.topes).all (Tope.checkScope Γ.cubes) = true at sorted
+    apply e.refineTopes (Ψ := c.face :: rest.cover :: Γ.topes)
+    · change (c.face :: rest.cover :: Γ.topes).all (Tope.checkScope Γ.cubes) = true
+      rw [List.all_cons, List.all_cons, sr, Bool.true_and]
+      exact sorted
+    · intro x m
+      apply TopeEntails.assume
+      exact List.cons_subset_cons c.face (List.subset_cons_of_subset _ (List.Subset.refl _)) m
+
+/-- Under the union of any list of faces, it suffices to compare with
+the individual prescriptions. This applies also on the overlap with a
+previous branch, using its guard as an additional hypothesis. -/
+theorem compareOnUnion {Ψ : TopeCtx}
+    (formed : Derivable L (.isType Γ A l)) (scope : b.cover.checkScope Γ.cubes)
+    (kids : ConversionPlan.Premises L (b.obligations Γ A))
+    (inc : Γ.topes ⊆ Ψ) (ht : Derivable L (.hasType {Γ with topes := Ψ} t A))
+    (each : ∀ a ∈ b.arms, Derivable L
+      (.termEq ({Γ with topes := Ψ}.withFace a.face) t a.value A)) :
+    Derivable L (.termEq ({Γ with topes := Ψ}.withFace b.cover) t b.term A) := by
+  have sorted : Ψ.all (Tope.checkScope Γ.cubes) := ht.checkedContext.topeScope
+  have hs : (b.cover :: Ψ).all (Tope.checkScope Γ.cubes) := by
+    simp only [List.all_cons, scope, sorted, Bool.and_self]
+  have sub : Γ.topes ⊆ b.cover :: Ψ := fun _ m => .tail _ (inc m)
+  have r := derive formed scope kids hs sub (.assume (.head _))
+  apply glue (Γ := {Γ with topes := b.cover :: Ψ}) (b := b) scope (.assume (.head _)) (ht.assumeFace scope) r.typed
+  intro a mem
+  let Φ := a.face :: b.cover :: Ψ
+  have hsort : Φ.all (Tope.checkScope Γ.cubes) := by
+    simp only [Φ, List.all_cons, faceScope (Γ := Γ) mem scope, scope, sorted, Bool.and_self]
+  have active : TopeEntails Γ.cubes Φ a.face := .assume (.head _)
+  have ra := derive formed scope kids hsort (fun _ m => .tail _ (sub m)) (.assume (.tail _ (.head _)))
+  exact .termTrans ((each a mem).refineTopes hsort (by
+    intro φ m
+    apply TopeEntails.assume
+    exact List.cons_subset_cons a.face (List.subset_cons_of_subset _ (List.Subset.refl _)) m))
+      (.termSymm (ra.computes a mem active))
+
+/-- Comparisons against individual branches in their original order. -/
+def equations (Γ : Context) (A t : Expr) (b : Faces) : List Judgment :=
+  b.arms.map fun a => .termEq (Γ.withFace a.face) t a.value A
+
+/-- Each branch type, then comparisons with all its successors, then
+the remaining rows. Repeated arms keep distinct premise occurrences. -/
+def pairwise (Γ : Context) (A : Expr) : Faces → List Judgment
+  | .last a => [.hasType (Γ.withFace a.face) a.value A]
+  | .more a rest =>
+    .hasType (Γ.withFace a.face) a.value A ::
+      (rest.equations (Γ.withFace a.face) A a.value ++ rest.pairwise Γ A)
+
+theorem equationAt (ok : ConversionPlan.Premises L (b.equations Γ A t)) :
+    ∀ a ∈ b.arms, Derivable L (.termEq (Γ.withFace a.face) t a.value A) := by
+  unfold equations at ok
+  generalize b.arms = xs at *
+  induction xs with
+  | nil => simp
+  | cons x xs ih =>
+    intro a mem
+    rcases List.mem_cons.mp mem with rfl | m
+    · exact ok.1
+    · exact ih ok.2 a m
+
+theorem assemble (formed : Derivable L (.isType Γ A l))
+    (scope : b.cover.checkScope Γ.cubes)
+    (kids : ConversionPlan.Premises L (b.pairwise Γ A)) :
+    ConversionPlan.Premises L (b.obligations Γ A) := by
+  induction b with
+  | last => exact kids
+  | more a rest ih =>
+    have sr : rest.cover.checkScope Γ.cubes := (Bool.and_eq_true_iff.mp scope).2
+    obtain ⟨row, later⟩ := ConversionPlan.Premises.separate (rest.equations (Γ.withFace a.face) A a.value)
+      (rest.pairwise Γ A) kids.2
+    have suffix := ih sr later
+    exact ⟨kids.1, compareOnUnion (Ψ := a.face :: Γ.topes) formed sr suffix
+      (fun _ h => .tail _ h) kids.1 (equationAt row), suffix⟩
+
 end Faces
+
+inductive FaceLayout where
+  | compiled
+  | pairwise
+
+def FaceLayout.premises (layout : FaceLayout) (Γ : Context) (A : Expr) (b : Faces) :=
+  match layout with
+  | .compiled => b.obligations Γ A
+  | .pairwise => b.pairwise Γ A
+
+theorem FaceLayout.compile {L Γ A l} {b : Faces} (layout : FaceLayout)
+    (formed : Derivable L (.isType Γ A l)) (scope : b.cover.checkScope Γ.cubes)
+    (kids : ConversionPlan.Premises L (layout.premises Γ A b)) :
+    ConversionPlan.Premises L (b.obligations Γ A) := by
+  cases layout with
+  | compiled => exact kids
+  | pairwise => exact Faces.assemble formed scope kids
 
 structure FaceStep where
   branches : Faces
@@ -164,18 +276,19 @@ structure FaceStep where
 source site. The whole list is admitted and typed in that earlier
 context. An equation can then use the additional hypotheses. -/
 def FaceStep.plan (q : FaceStep) (admission : Admission) (extra : Nat)
-    (L : UniverseLimits) (Γ : Context) : Option (ConversionPlan L) := do
+    (L : UniverseLimits) (Γ : Context) (layout : FaceLayout := .compiled) : Option (ConversionPlan L) := do
   guard (extra ≤ Γ.topes.length)
   let site := {Γ with topes := Γ.topes.drop extra}
   let b := q.branches
   let _ ← Admission.check site (b.arms.map FaceArm.face) admission
-  let premises := Judgment.isType site q.ty q.level :: b.obligations site q.ty
+  let premises := Judgment.isType site q.ty q.level :: layout.premises site q.ty b
   if sorted : Γ.topes.all (Tope.checkScope Γ.cubes) then
     if scope : b.cover.checkScope Γ.cubes then
       if hc : verifyTopeCert site.cubes site.topes q.coverage b.cover then
         have inc : site.topes ⊆ Γ.topes := List.drop_subset _ _
         have result : ConversionPlan.Premises L premises → Faces.Result L Γ q.ty b :=
-          fun kids => Faces.derive (Γ := site) kids.1 scope kids.2 sorted inc
+          fun kids => Faces.derive (Γ := site) kids.1 scope
+            (layout.compile kids.1 scope kids.2) sorted inc
             ((verifyTopeCert_sound hc).refine fun _ h => .assume (inc h))
         match q.compute with
         | none => return ⟨.hasType Γ b.term q.ty, premises, fun kids => (result kids).typed⟩
@@ -190,8 +303,8 @@ def FaceStep.plan (q : FaceStep) (admission : Admission) (extra : Nat)
     else none
   else none
 
-theorem FaceStep.admitted {q : FaceStep} {w extra L Γ plan}
-    (ok : q.plan w extra L Γ = some plan) :
+theorem FaceStep.admitted {q : FaceStep} {w extra L Γ plan layout}
+    (ok : q.plan w extra L Γ layout = some plan) :
     Admission.Valid {Γ with topes := Γ.topes.drop extra} (q.branches.arms.map FaceArm.face) := by
   cases h : Admission.check {Γ with topes := Γ.topes.drop extra}
       (q.branches.arms.map FaceArm.face) w with
