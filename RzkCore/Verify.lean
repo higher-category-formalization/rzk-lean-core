@@ -85,7 +85,7 @@ private def binary (L : UniverseLimits) (Γ : Context) (isPi : Bool) (A B : Expr
           (UniverseLimits.checkLevel_sound h.2.1) h.2.2⟩
   else none
 
-private def compile (L : UniverseLimits) (Γ : Context) : Rule → Option (ConversionPlan L)
+def compile (L : UniverseLimits) (Γ : Context) : Rule → Option (ConversionPlan L)
   | .conversion rule => ConversionRule.plan L Γ rule
   | .base =>
       if h : Γ.topes.all (Tope.checkScope Γ.cubes) = true ∧ Γ.types = [] then
