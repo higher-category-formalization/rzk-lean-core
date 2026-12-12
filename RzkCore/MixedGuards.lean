@@ -393,13 +393,19 @@ structure Valid (h : Nat) (s : Split) : Prop where
   vertex : Uniform s Formula.atVertex
   localUse : Uniform s Formula.localHyp
 
+/-- Complete the source checks after replaying the lowered split.
+The program checker extracts that replay from the locked history. -/
+def finish (s : Split) (a : s.access) (checked : ∃ Γ, Locked.SplitAt h s.lower Γ) :
+    Except Locked.Error (PLift (Valid h s)) := do
+  have all := List.all_eq_true.mp a
+  let u ← uniform s Formula.atVertex
+  let v ← uniform s Formula.localHyp
+  return ⟨all, fun p hp => Formula.scoped (all p hp), checked, u.down, v.down⟩
+
 def verify (h : Nat) (s : Split) : Except Locked.Error (PLift (Valid h s)) := do
   if a : s.access then
     let checked ← Locked.splitAt h s.lower
-    have all := List.all_eq_true.mp a
-    let u ← uniform s Formula.atVertex
-    let v ← uniform s Formula.localHyp
-    return ⟨all, fun p hp => Formula.scoped (all p hp), checked.down, u.down, v.down⟩
+    finish s a checked.down
   else throw .context
 
 theorem verify_sound {h s} (ok : (verify h s).isOk) : Valid h s := by
