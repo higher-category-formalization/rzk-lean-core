@@ -1,0 +1,5 @@
+#lang rzk-1
+
+#def projection-first (D :♭ U) (a b :♭ D) (p :♭ Sigma (x : D), a = x)
+  : ♭ (D) :=
+  mod ♭ (first p)

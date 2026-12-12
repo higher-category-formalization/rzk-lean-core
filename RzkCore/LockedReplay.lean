@@ -23,7 +23,7 @@ def fits (h : Nat) : Tm → Bool
   | .identity A a x => fits h A && fits h a && fits h x
   | .refl A a => fits h A && fits h a
   | .idJ A a C d x p => fits h A && fits h a && fits h C && fits h d && fits h x && fits h p
-  | .box _ A | .intro _ A => fits h A
+  | .box _ A | .intro _ A | .fst A | .snd A => fits h A
   | .pi _ A B | .sigma _ A B | .lam _ A B | .app _ A B => fits h A && fits h B
   | .pair _ A B a b | .letM _ _ A B a b => fits h A && fits h B && fits h a && fits h b
 
@@ -44,6 +44,7 @@ def occurrences (Γ : Ctx) (t : Tm) : List (Ctx × Tm) :=
   | .app m f a => occurrences Γ f ++ occurrences (lock Γ m) a
   | .pair m A B a b => occurrences (lock Γ m) A ++ occurrences (extend Γ m A) B ++
       occurrences (lock Γ m) a ++ occurrences Γ b
+  | .fst p | .snd p => occurrences Γ p
   | .letM e m A B v b =>
       occurrences (lock Γ (e.comp m)) A ++ occurrences (extend Γ e (.box m A)) B ++
       occurrences (lock Γ e) v ++ occurrences (extend Γ (e.comp m) A) b

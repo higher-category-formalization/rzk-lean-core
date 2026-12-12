@@ -1,0 +1,5 @@
+#lang rzk-1
+
+#def projection-op (D :♭ U) (p :♭ Sigma (x :ᵒᵖ D), Unit)
+  : ♭ (D) :=
+  mod ♭ (first p)

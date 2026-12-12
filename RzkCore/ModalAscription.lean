@@ -34,6 +34,23 @@ theorem Ascribed.convert (ok : Ascribed Γ t A i) (e : EqAt Γ A B (.univ i)) :
   obtain ⟨_, a, f⟩ := ok
   exact ⟨_, a, .trans f e⟩
 
+/-- At an ordinary pair, second projection and the stored field can
+synthesize distinct types. Comparing the first projection with its
+value converts the entire fiber. This does not add a raw reduction
+between terms of syntactically different types. -/
+theorem Ascribed.sndPair {D F a b : Tm}
+    (ty : Has Γ (.pair .id D F a b) (.sigma .id D F)) :
+    ∃ j, Ascribed Γ (.snd (.pair .id D F a b)) (F.sub (Tm.single a)) j ∧
+      Ascribed Γ b (F.sub (Tm.single (.fst (.pair .id D F a b)))) j := by
+  have fst : EqAt (lock Γ .id) (.fst (.pair .id D F a b)) a D := by
+    rw [lock_id]
+    exact .step (.beta (.fst ty) .fst)
+  have snd := Has.snd ty
+  cases ty with
+  | pair dom cod _ val =>
+    have fibers := EqAt.congr dom fst cod rfl
+    exact ⟨_, ⟨_, snd, fibers⟩, ⟨_, val, .symm fibers⟩⟩
+
 structure TypedAt (h : Nat) (Γ : Ctx) (t A : Tm) (i : Nat) (tr : Trace) : Prop where
   subject : Safe h Γ t
   conversion : ∃ B, Has Γ t B ∧ Bounded h Γ B A (.univ i) tr
