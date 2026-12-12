@@ -74,7 +74,7 @@ class ManifestTest(unittest.TestCase):
             self.assertTrue((SUITE / source).is_file(), source)
         for path in (SUITE.parent / "full-verify").glob("*.lean"):
             self.assertIn(("../full-verify/" + path.name, "lean", "bounded"), local)
-        for directory in ("recor", "restriction", "shape", "patterns", "realization"):
+        for directory in ("conversion", "recor", "restriction", "shape", "patterns", "realization"):
             for path in (SUITE.parent / directory).glob("*.rzk"):
                 for name in ("release", "postfix"):
                     self.assertIn((f"../{directory}/{path.name}", name, "off"), local)

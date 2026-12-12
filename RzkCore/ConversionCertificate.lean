@@ -36,6 +36,7 @@ inductive ConversionRule where
   | restrictCongr (A B a b : Expr) (left right : Tope) (level : Level)
       (forward backward : TopeCert)
   | lamCongr (A B a b : Expr) (dom cod : Level)
+  | appCongrAt (A B f g a b : Expr) (level : Level)
   | appCongr (A B f g arg : Expr)
   | piEta (A B f g : Expr) (dom cod : Level)
   | shapeEta (J : Cube) (guard : Tope) (A f g : Expr) (level : Level)
@@ -189,6 +190,14 @@ def ConversionRule.plan (limits : UniverseLimits) (ctx : Context) : ConversionRu
       some ⟨.termEq ctx (.lam A a) (.lam A b) (.pi A B),
         [.isType ctx A l, .isType (ctx.withTerm A) B k, .termEq (ctx.withTerm A) a b B],
         fun ⟨hA, hB, e, _⟩ => .lamCongr hA hB e⟩
+  | .appCongrAt A B f g a b l =>
+      let left := B.substTerm ctx.cubes (.single a)
+      let right := B.substTerm ctx.cubes (.single b)
+      if stable : right = left ∨ left.transportTarget = true then
+        some ⟨.termEq ctx (.app f a) (.app g b) left,
+          [.termEq ctx f g (.pi A B), .termEq ctx a b A, .typeEq ctx right left l],
+          fun ⟨functions, args, fibers, _⟩ => .appCongrAt functions args fibers stable⟩
+      else none
   | .appCongr A B f g arg =>
       some ⟨.termEq ctx (.app f arg) (.app g arg) (B.substTerm ctx.cubes (TermSubst.single arg)),
         [.termEq ctx f g (.pi A B), .hasType ctx arg A],

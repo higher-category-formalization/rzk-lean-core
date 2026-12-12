@@ -37,6 +37,13 @@ private theorem Derivable.equalityFormation {limits : UniverseLimits} {j : Judgm
   case idCongr hA hB _ _ _ _ _ _ _ _ _ _ => exact ⟨hA, hB⟩
   case restrictCongr hA hB _ _ _ _ _ _ _ _ _ _ => exact ⟨hA, hB⟩
   case lamCongr hA hB _ _ _ ih => exact ⟨.piLam hA hB ih.1, .piLam hA hB ih.2⟩
+  case appCongrAt _ _ fibers same ihf iha _ =>
+    refine ⟨.piApp ihf.1 iha.1, ?_⟩
+    have right := Derivable.piApp ihf.2 iha.2
+    rcases same with eq | allowed
+    · rw [eq] at right
+      exact right
+    · exact .transport right fibers allowed
   case appCongr _ ha ihEq _ => exact ⟨.piApp ihEq.1 ha, .piApp ihEq.2 ha⟩
   case piEta _ _ hf hg _ _ _ _ _ _ => exact ⟨hf, hg⟩
   case shapeEta _ hf hg _ _ _ _ _ => exact ⟨hf, hg⟩

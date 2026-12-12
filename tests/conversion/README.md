@@ -15,7 +15,7 @@ carrier. A change of carrier requires an explicit typing cast.
 | Primitive computation | Ordinary dependent application β, first and second sum projection β, guarded shape application β, and based identity elimination at reflexivity |
 | η and empty domains | Ordinary Unit η and equality of typed sections on a contradictory face |
 | Boundaries and covers | Forgetting computes at an entailed boundary. Each branch of a checked two-face cover computes under its guard. Equality on both faces glues at the common ambient type. |
-| Congruence | Dependent function and sum types, a formed family at equal arguments, shape functions with the same guard, both identity endpoints, and restriction boundaries on the overlap of mutually entailed faces. Term congruence covers ordinary lambdas, application at a fixed argument, and an explicit cast. |
+| Congruence | Dependent function and sum types, a formed family at equal arguments, shape functions with the same guard, both identity endpoints, and restriction boundaries on the overlap of mutually entailed faces. Term congruence covers ordinary lambdas, application at a fixed argument or at invariantly equal arguments, and an explicit cast. |
 | Unfolding | The raw fragment has no named constants. Environment-dependent unfolding belongs to the declaration-aware conversion certificates. |
 
 The earlier `convTerm` and `convType` judgments record primitive comparisons.
