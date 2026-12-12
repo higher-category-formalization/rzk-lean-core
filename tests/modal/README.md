@@ -211,3 +211,11 @@ recOR to require a domain on the right face. Reversing its inequality
 breaks availability. Rzk checks coherence on the overlap. The
 [Lean tests](../full-verify/ModalAscription.lean) use the stronger
 whole-context comparison for these branches.
+
+Both pins call `checkTopeAgainstContext` on each branch. Under the premise
+`i = 1`, [the same face](conv-split-reachable.rzk) is reachable but
+[the opposite endpoint](conv-split-disjoint.rzk) and
+[bottom](conv-split-empty.rzk) are rejected even though the other arm
+covers the premise. Converted splits require a concrete Boolean point
+per face satisfying the premise. These points can differ. This is a
+sufficient check which excludes contradictory premises as well.

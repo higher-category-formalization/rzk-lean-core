@@ -1,0 +1,9 @@
+#lang rzk-1
+
+#def split-convert (D :♭ U) (P :♭ ♭ D → U) (s t :♭ D)
+  (a b :♭ P (mod ♭ ((\ (x : D) → x) s))) (i : 2) (j : II)
+  (h : 1 | i === 1₂)
+  : ♯ (P (mod ♭ (let mod ♭ x := mod ♭ s in x))) :=
+  mod ♯ (recOR(
+    i === 1₂ |-> let mod ♭ y := mod ♭ a in y,
+    i === 0₂ |-> (\ (y : P (mod ♭ ((\ (x : D) → x) s))) → y) a))

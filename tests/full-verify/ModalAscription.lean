@@ -47,7 +47,7 @@ private def split : ConvertedSplit :=
   ⟨(.flat, source y z) :: (.flat, source x y) :: family, [(.id,.two),(.id,.aux)],
     .sharp, .either (one i) (one j), A, target z s, 0,
     arm (one i) (extract A x), arm (one j) (idApp A x),
-    .cases (.inl .same) (.inr .same), change s s, via x⟩
+    .cases (.inl .same) (.inr .same), change s s, via x, [true], [false,true]⟩
 private def diagnostic (a : ConvertedSplit) (h := 3) :=
   match ConvertedSplit.verify h a with
   | .error e => some e
@@ -74,6 +74,20 @@ private def bigRight := {split with right := arm (one j) large}
 #guard (Mixed.verify 2 bigRight.lower).isOk
 #guard diagnostic bigRight 2 = some (.split .overlap)
 #guard diagnostic bigRight 3 = none
+
+-- Each face must meet the premise. The two faces need not meet each other.
+private def zeroI := endpoint .two 0 false
+private def onlyOne (f : Formula) (w : List Bool) :=
+  {split with premise := one i, right := arm f split.right.term, rightPoint := w, cover := .inl .same}
+#guard diagnostic (onlyOne (one i) [true]) = none
+#guard diagnostic (onlyOne zeroI []) = some (.split .right)
+#guard diagnostic (onlyOne zeroI [true]) = some (.split .right)
+#guard diagnostic (onlyOne .bot [true]) = some (.split .right)
+#guard diagnostic {split with leftPoint := []} = some (.split .left)
+#guard diagnostic {split with
+  premise := .either (one i) zeroI
+  right := arm zeroI split.right.term
+  rightPoint := []} = none
 
 private def L (h : Nat) : UniverseLimits := ⟨0, fun _ => 0, h⟩
 private def stream (h : Nat) (a : ConvertedSplit) : List (Ordered.Command (L h)) :=

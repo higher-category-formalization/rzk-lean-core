@@ -90,6 +90,8 @@ structure ConvertedSplit where
   cover : Guard.Cert
   types : Trace
   agreement : Trace
+  leftPoint : List Bool
+  rightPoint : List Bool
 
 namespace ConvertedSplit
 
@@ -103,8 +105,17 @@ def lower (s : ConvertedSplit) : Split :=
   ⟨s.locals, s.cubes, s.mode, s.premise, s.source, s.left,
     {s.right with term := s.left.term}, s.cover, .same, none⟩
 
+/-- A single Boolean row witnesses the premise and this face together.
+The two arms may use different rows. Even an empty bit list denotes a
+singleton probe (all false), never a vacuous empty probe. -/
+def reachable (p f : Formula) (bits : List Bool) : Bool :=
+  let v : Row := fun i => bits[i]?.getD false
+  p.holds [v] && f.holds [v]
+
 structure Valid (h : Nat) (s : ConvertedSplit) : Prop where
   guards : Mixed.Valid h s.lower
+  left : reachable s.premise s.left.face s.leftPoint
+  right : reachable s.premise s.right.face s.rightPoint
   traces : ∃ Γ, build s.locals = some Γ ∧ Locked.ContextAt h s.locals Γ ∧
     Bounded h (lock Γ s.mode) s.left.term s.right.term s.source s.agreement ∧
     Bounded h (lock Γ s.mode) s.source s.target (.univ s.level) s.types
@@ -124,8 +135,14 @@ theorem Valid.covered (ok : Valid h s) {V : List Row} (i : Guard.Inside s.mode V
     (s.right.face.holds V ∧ s.right.domain.holds V) :=
   ok.guards.covered i hp
 
+private def checkFace (p f : Formula) (bits : List Bool) (err : Cases.Error) :
+    Except Locked.Error (PLift (reachable p f bits = true)) :=
+  if ok : reachable p f bits then .ok ⟨ok⟩ else .error (.split err)
+
 def verify (h : Nat) (s : ConvertedSplit) : Except Locked.Error (PLift (Valid h s)) := do
   let guards ← Mixed.verify h s.lower
+  let left ← checkFace s.premise s.left.face s.leftPoint .left
+  let right ← checkFace s.premise s.right.face s.rightPoint .right
   match built : build s.locals with
   | none => throw .context
   | some Γ =>
@@ -133,7 +150,7 @@ def verify (h : Nat) (s : ConvertedSplit) : Except Locked.Error (PLift (Valid h 
     if ctx : Locked.checkTelescope h s.locals then
       if types : check h Θ s.source s.target (.univ s.level) s.types then
         if terms : check h Θ s.left.term s.right.term s.source s.agreement then
-          return ⟨guards.down, Γ, built, Locked.context_sound ctx built,
+          return ⟨guards.down, left.down, right.down, Γ, built, Locked.context_sound ctx built,
             check_sound terms, check_sound types⟩
         else throw (.split .overlap)
       else throw .comparison
