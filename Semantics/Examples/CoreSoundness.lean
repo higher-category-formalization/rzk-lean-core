@@ -351,7 +351,7 @@ private theorem vacuous (l : Level) :
 example : CheckedTermSubst L emptyCtx [] (fun _ => .univ .zero) ∧
     CheckedTermSubst L emptyCtx [] (fun _ => .univ (.succ .zero)) ∧
     ¬InRange emptyCtx (.var 0) ∧ InRange emptyCtx (.lam U (.var 0)) :=
-  ⟨vacuous _, vacuous _, by intro e; cases e, rfl⟩
+  ⟨vacuous _, vacuous _, ⟨(by intro e; cases e), rfl⟩⟩
 
 private def replace := TermSubst.single .unit
 
