@@ -63,20 +63,33 @@ structure Binding (env : Environment) where
 
 abbrev Locals (env : Environment) := List (Binding env)
 
-def destruct (v : Value env) (acc : Locals env) : Pattern → Except Error (Locals env)
-  | .unit site => if v.ty = .unitType then .ok acc else .error ⟨site, .unit⟩
+/-- Shared traversal for source values and certificate projections.
+The latter delay the scrutinee typing proof until premise replay. -/
+def destructWith {V B : Type} (ty : V → Expr)
+    (split : (v : V) → (A C : Expr) → ty v = .sigma A C → V × V)
+    (bind : Span → String → V → B) (nameOf : B → String)
+    (v : V) (acc : List B) : Pattern → Except Error (List B)
+  | .unit site => if ty v = .unitType then .ok acc else .error ⟨site, .unit⟩
   | .bind site name =>
     if name = "_" then .ok acc
-    else if name.isEmpty || (acc.map Binding.name).contains name then .error ⟨site, .name⟩
-    else .ok (⟨site, name, v⟩ :: acc)
+    else if name.isEmpty || (acc.map nameOf).contains name then .error ⟨site, .name⟩
+    else .ok (bind site name v :: acc)
   | .pair site a b =>
-    match h : v.ty with
-    | .sigma A B => do
-      have pair : Derivable env.limits (.hasType env.ctx v.term (.sigma A B)) := h ▸ v.typed
-      let l ← destruct ⟨.fst v.term, A, [], .sigmaFst pair⟩ acc a
-      destruct ⟨.snd v.term, B.substTerm env.ctx.cubes (TermSubst.single (.fst v.term)), [],
-        .sigmaSnd pair⟩ l b
+    match h : ty v with
+    | .sigma A C => do
+      let children := split v A C h
+      let l ← destructWith ty split bind nameOf children.1 acc a
+      destructWith ty split bind nameOf children.2 l b
     | _ => .error ⟨site, .pair⟩
+
+private def Value.components (v : Value env) (A B : Expr) (h : v.ty = .sigma A B) :
+    Value env × Value env :=
+  have pair : Derivable env.limits (.hasType env.ctx v.term (.sigma A B)) := h ▸ v.typed
+  (⟨.fst v.term, A, [], .sigmaFst pair⟩,
+   ⟨.snd v.term, B.substTerm env.ctx.cubes (TermSubst.single (.fst v.term)), [], .sigmaSnd pair⟩)
+
+def destruct (v : Value env) (acc : Locals env) : Pattern → Except Error (Locals env) :=
+  destructWith Value.ty Value.components Binding.mk Binding.name v acc
 
 def substitute (ok : env.Valid) (locals : Locals env) : Surface → Option (Value env)
   | .localName n =>

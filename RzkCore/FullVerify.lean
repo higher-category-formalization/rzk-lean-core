@@ -1,6 +1,7 @@
 import RzkCore.Verify
 import RzkCore.PathReplay
 import RzkCore.ShapeReplay
+import RzkCore.BinderReplay
 
 /-!
 # Compositional certificates for the ordinary fragment
@@ -38,6 +39,7 @@ inductive Rule where
   | familyCongr (A B a b : Expr) (l k : Level)
   | pathLaw (request : PathStep)
   | shapePoint (request : ShapeStep)
+  | binder (request : BinderStep)
 
 def Rule.planAt (L : UniverseLimits) (prior : List CheckedDeclaration) (Γ : Context) :
     Rule → Option (ConversionPlan L)
@@ -117,6 +119,7 @@ def Rule.planAt (L : UniverseLimits) (prior : List CheckedDeclaration) (Γ : Con
           fun ⟨ha, hb, x, y, e, _⟩ => .familyCongr ha hb x y e h.1 h.2.1 h.2.2⟩
       else none
   | .shapePoint q => q.plan L prior Γ
+  | .binder q => q.plan L Γ
   | .pathLaw q => do
       let r ← q.prepare L prior Γ
       return ⟨q.goal Γ, q.obligations Γ, fun kids => (q.derive r.down kids).2⟩
