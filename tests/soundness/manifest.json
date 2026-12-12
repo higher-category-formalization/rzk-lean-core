@@ -1026,6 +1026,20 @@
       ]
     },
     {
+      "id": "full-verify/ModalAscription",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/ModalAscription.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
       "id": "full-verify/ModalConversion",
       "checker": "lean",
       "mode": "bounded",
@@ -1264,6 +1278,18 @@
     {"local": "../modal/conv-under-box.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/conv-under-lambda-wrong-copy.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 6, "column": 6, "contains": "cannot unify term\n  x\nwith term\n  other"}},
     {"local": "../modal/conv-under-lambda.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/conv-ascribe-wrong-consumer.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 6, "column": 12, "contains": "when unifying expected type\n  P mod ♭ t\nwith actual type\n  P mod ♭ (let mod ♭ x : D := mod ♭ s in x)\nfor term\n  a as P"}},
+    {"local": "../modal/conv-ascribe-wrong-index.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 6, "column": 12, "contains": "when unifying expected type\n  P mod ♭ (let mod ♭ x : D := mod ♭ t in x)\nwith actual type\n  P mod ♭ ((\\ (x : D) → x) s)\nfor term\n  a"}},
+    {"local": "../modal/conv-ascribe.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/conv-split-domain-reversed.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 9, "column": 19, "contains": "local context is not included in (does not entail) the tope\n  j ≤ i ∨ ⊥\nin local context (normalised)\n  j ≡ 1ᵢ : TOPE"}},
+    {"local": "../modal/conv-split-reachable.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/conv-split-disjoint.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeContextDisjoint", "line": 7, "column": 10, "contains": "is disjoint from the local tope context"}},
+    {"local": "../modal/conv-split-empty.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeContextDisjoint", "line": 7, "column": 10, "contains": "is disjoint from the local tope context"}},
+    {"local": "../modal/conv-split-domain.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/conv-split-uncovered.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 7, "column": 10, "contains": "local context is not included in (does not entail) the tope\n  i ≡ 1₂ ∨ j ≡ 1ᵢ ∨ ⊥\nin local context (normalised)\n  i ⊔ j ≡ 1ᵢ : TOPE"}},
+    {"local": "../modal/conv-split-wrong-target.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 8, "column": 18, "contains": "cannot unify term\n  t\nwith term\n  s"}},
+    {"local": "../modal/conv-split-wrong-term.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 7, "column": 10, "contains": "cannot unify term\n  a\nwith term\n  b"}},
+    {"local": "../modal/conv-split.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/idx-flat.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/idx-flat-motive.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 8, "column": 9, "contains": "cannot unify term\n  i\nwith term\n  north"}},
     {"local": "../modal/idx-flat-branch.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 9, "column": 20, "contains": "cannot unify term\n  north\nwith term\n  stop"}},

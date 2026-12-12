@@ -331,3 +331,16 @@ Route examples abstract the index type and origin as parameters, including
 the roles of Stop and north in the flat example. They do not import the
 Stop declaration. Both Rzk pins check flat. Only 575d5954 checks sharp,
 so failures on v0.11.4 for sharp do not count as targeted rejections.
+
+[ModalAscription.lean](ModalAscription.lean) checks an explicit annotation
+at a converted family and a two-arm split under a sharp lock. The ordered
+checker retains the original subjects and traces through
+`CheckedAt.localValid`. Its projection uses the left term at the source
+type on both faces to replay just the guard obligations. An invalid right
+term can pass that projection. The full verifier separately checks the
+actual terms at their shared source, then uses the same invariant type
+comparison for both ascriptions. These syntactic judgments require agreement
+throughout the locked context. Conversions valid only in the overlap and
+implicit transport in downstream applications remain outside this rule.
+The tests specialize the abstract crisp type of the Rzk examples to Unit
+and retain the two distinct variables.
