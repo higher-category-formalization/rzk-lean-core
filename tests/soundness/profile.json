@@ -163,7 +163,7 @@
       "theorem": "Modal.Conversion.Ascription.verify_sound",
       "lean": "full-verify/ModalAscription",
       "rzk": {"pin": "postfix", "mode": "off", "accept": "modal/conv-ascribe", "reject": "modal/conv-ascribe-wrong-index"},
-      "resolved": "Lock-aware lets, extraction, right-adjoint reboxing, selected matches, explicit ascription and bounded traces.",
+      "resolved": "Lock-aware lets, extraction, right-adjoint reboxing, selected matches, explicit ascription, dependent application, fixed-domain Π and Σ congruence and bounded traces.",
       "gap": "General modal motives, neutral let commutation and cross-context applications remain open.",
       "model": "Full modal interpretation remains open."
     },

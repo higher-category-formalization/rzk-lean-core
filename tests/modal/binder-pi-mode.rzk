@@ -1,0 +1,6 @@
+#lang rzk-1
+
+#def binder-pi-mode (D :♭ U) (P Q : ♭ D → U) (z :♭ D)
+  (a : (x :♭ D) → P (mod ♭ z))
+  : (x : D) → P (mod ♭ z)
+  := a

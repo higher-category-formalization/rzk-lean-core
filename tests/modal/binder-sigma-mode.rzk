@@ -1,0 +1,6 @@
+#lang rzk-1
+
+#def binder-sigma-mode (D :♭ U) (P Q : ♭ D → U) (z :♭ D)
+  (a : Sigma (x :♭ D), P (mod ♭ z))
+  : Sigma (x : D), P (mod ♭ z)
+  := a

@@ -1,0 +1,6 @@
+#lang rzk-1
+
+#def binder-sigma-family (D :♭ U) (P Q : ♭ D → U) (z :♭ D)
+  (a : Sigma (x :♭ D), P (mod ♭ ((\ (y : D) → y) x)))
+  : Sigma (x :♭ D), Q (mod ♭ (let mod ♭ y := mod ♭ x in y))
+  := a
