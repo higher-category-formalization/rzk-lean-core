@@ -11,6 +11,8 @@ import Semantics.Bisimplicial
 import Semantics.ShapeContexts
 import Semantics.Examples.HorizontalInterval
 import Semantics.Restriction
+import Semantics.BoundaryValidity
+import Semantics.Examples.BoundaryFamilies
 import Semantics.CoercionCoherence
 import Semantics.ImplicitCoercions
 import Semantics.ShapeProducts
