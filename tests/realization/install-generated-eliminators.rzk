@@ -1,0 +1,13 @@
+#lang rzk-1
+#data Shape (I : CUBE) (φ : I → TOPE) := point (i : φ)
+#def Face : 2 → TOPE := \ i → i ≡ 0₂
+#check ind-Shape 2 Face (\ _ → Unit) (\ i → unit) (point 2 Face 0₂) : Unit
+#check rec-Shape 2 Face Unit (\ i → unit) (point 2 Face 0₂) : Unit
+#check ind-op-Shape 2 Face (\ _ → Unit) (\ i → unit) (point 2 Face 0₂) : Unit
+#check rec-op-Shape 2 Face Unit (\ i → unit) (point 2 Face 0₂) : Unit
+#check ind-b-Shape 2 Face (\ _ → Unit) (\ i → unit) (point 2 Face 0₂) : Unit
+#check rec-b-Shape 2 Face Unit (\ i → unit) (point 2 Face 0₂) : Unit
+#def compute-ind-Shape-point : Unit := unit
+#def compute-rec-Shape-point : Unit := unit
+#check ind-sharp-Shape 2 Face (\ _ → Unit) (\ i → unit) (point 2 Face 0₂) : Unit
+#check rec-sharp-Shape 2 Face Unit (\ i → unit) (point 2 Face 0₂) : Unit

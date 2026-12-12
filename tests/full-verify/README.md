@@ -20,7 +20,7 @@ open for comparison as the language grows.
 | Unit, ordinary let, Σ second-component conversion | `unitType`, `unit`, `letTerm`, `fstBeta`, `sndConvert` | Empty stack, missing extension and substitution in the typed body and transport to a nonconstant identity fiber |
 | Directed cubes, guarded Π, one boundary, binary covered split, empty elimination | Shared shape, restriction and split plans plus `recBot` | Empty versus inhabited context, wrong face on a conversion dependency |
 | [Ordinary pattern binders](../patterns/README.md) and [realized points](../realization/README.md) | `binder`, `shapePoint` | Projection order, a discarded subject, the point guard, constancy of a recursion family and collisions with earlier declarations |
-| [Resolved guarded matches](../realization/README.md#resolved-point-matches) | `shapeMatch` | Generic guarded method, exact earlier keys, proof versus conversion references, [specialization at the point](ShapeMatch.lean) |
+| [Resolved guarded matches](../realization/README.md#resolved-point-matches) | `shapeMatch`, [ordered Shape](../realization/README.md#ordered-shape-declaration) | Generic guarded method, exact earlier keys, proof versus conversion references, [specialization at the point](ShapeMatch.lean) |
 | [Finite face systems](../recor/README.md) and [restrictions](../restriction/README.md) | `faceList`, `facePairs`, `boundaries`, `restrictedCase`, `commonCase`, `boundaryChange` | Admission of live faces, coverage, overlap equations, branch-local pruning, repeated terms, weakening versus invariant comparison |
 | [Dependent applications](../conversion-certificate/README.md#dependent-applications) | `appCongrAt` | [Free neutral head](Application.lean), reversed fiber equality, wrong result type, repeated conversion references |
 | [Identity terms](../conversion-certificate/README.md#identity-terms) | `reflCongr`, `idElimCongr` | [Dependent motive](IdentityCongruence.lean), changed endpoints, methods and paths, wrong fibers and ordered conversion references |
@@ -106,7 +106,7 @@ are tested at reflexivity and rejected on a free path.
 [OrderedPaths](../../RzkCore/OrderedPaths.lean) installs the resolved
 one-path signature after checking the normalized ascriptions. Ordered
 slots count backwards through path declarations only. The ordinary
-history and all four declaration lists share reserved names. Both Rzk
+history and all declaration lists share reserved names. Both Rzk
 pins generate only ordinary eliminators when paths are present.
 
 A use checks the entire installed signature, the qualified computation
@@ -256,7 +256,7 @@ reports at each declaration's bounds. An ordinary result records its
 entry, motive, selected method symbols in constructor order and typed
 evaluation function. `Accepted.compute` relates each constructor to its
 selected method with recursive results supplied for its children.
-Erasing ordinary matches, cube commands and indexed commands gives a `Locked.Checked` derivation.
+Erasing ordinary matches and all non-point commands gives a `Locked.Checked` derivation.
 `modalDependencies` identifies the resulting lookup list including
 repetitions. Each mixed split still satisfies `Mixed.Valid`.
 

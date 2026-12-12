@@ -1,0 +1,8 @@
+#lang rzk-1
+#data Mark := ink | chalk
+#def Face : 2 → TOPE := \ i → i ≡ 0₂
+#data Shape (I : CUBE) (φ : I → TOPE) := point (i : φ)
+#def Family (x : Shape 2 Face) : U := (x = x) → Mark
+#def read-mark (x : Shape 2 Face) : Family x :=
+  match x into Family (point i ⇒ at-point i)
+#def at-point (i : Face) : Family (point 2 Face i) := \ _ → ink
