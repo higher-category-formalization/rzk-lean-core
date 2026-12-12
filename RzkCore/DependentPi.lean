@@ -535,7 +535,7 @@ theorem CheckedTermSubst.liftTerm {limits : UniverseLimits} {Γ : Context}
       rw [hann, Expr.substTerm_lift_rename, Expr.renameTerm_as_subst, Expr.renameTerm_as_subst]
       exact hweak
 
-private theorem CheckedTermSubst.liftCube {limits : UniverseLimits} {Γ : Context}
+theorem CheckedTermSubst.liftCube {limits : UniverseLimits} {Γ : Context}
     {Δ : TyCtx} {τ : TermSubst} (s : CheckedTermSubst limits Γ Δ τ)
     {J : Cube} {φ : Tope} (hφ : φ.checkScope (J :: Γ.cubes) = true) :
     CheckedTermSubst limits (Γ.withCubeGuard J φ) ((Γ.retype Δ).withCubeGuard J φ).types

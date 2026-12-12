@@ -151,7 +151,7 @@ private def ShapeContextMap.withFace {Δ Γ : Context} (map : ShapeContextMap Δ
     · exact .assume (List.mem_cons_self ..)
     · exact (map.entails ψ hm).weaken (fun _ h => List.mem_cons_of_mem _ h)
 
-private theorem ShapeContextMap.mapEntails {Δ Γ : Context} (map : ShapeContextMap Δ Γ)
+theorem ShapeContextMap.mapEntails {Δ Γ : Context} (map : ShapeContextMap Δ Γ)
     {φ : Tope} (h : TopeEntails Γ.cubes Γ.topes φ) :
     TopeEntails Δ.cubes Δ.topes (φ.subst map.cubes) := by
   apply (h.subst map.cubes).refine
@@ -159,7 +159,7 @@ private theorem ShapeContextMap.mapEntails {Δ Γ : Context} (map : ShapeContext
   obtain ⟨ψ, hψ, rfl⟩ := List.mem_map.mp hm
   exact map.entails ψ hψ
 
-private def ShapeContextMap.withGuard {Δ Γ : Context} (map : ShapeContextMap Δ Γ) (J : Cube)
+def ShapeContextMap.withGuard {Δ Γ : Context} (map : ShapeContextMap Δ Γ) (J : Cube)
     (φ : Tope) (hφ : φ.checkScope (J :: Γ.cubes) = true) :
     ShapeContextMap (Δ.withCubeGuard J (φ.subst (map.cubes.lift J))) (Γ.withCubeGuard J φ) where
   cubes := map.cubes.lift J

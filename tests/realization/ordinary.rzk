@@ -1,0 +1,17 @@
+#lang rzk-1
+#data Shape (I : CUBE) (φ : I → TOPE) := point (t : φ)
+#def Face : 2 → TOPE := \ i → i ≡ 0₂
+#check rec-Shape : (I : CUBE) → (φ : I → TOPE) → (C : U) → ((t : I | φ t) → C) → (x : Shape I φ) → C
+#check ind-Shape : (I : CUBE) → (φ : I → TOPE) → (C : (x : Shape I φ) → U) → ((t : I | φ t) → C (point I φ t)) → (x : Shape I φ) → C (x)
+
+#def beta-rec-Shape (I : CUBE) (φ : I → TOPE)
+  (C : U) (d : (t : I | φ t) → C) (t : I | φ t)
+  : rec-Shape I φ C d (point I φ t) =_{C} d t := refl
+#def beta-ind-Shape (I : CUBE) (φ : I → TOPE)
+  (C : (x : Shape I φ) → U) (d : (t : I | φ t) → C (point I φ t)) (t : I | φ t)
+  : ind-Shape I φ C d (point I φ t) =_{C (point I φ t)} d t := refl
+
+#def choose0 : Shape 2 Face := point 2 Face 0₂
+#def test0 : rec-Shape 2 Face (Shape 2 Face) (\ i → point 2 Face i) choose0 = choose0 := refl
+#def test-under (t : 2 | Face t) : Shape 2 Face := point 2 Face t
+#def test1 : Shape 2 (\ _ → TOP) := point 2 (\ _ → TOP) 1₂
