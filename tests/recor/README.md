@@ -65,3 +65,35 @@ each Rzk file separately with `rzk typecheck --json`.
 | [Release control](release-three.rzk) | Each of the three branches computes |
 | [Missing coverage](release-three-uncovered.rzk) | TypeErrorTopeNotSatisfied on line 4, since the second coordinate need not be an endpoint |
 | [Incompatible suffix](release-three-overlap.rzk) | TypeErrorUnifyTerms on line 3, since the last two branches disagree at one |
+
+### Original guards and later refinement
+
+The [release branch check](https://github.com/rzk-lang/rzk/blob/fbd8b2676c1aeabdad4ec3fc4df8b0948218584a/rzk/src/Rzk/TypeCheck/Judgements.hs#L924-L942)
+calls [checkTopeAgainstContext](https://github.com/rzk-lang/rzk/blob/fbd8b2676c1aeabdad4ec3fc4df8b0948218584a/rzk/src/Rzk/TypeCheck/Eval.hs#L966-L978)
+on each original guard. In a consistent context, even a redundant guard
+must meet the context. The [three live arms](release-three-live.rzk)
+pass. Changing just the last guard to the opposite endpoint gives
+[TypeErrorTopeContextDisjoint on line 3](release-three-disjoint.rzk).
+The earlier guards already cover the context in both examples.
+
+For this reason `Rule.faceList` requires a separate admission certificate.
+Supply one closed cube substitution per arm in source order. Under that
+substitution, supply a proof of the guard followed by proofs of all the
+ambient topes in order. An explicit proof of ambient contradiction
+licenses the release exception. `FaceStep.admitted` recovers these facts
+from a successful plan. `Admission.notDisjoint` uses the horizontal interval
+to exclude any proof of disjointness in a consistent ambient context.
+This checks supplied witnesses and makes no completeness claim for
+finding them or for the release solver.
+
+The resolved input gives the number of face hypotheses added since the
+source site. Use zero for a new case. Scope, liveness, coverage, branch
+typing and overlaps are checked at the original site. Only selection may
+use the additional hypotheses. The later context can therefore exclude
+a sibling, as in [FaceBranches](../full-verify/FaceBranches.lean).
+Authenticating the original site against source bytes remains an
+elaboration obligation. Internal binary derivations retain their logical
+meaning under arbitrary well-sorted refinements.
+
+Run `lake env lean -DwarningAsError=true tests/full-verify/Admission.lean`
+for the explicit rejection theorem and the contradictory-context control.

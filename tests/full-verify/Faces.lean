@@ -21,7 +21,9 @@ private def request (b : Faces) (c : TopeCert)
     (pick : Option (FaceArm × TopeCert) := none) : FaceStep :=
   ⟨b, T, .zero, c, pick⟩
 private def pick := some (a, TopeCert.topIntro)
-private def step (q : FaceStep) (cs : List Proof) := Proof.node (.faceList q) cs
+private def step (q : FaceStep) (cs : List Proof) (extra := 0) :=
+  let pts := q.branches.arms.map fun _ => GuardWitness.mk [] [.topIntro]
+  Proof.node (.faceList q (.points pts) extra) cs
 
 -- A singleton compiles to the original term. Even though the guard
 -- disappears from the result, both scope and coverage remain necessary.
@@ -59,7 +61,7 @@ private def children : Nat → List Proof
   | 0 => [u]
   | n+1 =>
     let tail := children n
-    let beta := step (request (copies n) (covered n) pick) (U :: tail)
+    let beta := step (request (copies n) (covered n) pick) (U :: tail) 2
     let eq := Proof.node (.core (.conversion (.termSymm (copies n).term t T))) [beta]
     u :: eq :: tail
 private def four := request (copies 3) (covered 3)

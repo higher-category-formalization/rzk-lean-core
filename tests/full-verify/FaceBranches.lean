@@ -65,11 +65,17 @@ private def headEq (v : Expr) (hv : Proof) :=
   conversion (.equalityOnEmpty A a (tail v) disjoint) [ha, rest]
 
 private def third : FaceArm := ⟨last, idB⟩
+-- Each original branch meets the source context. The second and third
+-- witnesses choose the same diagonal, independently of later refinement.
+private def admission := Admission.points [
+  ⟨[.zero, .zero, .zero], [.eqRefl, .disjIntroL .eqRefl]⟩,
+  ⟨[.one, .zero, .zero], [.conjIntro .eqRefl .leRefl, .disjIntroR .eqRefl]⟩,
+  ⟨[.one, .zero, .zero], [.conjIntro .eqRefl .leRefl, .disjIntroR .eqRefl]⟩]
 private def tree (v : Expr) (hv eq : Proof) (pick : Option (FaceArm × TopeCert) := none)
     (head : Proof := headEq v hv) :=
   let arms := Faces.more ⟨left, a⟩ (.more ⟨middle, v⟩ (.last third))
   let n := if pick.isSome then 1 else 0
-  Proof.node (.faceList ⟨arms, A, .zero, coverage n, pick⟩) [hA, ha, head, hv, eq, applied]
+  Proof.node (.faceList ⟨arms, A, .zero, coverage 0, pick⟩ admission n) [hA, ha, head, hv, eq, applied]
 
 #guard check (.hasType Γ (term b) A) (tree b hb beta)
 #guard check (.termEq (Γ.withFace last) (term b) idB A) (tree b hb beta (some (third, .assume 0)))

@@ -1,3 +1,4 @@
+import RzkCore.FaceAdmission
 import RzkCore.ConversionCertificate
 
 /-!
@@ -159,25 +160,43 @@ structure FaceStep where
   coverage : TopeCert
   compute : Option (FaceArm × TopeCert)
 
-def FaceStep.plan (q : FaceStep) (L : UniverseLimits) (Γ : Context) :
-    Option (ConversionPlan L) :=
+/-- Only the first `extra` hypotheses may have been added since the
+source site. The whole list is admitted and typed in that earlier
+context. An equation can then use the additional hypotheses. -/
+def FaceStep.plan (q : FaceStep) (admission : Admission) (extra : Nat)
+    (L : UniverseLimits) (Γ : Context) : Option (ConversionPlan L) := do
+  guard (extra ≤ Γ.topes.length)
+  let site := {Γ with topes := Γ.topes.drop extra}
   let b := q.branches
-  let premises := Judgment.isType Γ q.ty q.level :: b.obligations Γ q.ty
-  if scope : b.cover.checkScope Γ.cubes then
-    if hc : verifyTopeCert Γ.cubes Γ.topes q.coverage b.cover then
-      have result : ConversionPlan.Premises L premises → Faces.Result L Γ q.ty b :=
-        fun kids => Faces.derive kids.1 scope kids.2 kids.1.checkedContext.topeScope
-          (fun _ m => m) (verifyTopeCert_sound hc)
-      match q.compute with
-      | none => some ⟨.hasType Γ b.term q.ty, premises, fun kids => (result kids).typed⟩
-      | some (a, cert) =>
-        if mem : a ∈ b.arms then
-          if active : verifyTopeCert Γ.cubes Γ.topes cert a.face then
-            some ⟨.termEq Γ b.term a.value q.ty, premises,
-              fun kids => (result kids).computes a mem (verifyTopeCert_sound active)⟩
+  let _ ← Admission.check site (b.arms.map FaceArm.face) admission
+  let premises := Judgment.isType site q.ty q.level :: b.obligations site q.ty
+  if sorted : Γ.topes.all (Tope.checkScope Γ.cubes) then
+    if scope : b.cover.checkScope Γ.cubes then
+      if hc : verifyTopeCert site.cubes site.topes q.coverage b.cover then
+        have inc : site.topes ⊆ Γ.topes := List.drop_subset _ _
+        have result : ConversionPlan.Premises L premises → Faces.Result L Γ q.ty b :=
+          fun kids => Faces.derive (Γ := site) kids.1 scope kids.2 sorted inc
+            ((verifyTopeCert_sound hc).refine fun _ h => .assume (inc h))
+        match q.compute with
+        | none => return ⟨.hasType Γ b.term q.ty, premises, fun kids => (result kids).typed⟩
+        | some (a, cert) =>
+          if mem : a ∈ b.arms then
+            if active : verifyTopeCert Γ.cubes Γ.topes cert a.face then
+              return ⟨.termEq Γ b.term a.value q.ty, premises,
+                fun kids => (result kids).computes a mem (verifyTopeCert_sound active)⟩
+            else none
           else none
-        else none
+      else none
     else none
   else none
+
+theorem FaceStep.admitted {q : FaceStep} {w extra L Γ plan}
+    (ok : q.plan w extra L Γ = some plan) :
+    Admission.Valid {Γ with topes := Γ.topes.drop extra} (q.branches.arms.map FaceArm.face) := by
+  cases h : Admission.check {Γ with topes := Γ.topes.drop extra}
+      (q.branches.arms.map FaceArm.face) w with
+  | some valid => exact valid.down
+  | none =>
+    by_cases size : extra ≤ Γ.topes.length <;> simp [FaceStep.plan, guard, size, h] at ok
 
 end RzkCore.FullVerify
