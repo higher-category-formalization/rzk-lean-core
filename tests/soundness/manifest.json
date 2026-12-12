@@ -726,6 +726,136 @@
         702,
         705
       ]
+    },
+    {
+      "id": "path-law-tree",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/Path.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        693,
+        705
+      ]
+    },
+    {
+      "id": "path-dependent-tree",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/PathDependent.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        693,
+        705
+      ]
+    },
+    {
+      "id": "path-spines",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../paths/Entries.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        693,
+        705
+      ]
+    },
+    {
+      "id": "path-entries",
+      "checker": "release",
+      "mode": "off",
+      "source": {
+        "local": "../paths/positive.rzk"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        693,
+        705
+      ]
+    },
+    {
+      "id": "path-conversion",
+      "checker": "release",
+      "mode": "off",
+      "source": {
+        "local": "../paths/conversion.rzk"
+      },
+      "expected": {
+        "outcome": "reject",
+        "code": "TypeErrorUnifyTerms",
+        "line": 17
+      },
+      "issues": [
+        693,
+        705
+      ]
+    },
+    {
+      "id": "path-swapped",
+      "checker": "release",
+      "mode": "off",
+      "source": {
+        "local": "../paths/swapped.rzk"
+      },
+      "expected": {
+        "outcome": "reject",
+        "code": "TypeErrorUnifyTerms",
+        "line": 3
+      },
+      "issues": [
+        693,
+        705
+      ]
+    },
+    {
+      "id": "path-indexed",
+      "checker": "release",
+      "mode": "off",
+      "source": {
+        "local": "../paths/indexed.rzk"
+      },
+      "expected": {
+        "outcome": "reject",
+        "code": "TypeErrorOther",
+        "line": 2,
+        "contains": "indexed family is not supported"
+      },
+      "issues": [
+        693,
+        705
+      ]
+    },
+    {
+      "id": "path-higher",
+      "checker": "release",
+      "mode": "off",
+      "source": {
+        "local": "../paths/higher.rzk"
+      },
+      "expected": {
+        "outcome": "reject",
+        "code": "TypeErrorOther",
+        "line": 2,
+        "contains": "higher path constructors are not supported"
+      },
+      "issues": [
+        693,
+        705
+      ]
     }
   ]
 }

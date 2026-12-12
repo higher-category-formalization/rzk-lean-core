@@ -136,7 +136,7 @@ private def assuming := [submit one u, submit two U,
   submit three (intro (.ref (.external hyp))), submit four (ref three)]
 example : run [] assuming = none := rfl
 example : (run [hyp] assuming).map (List.map (·.reportedAssumptions)) =
-    some [[hyp], [hyp], [], []] := rfl
+    some [[hyp], [hyp], [], []] := by decide +kernel
 example : check hyp.use.expected (.ref (.external hyp)) = false := rfl
 
 -- Non-identity refinements change the faces while keeping the original

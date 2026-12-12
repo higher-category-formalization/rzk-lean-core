@@ -1,4 +1,5 @@
 import RzkCore.Verify
+import RzkCore.PathReplay
 
 /-!
 # Compositional certificates for the ordinary fragment
@@ -9,7 +10,7 @@ A conversion subtree charges *all* of its references to the conversion
 ledger, even when one premise is proved by ordinary introduction.
 
 The checker consumes resolved judgments. Parsing, source elaboration and
-the link to the separate data, lock and lattice judgments remain outside
+general interactions with data, lock and lattice judgments remain outside
 this layer. An allowed postulate still needs evidence at its own bounds
 for the projection to unconditional derivability.
 -/
@@ -34,8 +35,10 @@ inductive Rule where
   | convTerm (a A : Expr)
   | piCongr (A A' B B' : Expr) (l k i : Level)
   | familyCongr (A B a b : Expr) (l k : Level)
+  | pathLaw (request : PathStep)
 
-def Rule.plan (L : UniverseLimits) (Γ : Context) : Rule → Option (ConversionPlan L)
+def Rule.planAt (L : UniverseLimits) (prior : List CheckedDeclaration) (Γ : Context) :
+    Rule → Option (ConversionPlan L)
   | .core r => Verify.compile L Γ r
   -- The indexed compiler starts at the premise context. Tree replay
   -- starts at the goal, so retain the original face hypotheses.
@@ -111,6 +114,12 @@ def Rule.plan (L : UniverseLimits) (Γ : Context) : Rule → Option (ConversionP
             .convTerm Γ a b A],
           fun ⟨ha, hb, x, y, e, _⟩ => .familyCongr ha hb x y e h.1 h.2.1 h.2.2⟩
       else none
+  | .pathLaw q => do
+      let r ← q.prepare L prior Γ
+      return ⟨q.goal Γ, q.obligations Γ, fun kids => (q.derive r.down kids).2⟩
+
+def Rule.plan (L : UniverseLimits) (Γ : Context) : Rule → Option (ConversionPlan L) :=
+  Rule.planAt L [] Γ
 
 mutual
 inductive Proof where
@@ -157,7 +166,7 @@ def replay (L : UniverseLimits) (prior : List CheckedDeclaration) (inConversion 
       else
         return ⟨⟨checked.dependencies, empty⟩, fun h => checked.sound h.1⟩
   | .step r cs =>
-      let plan ← r.plan L j.context
+      let plan ← r.planAt L prior j.context
       if e : plan.goal = j then
         let kids ← premises L prior (conv || convert r) plan.premises cs
         return ⟨kids.footprint, fun h => e ▸ plan.derive (kids.sound h)⟩
