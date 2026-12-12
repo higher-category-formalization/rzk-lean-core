@@ -69,6 +69,20 @@ example (w : Admission) : (rejected.plan w 0 L Γ).isNone := by
     exact False.elim (Admission.notDisjoint (FaceStep.admitted h) consistent
       (φ := dead) (by decide) disjoint)
 
+-- For a restriction the same obstruction applies to fresh section
+-- checking. Type formation is allowed in this very context.
+private def request (act : BoundaryAction) : BoundaryStep := ⟨suffix dead, T, .zero, act⟩
+#guard (checker L).verify (.isType Γ ((suffix dead).restriction T) .zero)
+  (.node (.boundaries (request .form) 0) [hT, ht, eq, ht])
+example (w : Admission) : ((request (.introduce t w)).plan 0 L Γ).isNone := by
+  cases h : (request (.introduce t w)).plan 0 L Γ with
+  | none => rfl
+  | some p =>
+    have disjoint : TopeEntails Γ.cubes (dead :: Γ.topes) .bot :=
+      .zeroNeOne (.eqTrans (.eqSymm (.assume (.tail _ (.head _)))) (.assume (.head _)))
+    exact False.elim (Admission.notDisjoint (BoundaryStep.admitted rfl h) consistent
+      (φ := dead) (by change dead ∈ [live, dead]; decide) disjoint)
+
 -- An already contradictory source context takes the explicit exception.
 private def absurdΓ := Γ.withFace .bot
 private def impossible : FaceStep := ⟨.last (face dead), T, .zero, .botElim (.assume 0), none⟩

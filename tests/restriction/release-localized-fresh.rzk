@@ -1,0 +1,4 @@
+#lang rzk-1
+
+#def fresh-here (A : U) (x : A) (i : 2 | i === 1₂)
+  : A [i === 0₂ ↦ x, i === 1₂ ↦ x] := x

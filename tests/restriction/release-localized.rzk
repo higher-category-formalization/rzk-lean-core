@@ -1,0 +1,7 @@
+#lang rzk-1
+
+#def form-here (A : U) (x y : A) (i : 2 | i === 1₂)
+  : U := A [i === 0₂ ↦ x, i === 1₂ ↦ y]
+
+#def use-here (A : U) (x y : A) (i : 2 | i === 1₂)
+  (s : A [i === 0₂ ↦ x, i === 1₂ ↦ y]) : s =_{A} y := refl

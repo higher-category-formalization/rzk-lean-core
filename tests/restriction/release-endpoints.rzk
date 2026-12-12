@@ -1,0 +1,11 @@
+#lang rzk-1
+
+#def endpoints (A : U) (f : 2 → A) (i : 2)
+  : A [i === 0₂ ↦ f 0₂, i === 1₂ ↦ f 1₂] := f i
+
+#def forget-endpoints (A : U) (x y : A) (i : 2)
+  (s : A [i === 0₂ ↦ x, i === 1₂ ↦ y]) : A := s
+
+#def compute-right (A : U) (x y : A) (i : 2)
+  (s : A [i === 0₂ ↦ x, i === 1₂ ↦ y])
+  : (j : 2 | i === 1₂) → s =_{A} y := \ j → refl
