@@ -110,3 +110,35 @@ fails. The second example reflects a comparison between two distinct
 expressions through the very same forget. Both memberships are checked
 separately. Mutations change the sort, guard evidence, restriction,
 membership or equality and must be rejected.
+
+## Dependent applications
+
+For a function type `(x : A) → B x`, `appCongrAt` checks these three
+premises in order.
+
+1. The two functions are invariantly equal at this function type.
+2. The arguments `a` and `b` are invariantly equal at `A`.
+3. The fiber at `b` equals the fiber at `a` at the specified classifier.
+
+The conclusion compares `f a` and `g b` in the fiber at `a`. If the
+fibers differ syntactically, the left fiber must allow unchanged-term
+transport. A variable or universe head fails that check. This keeps
+the right application typed and the rule stable under term and cube
+substitution. The fixed-argument rule `appCongr` still works without
+a separate classifier premise.
+
+The [Lean replay](../full-verify/Application.lean) compares a free
+function on Unit at a free variable and at the canonical element.
+The identity fiber depends on the argument. References to both the
+functions and the arguments, including the repeated use under the
+fiber comparison, are conversion dependencies. In the initial
+evaluation the result uses the existing law for application.
+
+Compare the application branches in
+[the release](https://github.com/rzk-lang/rzk/blob/fbd8b2676c1aeabdad4ec3fc4df8b0948218584a/rzk/src/Rzk/TypeCheck/Unify.hs#L375-L381)
+and [the corrective pin](https://github.com/rzk-lang/rzk/blob/575d5954fec92e539f05511b2c7c1c9c3bc1ddf1/rzk/src/Rzk/TypeCheck/Unify.hs#L387-L392).
+Both accept the [Unit control](../conversion/application-neutral.rzk).
+They reject [unrelated heads](../conversion/application-other.rzk)
+and [unrelated arguments](../conversion/application-distinct.rzk)
+at different unification steps. The certificate explicitly requires
+the fiber comparison. No claim about completeness of inference follows.

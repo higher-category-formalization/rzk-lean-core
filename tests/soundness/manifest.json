@@ -886,6 +886,20 @@
       ]
     },
     {
+      "id": "full-verify/Application",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/Application.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
       "id": "full-verify/Binder",
       "checker": "lean",
       "mode": "bounded",
@@ -1097,6 +1111,9 @@
     }
   ],
   "paired_rzk": [
+    {"local": "../conversion/application-distinct.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 3, "column": 22, "contains": "cannot unify term\n  x\nwith term\n  y"}},
+    {"local": "../conversion/application-neutral.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../conversion/application-other.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 3, "column": 27, "contains": "cannot unify term\n  f\nwith term\n  g"}},
     {"local": "../patterns/arity.rzk", "expected": {"outcome": "reject", "code": "TypeErrorMatchBranchArity", "line": 11, "column": 3}},
     {"local": "../patterns/duplicate.rzk", "expected": {"outcome": "reject", "code": "TypeErrorMatchDuplicateBranch", "line": 11, "column": 3}},
     {"local": "../patterns/foreign.rzk", "expected": {"outcome": "reject", "code": "TypeErrorMatchUnknownBranch", "line": 11, "column": 3}},

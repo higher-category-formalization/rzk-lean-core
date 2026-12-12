@@ -451,6 +451,18 @@ inductive Derivable (limits : UniverseLimits) : Judgment → Prop where
       Derivable limits (.isType (ctx.withTerm A) B k) →
       Derivable limits (.termEq (ctx.withTerm A) a b B) →
       Derivable limits (.termEq ctx (.lam A a) (.lam A b) (.pi A B))
+  /-- Compare applications in the left fiber. The right application is
+  unchanged, so it must already inhabit that fiber or admit invariant
+  transport into it. -/
+  | appCongrAt {ctx : Context} {A B f g a b : Expr} {l : Level} :
+      Derivable limits (.termEq ctx f g (.pi A B)) →
+      Derivable limits (.termEq ctx a b A) →
+      Derivable limits (.typeEq ctx (B.substTerm ctx.cubes (.single b))
+        (B.substTerm ctx.cubes (.single a)) l) →
+      (B.substTerm ctx.cubes (.single b) = B.substTerm ctx.cubes (.single a) ∨
+        (B.substTerm ctx.cubes (.single a)).transportTarget = true) →
+      Derivable limits (.termEq ctx (.app f a) (.app g b)
+        (B.substTerm ctx.cubes (.single a)))
   | appCongr {ctx : Context} {A B f g a : Expr} :
       Derivable limits (.termEq ctx f g (.pi A B)) →
       Derivable limits (.hasType ctx a A) →
