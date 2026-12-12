@@ -391,6 +391,21 @@
       "issues": [
         705
       ]
+    },
+    {
+      "id": "finite-locked-replay",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/Locked.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705,
+        702
+      ]
     }
   ]
 }

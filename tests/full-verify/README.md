@@ -37,11 +37,44 @@ elaborator consultations remain a separate input of BR-1.
 allowlist, `project` needs the judgments of the allowed assumptions at
 their own bounds. Permission alone cannot derive a postulate.
 
-The [point](../inductive/), [path](../paths/), [shape](../realization/),
-[pattern](../patterns/), [lock](../modal/) and [mixed interval](../lattice/)
-checkers still have separate judgments. In particular the recursive-flat
-and sharp-disjunction regressions exercise their lock-aware checker.
-Combining generated entries, mixed terms, modal restrictions, and their
-dependencies in one derivation remains work for #705. No claim of
-full-profile coverage, upstream implementation verification or model
-soundness follows from these tests.
+## Finite modal commands
+
+```sh
+lake env lean -DwarningAsError=true tests/full-verify/Locked.lean
+```
+
+`Locked.run` checks the ordinary prefix without external assumptions.
+It uses its names to check freshness of generated point declarations.
+Those blocks are available to later modal matches by position and exact
+qualified identity. Installation freezes the identity annotation for
+each ordinary field. The mode, arity, motive, coverage and recursion
+checks belong to the use site. An ordinary recursive declaration can
+therefore succeed before a flat match fails at the recursion check.
+
+The second result lists each generated family lookup in command order,
+including repetitions. A use selects the full generated constructor
+telescope of that family. No command treats an ordinary declaration as
+a modal constant or exports a modal derivation as an ordinary axiom.
+Ordinary dependencies and bounds remain those of the ordinary history.
+
+For [modal](../modal/) terms with literal natural levels, every checked
+occurrence has a synthesized type whose levels fit the supplied height.
+The audit traverses the actual lock and binder contexts, generated
+methods, branches and both endpoints of a comparison. The tests include
+a discarded argument that needs height three for a result in Unit.
+The audit repeats synthesis on nested terms. Its cost can be quadratic
+even before accounting for substitution.
+
+Term telescopes, face premises and any listed local boundary equations
+are explicit hypotheses. Coverage and overlap use the same supplied
+lock. The examples isolate invalid sharp distribution at the coverage
+and overlap checks, with controls at a stronger premise or changed lock.
+The latter does not move an equation to a new stage.
+
+The [path](../paths/), [shape](../realization/), ordinary
+[pattern](../patterns/) and full [mixed interval](../lattice/) judgments
+still require integration. The commands check generated point methods
+and conditional splits. General mixed term formation, cross-fragment
+conversion and arbitrary lists of boundaries remain open in #705.
+Source elaboration, upstream implementation verification and model
+soundness are separate obligations.
