@@ -162,3 +162,31 @@ transport to a second projection, a mismatched second-component proof
 that is valid in the other fiber, and exact conversion dependencies.
 Both Rzk pins compare the two components of a written pair and recurse
 on the operand of matching projections in `Rzk/TypeCheck/Unify.hs`.
+
+## Identity terms
+
+Both revisions compare reflexivity endpoints and the six arguments of
+`idJ` in `TypeCheck/Unify.hs` (fbd8b267 lines 430–446 and 575d5954
+lines 441–457). The certificate fragment keeps the carrier, base point
+and two-binder motive fixed. It compares the two methods at reflexivity,
+the endpoints in the carrier and the two paths at the left endpoint.
+Both eliminations require typing at the left result type. Similarly
+`reflCongr` requires both reflexivities at the left identity type and
+an equality between their arguments. When the right typing has a
+different fiber the certificate must supply invariant transport.
+Neither rule performs equality reflection or assumes that any two
+proofs of an identity type are equal.
+
+[IdentityCongruence](../full-verify/IdentityCongruence.lean) changes the
+method, endpoint and path with a motive depending on both binders. It
+distinguishes the method type and the two result types, checks exact
+premise order and reports all five conversion dependencies.
+
+The paired [Rzk fixtures](../conversion/) use neutral paths. In
+`idj-congruence-fiber.rzk` the result depends on the first projection,
+so the second component can change while the result remains in the
+same fiber. Separate variants fail at method, endpoint and path.
+`refl-congruence.rzk` uses a substituted definition and an explicit
+ascription. Changing the endpoint function fails earlier at identity
+formation. Replacing reflexivity with a neutral path fails at the
+comparison itself.

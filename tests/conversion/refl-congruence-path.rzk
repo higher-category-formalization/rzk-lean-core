@@ -1,0 +1,4 @@
+#lang rzk-1
+#def point-path (A : U) (a : A) : a = a := refl_{a}
+#def compare-point-paths (A : U) (f : Unit → A) (u : Unit) (q : f unit = f unit)
+  : point-path A (f u) =_{f u = f u} q := refl

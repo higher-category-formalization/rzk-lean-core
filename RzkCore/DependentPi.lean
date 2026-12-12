@@ -327,6 +327,16 @@ private theorem Derivable.reindexTerms {limits : UniverseLimits} (action : TermA
       exact congruence
   | shapeCongr _ _ hEq ihA ihB ihEq =>
       exact .shapeCongr (ihA map) (ihB map) (ihEq (action.liftCube map hEq.checkedContext.guardScope))
+  | reflCongr _ _ _ hl hr e => exact .reflCongr (hl map) (hr map) (e map)
+  | @idElimCongr ctx A a B d d' y y' p p' _ _ _ _ _ hl hr hd hy hp =>
+      change action.map ctx Δ τ at map
+      have left := hl map
+      have right := hr map
+      have method := hd map
+      simp only [Judgment.substTerm, Judgment.context] at left right method ⊢
+      rw [Expr.forPath_afterTerm B y p ctx.cubes τ] at left right ⊢
+      rw [Expr.forPath_afterTerm B a (.refl a) ctx.cubes τ] at method
+      exact .idElimCongr left right method (hy map) (hp map)
   | idCongr _ _ _ _ _ hsA hsB ihA ihB ihType iha ihb =>
       let wellScoped := (action.checked map).scopeProof
       exact .idCongr (ihA map) (ihB map) (ihType map) (iha map) (ihb map)

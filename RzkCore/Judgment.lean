@@ -437,6 +437,26 @@ inductive Derivable (limits : UniverseLimits) : Judgment → Prop where
       (.id A a b : Expr).checkScope ctx.cubes ctx.types.length = true →
       (.id B a' b' : Expr).checkScope ctx.cubes ctx.types.length = true →
       Derivable limits (.typeEq ctx (.id A a b) (.id B a' b') l)
+  /-- Compare reflexivity at the left identity type. Any change of
+  endpoints in the right typing needs its own invariant conversion. -/
+  | reflCongr {ctx : Context} {A a b : Expr} :
+      Derivable limits (.hasType ctx (.refl a) (.id A a a)) →
+      Derivable limits (.hasType ctx (.refl b) (.id A a a)) →
+      Derivable limits (.termEq ctx a b A) →
+      Derivable limits (.termEq ctx (.refl a) (.refl b) (.id A a a))
+  /-- The carrier, base and two-binder motive are fixed. The method is
+  compared at reflexivity. Both paths and both eliminations must type at
+  their respective left fibers before comparing their values. -/
+  | idElimCongr {ctx : Context} {A a B d d' y y' p p' : Expr} :
+      Derivable limits (.hasType ctx (.idElim A a B d y p)
+        (B.substTerm ctx.cubes (.forPath y p))) →
+      Derivable limits (.hasType ctx (.idElim A a B d' y' p')
+        (B.substTerm ctx.cubes (.forPath y p))) →
+      Derivable limits (.termEq ctx d d' (B.substTerm ctx.cubes (.forPath a (.refl a)))) →
+      Derivable limits (.termEq ctx y y' A) →
+      Derivable limits (.termEq ctx p p' (.id A a y)) →
+      Derivable limits (.termEq ctx (.idElim A a B d y p) (.idElim A a B d' y' p')
+        (B.substTerm ctx.cubes (.forPath y p)))
   | restrictCongr {ctx : Context} {A B a b : Expr} {φ ψ : Tope} {l : Level} :
       Derivable limits (.isType ctx (.restrict A φ a) l) →
       Derivable limits (.isType ctx (.restrict B ψ b) l) →

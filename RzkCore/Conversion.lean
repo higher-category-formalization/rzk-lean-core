@@ -35,6 +35,8 @@ private theorem Derivable.equalityFormation {limits : UniverseLimits} {j : Judgm
       hB.substTerm (CheckedTermSubst.single ihEq.2 hsb)⟩
   case shapeCongr hA hB _ _ _ _ => exact ⟨hA, hB⟩
   case idCongr hA hB _ _ _ _ _ _ _ _ _ _ => exact ⟨hA, hB⟩
+  case reflCongr hl hr _ _ _ _ => exact ⟨hl, hr⟩
+  case idElimCongr hl hr _ _ _ _ _ _ _ _ => exact ⟨hl, hr⟩
   case restrictCongr hA hB _ _ _ _ _ _ _ _ _ _ => exact ⟨hA, hB⟩
   case lamCongr hA hB _ _ _ ih => exact ⟨.piLam hA hB ih.1, .piLam hA hB ih.2⟩
   case pairCongr hp hq _ _ _ _ _ _ => exact ⟨hp, hq⟩
