@@ -17,3 +17,6 @@ import RzkBridge.OrdinalLift
 import RzkBridge.OrdinalBound
 import RzkBridge.OrdinalSelected
 import RzkBridge.OrdinalLower
+import RzkBridge.OrdinalSplit
+import RzkBridge.OrdinalSections
+import RzkBridge.OrdinalHierarchy
