@@ -453,3 +453,29 @@ fails at reflexivity. Using [the wrong fiber](fiber-wrong-target.rzk)
 fails when checking the endpoint. Ordered replay checks the actual
 lock and audits all intermediate expressions for transitivity and
 type conversion. Raw comparison still requires exact synthesized types.
+
+### Earlier ordinary definitions in a locked context
+
+The [open reflexivity definition](named-flat.rzk) has two parameters.
+The second parameter depends on the first. An instance can use
+[a boxed type and value](named-specialize-box.rzk), but changing
+[one endpoint](named-specialize-wrong.rzk) fails. The
+[unused parameter](named-unused.rzk) also needs an
+[accessible argument](named-unused-hidden.rzk). In
+[named-hidden.rzk](named-hidden.rzk) the declared result itself
+already refers to an inaccessible term.
+
+[Named.lean](../full-verify/Named.lean) starts with a supplied open
+definition in an ordinary declaration history. Projecting the annotated
+source back to the ordinary syntax checks its exact judgment, including
+the parameter telescope. Lookup checks its qualified key, finite
+valuation and height. Before substitution, the checker also types
+the original annotations omitted by projection.
+
+Argument types are instantiated in dependency order under the actual
+lock. The proof constructs an admissible substitution and derives
+the specialized typing. Ordered replay records every lookup,
+including repeated uses. The height audit covers the instantiated
+term under the lock. Introducing the outer box additionally requires
+its classifier to be available. Source generalization, arbitrary
+section elaboration and implicit conversion of arguments remain open.

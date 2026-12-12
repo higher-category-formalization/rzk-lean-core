@@ -1,0 +1,7 @@
+#lang rzk-1
+
+#def named-refl (A : U) (x : A) : x =_{A} x := refl
+
+#def named-specialize-box (D :_b U) (a b :_b D)
+  : (mod _b a) =_{_b D} (mod _b a) :=
+  named-refl (_b D) (mod _b a)

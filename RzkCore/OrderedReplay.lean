@@ -4,6 +4,7 @@ import RzkCore.MixedReplay
 import RzkCore.PointReplay
 import RzkCore.PathFamily
 import RzkCore.OrderedShape
+import RzkCore.Named
 import RzkCore.ModalApplication
 import RzkCore.ModalTransport
 import RzkCore.MixedCover
@@ -32,6 +33,7 @@ variable {L : UniverseLimits}
 inductive Error where
   | locked (e : Locked.Error)
   | path (e : Paths.Error)
+  | named (e : Named.Error)
   | shape (e : Shapes.Error)
   | signature | entry | locals | collision
   | pattern (e : Patterns.Error)
@@ -135,6 +137,7 @@ inductive Command (L : UniverseLimits) where
   | useIndexed (u : IndexedModal.Use)
   | declareShape (b : Shapes.Block)
   | useShape (u : Shapes.Use)
+  | useNamed (u : Named.Use)
   | declarePath (b : Paths.Block)
   | declarePaths (b : Paths.Family)
   | usePath (u : Paths.Use)
@@ -154,7 +157,7 @@ inductive Command (L : UniverseLimits) where
 def Command.erase : Command L → Option Mixed.Command
   | .declare b => some (.declare b)
   | .use u => some (.use u)
-  | .bottom _ | .discrete _ | .consume _ | .ascribe _ | .transport _ | .convert .. | .declareShape _ | .useShape _ | .declarePaths _ | .declarePath _ | .usePath _
+  | .bottom _ | .discrete _ | .consume _ | .ascribe _ | .transport _ | .convert .. | .declareShape _ | .useShape _ | .useNamed _ | .declarePaths _ | .declarePath _ | .usePath _
   | .match .. | .declareCubes _ | .useCubes _ | .declareIndexed _ | .useIndexed _ => none
   | .splitConv s => some (.split s.lower)
   | .cover s => some (.split s.lower)
@@ -169,6 +172,7 @@ def Reports : List (Command L) → Type
   | _ :: cs => Reports cs
 
 inductive Lookup where
+  | named (source : DeclarationUse)
   | shape (owner : DeclarationId) (deps : List DeclarationUse × List DeclarationUse)
   | path (slot : Nat) (source entry : DeclarationId) (mode : PointData.Mode)
   | indexed (slot : Nat) (family : DeclarationId) (mode : Modal.Mode) (argument : Modal.Tm)
@@ -184,6 +188,7 @@ def lookups : (cs : List (Command L)) → Reports cs → List Lookup
   | .use u :: cs, rs => .modal u.index u.family u.mode :: lookups cs rs
   | .useCubes u :: cs, rs => .cubes u.index u.family u.mode :: lookups cs rs
   | .useIndexed u :: cs, rs => .indexed u.index u.family u.mode u.argument :: lookups cs rs
+  | .useNamed u :: cs, rs => .named u.source :: lookups cs rs
   | .useShape u :: cs, rs => .shape u.request.owner u.dependencies :: lookups cs rs
   | .usePath u :: cs, rs =>
     .path u.index u.step.signature.data.source u.entry u.step.mode :: lookups cs rs
@@ -196,7 +201,7 @@ def lookups : (cs : List (Command L)) → Reports cs → List Lookup
 
 def Lookup.modalFamily : Lookup → Option DeclarationId
   | .modal _ family _ => some family
-  | .point .. | .cubes .. | .indexed .. | .path .. | .shape .. => none
+  | .point .. | .cubes .. | .indexed .. | .path .. | .shape .. | .named .. => none
 
 /-- The point slot numbering stays unchanged when other kinds are installed.
 Their names still occupy one shared namespace. -/
@@ -221,6 +226,9 @@ inductive CheckedAt : Locked.Prefix L → Extra L →
   | declareShape {p} {x : Extra L} {next b cs rs} : Shapes.install p x.shape b = .ok next →
       x.separate RealizedShape.names → CheckedAt p {x with shape := some next} cs rs →
       CheckedAt p x (.declareShape b :: cs) rs
+  | useNamed {p : Locked.Prefix L} {x : Extra L} {u cs rs} :
+      Named.Applied L p.ordinary u → CheckedAt p x cs rs →
+      CheckedAt p x (.useNamed u :: cs) rs
   | useShape {p : Locked.Prefix L} {x : Extra L} {u cs rs} :
       Shapes.Applied p.ordinary x.shape u → CheckedAt p x cs rs →
       CheckedAt p x (.useShape u :: cs) rs
@@ -319,7 +327,7 @@ theorem modalDependencies (cs : List (Command L)) (rs : Reports cs) :
     | «match» => exact ih rs.2
     | use u => exact congrArg (List.cons u.family) (ih rs)
     | declare | declareCubes | useCubes | declareIndexed | useIndexed | declarePaths | declarePath | usePath
-    | declareShape | useShape | split | compare | convert | bottom | discrete | consume | ascribe | transport | splitConv | cover => exact ih rs
+    | declareShape | useShape | useNamed | split | compare | convert | bottom | discrete | consume | ascribe | transport | splitConv | cover => exact ih rs
 
 abbrev CubeUse := Nat × DeclarationId × Modal.Mode
 
@@ -342,7 +350,7 @@ theorem cubeDependencies (cs : List (Command L)) (rs : Reports cs) :
     | «match» => exact ih rs.2
     | useCubes u => exact congrArg (List.cons (u.index, u.family, u.mode)) (ih rs)
     | declare | declareCubes | use | declareIndexed | useIndexed | declarePaths | declarePath | usePath
-    | declareShape | useShape | split | compare | convert | bottom | discrete | consume | ascribe | transport | splitConv | cover => exact ih rs
+    | declareShape | useShape | useNamed | split | compare | convert | bottom | discrete | consume | ascribe | transport | splitConv | cover => exact ih rs
 
 abbrev IndexedUse := Nat × DeclarationId × Modal.Mode × Modal.Tm
 
@@ -363,7 +371,7 @@ theorem indexedDependencies (cs : List (Command L)) (rs : Reports cs) :
     | «match» => exact ih rs.2
     | useIndexed u => exact congrArg (List.cons (u.index, u.family, u.mode, u.argument)) (ih rs)
     | declare | use | declareCubes | useCubes | declareIndexed | declarePaths | declarePath | usePath
-    | declareShape | useShape | split | compare | convert | bottom | discrete | consume | ascribe | transport | splitConv | cover => exact ih rs
+    | declareShape | useShape | useNamed | split | compare | convert | bottom | discrete | consume | ascribe | transport | splitConv | cover => exact ih rs
 
 abbrev PathUse := Nat × DeclarationId × DeclarationId × PointData.Mode
 
@@ -386,9 +394,28 @@ theorem pathDependencies (cs : List (Command L)) (rs : Reports cs) :
       exact congrArg (List.cons (u.index, u.step.signature.data.source, u.entry, u.step.mode)) (ih rs)
     | declare | use | declareCubes | useCubes | declareIndexed | useIndexed
     | declarePaths | declarePath
-    | declareShape | useShape | split | compare | convert | bottom | discrete | consume | ascribe | transport | splitConv | cover => exact ih rs
+    | declareShape | useShape | useNamed | split | compare | convert | bottom | discrete | consume | ascribe | transport | splitConv | cover => exact ih rs
 
 abbrev ShapeUse := DeclarationId × List DeclarationUse × List DeclarationUse
+
+def Lookup.namedUse : Lookup → Option DeclarationUse
+  | .named source => some source
+  | _ => none
+
+def Command.namedUse : Command L → Option DeclarationUse
+  | .useNamed u => some u.source
+  | _ => none
+
+theorem namedDependencies (cs : List (Command L)) (rs : Reports cs) :
+    (lookups cs rs).filterMap Lookup.namedUse = cs.filterMap Command.namedUse := by
+  induction cs with
+  | nil => rfl
+  | cons c cs ih =>
+    cases c with
+    | «match» => exact ih rs.2
+    | useNamed u => exact congrArg (List.cons u.source) (ih rs)
+    | declare | use | declareCubes | useCubes | declareIndexed | useIndexed
+    | declarePaths | declarePath | usePath | declareShape | useShape | split | compare | convert | bottom | discrete | consume | ascribe | transport | splitConv | cover => exact ih rs
 
 def Lookup.shapeUse : Lookup → Option ShapeUse
   | .shape owner deps => some (owner, deps)
@@ -407,7 +434,27 @@ theorem shapeDependencies (cs : List (Command L)) (rs : Reports cs) :
     | «match» => exact ih rs.2
     | useShape u => exact congrArg (List.cons (u.request.owner, u.dependencies)) (ih rs)
     | declare | use | declareCubes | useCubes | declareIndexed | useIndexed
-    | declarePaths | declarePath | usePath | declareShape | split | compare | convert | bottom | discrete | consume | ascribe | transport | splitConv | cover => exact ih rs
+    | declarePaths | declarePath | usePath | declareShape | useNamed | split | compare | convert | bottom | discrete | consume | ascribe | transport | splitConv | cover => exact ih rs
+
+theorem CheckedAt.namedTerms {x} (ok : CheckedAt p x cs rs)
+    (history : ∀ d ∈ p.ordinary, Proven d) (u : Named.Use) (mem : Command.useNamed u ∈ cs) :
+    Derivable (Shapes.bounds L) u.source.expected ∧ Named.Valid L.height u := by
+  induction ok with
+  | nil => cases mem
+  | declare h _ _ ih =>
+    obtain ⟨_, _, _, _, rfl, _⟩ := Locked.installed h
+    exact ih history (by simpa using mem)
+  | use _ _ ih | «match» _ _ _ ih | compare _ _ ih | convert _ _ ih | split _ _ ih
+  | bottom _ _ ih | discrete _ _ ih | consume _ _ ih | ascribe _ _ ih | transport _ _ ih | splitConv _ _ ih | cover _ _ ih
+  | declareCubes _ _ _ ih | useCubes _ _ ih
+  | declareIndexed _ _ _ ih | useIndexed _ _ ih
+  | declareShape _ _ _ ih | useShape _ _ ih | declarePaths _ _ _ ih | declarePath _ _ _ ih | usePath _ _ ih =>
+    exact ih history (by simpa using mem)
+  | useNamed a _ ih =>
+    simp only [List.mem_cons, Command.useNamed.injEq] at mem
+    rcases mem with rfl | tail
+    · exact a.sound history
+    · exact ih history tail
 
 theorem CheckedAt.shapeTerms {x} (ok : CheckedAt p x cs rs)
     (history : ∀ d ∈ p.ordinary, Proven d) (u : Shapes.Use) (mem : Command.useShape u ∈ cs) :
@@ -421,7 +468,7 @@ theorem CheckedAt.shapeTerms {x} (ok : CheckedAt p x cs rs)
   | bottom _ _ ih | discrete _ _ ih | consume _ _ ih | ascribe _ _ ih | transport _ _ ih | splitConv _ _ ih | cover _ _ ih
   | declareCubes _ _ _ ih | useCubes _ _ ih
   | declareIndexed _ _ _ ih | useIndexed _ _ ih
-  | declareShape _ _ _ ih | declarePaths _ _ _ ih | declarePath _ _ _ ih | usePath _ _ ih =>
+  | declareShape _ _ _ ih | useNamed _ _ ih | declarePaths _ _ _ ih | declarePath _ _ _ ih | usePath _ _ ih =>
     exact ih history (by simpa using mem)
   | useShape a _ ih =>
     simp only [List.mem_cons, Command.useShape.injEq] at mem
@@ -439,7 +486,7 @@ theorem CheckedAt.pathTerms {x} (ok : CheckedAt p x cs rs) (u : Paths.Use)
   | bottom _ _ ih | discrete _ _ ih | consume _ _ ih | ascribe _ _ ih | transport _ _ ih | splitConv _ _ ih | cover _ _ ih
   | declareCubes _ _ _ ih | useCubes _ _ ih
   | declareIndexed _ _ _ ih | useIndexed _ _ ih
-  | declareShape _ _ _ ih | useShape _ _ ih
+  | declareShape _ _ _ ih | useNamed _ _ ih | useShape _ _ ih
   | declarePaths _ _ _ ih | declarePath _ _ _ ih => exact ih (by simpa using mem)
   | usePath a _ ih =>
     simp only [List.mem_cons, Command.usePath.injEq] at mem
@@ -458,7 +505,7 @@ theorem CheckedAt.project {x} (ok : CheckedAt p x cs rs) :
   | use h _ ih => exact .use h ih
   | «match» _ _ _ ih | declareCubes _ _ _ ih | useCubes _ _ ih
   | declareIndexed _ _ _ ih | useIndexed _ _ ih
-  | declareShape _ _ _ ih | useShape _ _ ih
+  | declareShape _ _ _ ih | useNamed _ _ ih | useShape _ _ ih
   | declarePaths _ _ _ ih | declarePath _ _ _ ih | usePath _ _ ih => exact ih
   | split h _ ih | splitConv h _ ih | cover h _ ih =>
     obtain ⟨_, valid⟩ := h.guards.checked
@@ -490,7 +537,7 @@ theorem CheckedAt.localValid {x} (ok : CheckedAt p x cs rs) :
   | declare _ _ _ ih | use _ _ ih | «match» _ _ _ ih | compare _ _ ih
   | declareCubes _ _ _ ih | useCubes _ _ ih
   | declareIndexed _ _ _ ih | useIndexed _ _ ih
-  | declareShape _ _ _ ih | useShape _ _ ih
+  | declareShape _ _ _ ih | useNamed _ _ ih | useShape _ _ ih
   | declarePaths _ _ _ ih | declarePath _ _ _ ih | usePath _ _ ih =>
     exact List.forall_mem_cons.mpr ⟨trivial, ih⟩
   | split h _ ih | splitConv h _ ih | cover h _ ih
@@ -552,6 +599,10 @@ def executeAt (p : Locked.Prefix L) (x : Extra L) :
         let tail ← executeAt p {x with shape := some next} cs
         return ⟨tail.val, .declareShape ok sep tail.property⟩
       else throw .collision
+  | .useNamed u :: cs => do
+    let a ← (Named.applyAt L p.ordinary u).mapError Error.named
+    let tail ← executeAt p x cs
+    return ⟨tail.val, .useNamed a.down tail.property⟩
   | .useShape u :: cs => do
     let a ← (Shapes.applyAt p.ordinary x.shape u).mapError Error.shape
     let tail ← executeAt p x cs
@@ -688,6 +739,11 @@ theorem run_sound {inputs ds} (ok : run inputs cs = .ok (ds, rs)) : Sound inputs
       cases ok
       have valid := FullVerify.run_sound e
       exact ⟨e, valid.1, fun d hd => ⟨valid.2 d hd, closed_sound e d hd⟩, result.property⟩
+
+theorem Sound.namedTerms {inputs ds} (ok : Sound inputs cs ds rs)
+    (u : Named.Use) (mem : Command.useNamed u ∈ cs) :
+    Derivable (Shapes.bounds L) u.source.expected ∧ Named.Valid L.height u :=
+  ok.ordered.namedTerms (fun d hd => (ok.proven d hd).2) u mem
 
 theorem Sound.shapeTerms {inputs ds} (ok : Sound inputs cs ds rs)
     (u : Shapes.Use) (mem : Command.useShape u ∈ cs) : Derivable (Shapes.bounds L) u.goal :=

@@ -1,0 +1,7 @@
+#lang rzk-1
+
+#def named-refl (A : U) (x : A) : x =_{A} x := refl
+
+#def named-wrong-arg (D E :_b U) (a :_b D) (b :_b D) (c :_b E)
+  : _b (a =_{D} a) :=
+  mod _b (named-refl D c)

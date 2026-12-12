@@ -31,7 +31,7 @@
       "theorem": "Derivable.substTerm",
       "lean": "full-verify/Binder",
       "rzk": {"pin": "postfix", "mode": "off", "accept": "patterns/positive", "reject": "patterns/index"},
-      "resolved": "Telescope lookup, typed substitution and reindexing. Controls exercise scoped binders.",
+      "resolved": "Telescope lookup, typed substitution and reindexing. Earlier ordinary open definitions can be instantiated in a locked modal context. Controls exercise scoped binders.",
       "gap": "One telescope spanning all ordinary and modal dependencies.",
       "model": "Ordinary interpretation requires substitution laws."
     },
@@ -185,7 +185,7 @@
       "theorem": "FullVerify.run_sound",
       "lean": "full-verify/ShapeHistory",
       "rzk": {"pin": "postfix", "mode": "off", "accept": "realization/install-ordered-match", "reject": "realization/install-forward-method"},
-      "resolved": "Earlier references, assumptions and conversion ledgers. Source capture rejects holes.",
+      "resolved": "Earlier references, assumptions and conversion ledgers. Ordered named instantiation retains each ordinary key and judgment. Source capture rejects holes.",
       "gap": "General section elaboration and references between all ordered commands.",
       "model": "External assumptions require explicit witnesses."
     }
