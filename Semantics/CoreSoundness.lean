@@ -174,9 +174,9 @@ private theorem comparison (hc : CheckedContext L Γ) (h : E.Typed Γ a A)
 
 /-- Soundness of exactly the rules enumerated by the fundamental lemma.
 The same valuation, stack, interpretation and evaluation are used throughout. -/
-theorem sound (P : Presentation I E) (R : D.Laws L.height) : IsSoundModel I := by
+theorem sound (P : Presentation I E) (R : D.Laws L.height) (C : ProductComparison E) : IsSoundModel I := by
   intro j d
-  have h := E.fundamental R d
+  have h := E.fundamental R C d
   have hc := d.checkedContext
   have range := bounds d
   cases j <;> dsimp only [Evaluation.Checks, Bounds, Judgment.context] at h hc range
@@ -218,12 +218,10 @@ def Pulled {Δ : Context} {σ : Expr → Expr} (f : P.Change Δ Γ σ) (a b A : 
       I.TermDenotes Δ (P.ctx Δ) _ (σ a) t ∧ I.TermDenotes Δ (P.ctx Δ) _ (σ b) t
 
 private theorem transport {Δ : Context} {σ : Expr → Expr} (f : P.Change Δ Γ σ)
-    (R : D.Laws L.height) (d : Derivable L (.convTerm Γ a b A))
-    (ad : Derivable L (.convTerm Δ (σ a) (σ b) (σ A))) :
+    (h : E.Typed Γ a A ∧ E.Same Γ a b)
+    (hs : InRange Γ a ∧ InRange Γ b ∧ InRange Γ A)
+    (hd : InRange Δ (σ a) ∧ InRange Δ (σ b) ∧ InRange Δ (σ A)) :
     P.Pulled f a b A := by
-  have h : E.Typed Γ a A ∧ E.Same Γ a b := E.fundamental R d
-  have hs : InRange Γ a ∧ InRange Γ b ∧ InRange Γ A := bounds d
-  have hd : InRange Δ (σ a) ∧ InRange Δ (σ b) ∧ InRange Δ (σ A) := bounds ad
   obtain ⟨s, ha⟩ := P.realize (E.trace Γ a) (E.trace Γ A) (fun ρ => h.1 ρ.property)
   have hb := ha.trans (congrArg (P.value Γ) (Evaluation.Same.trace_eq h.2))
   refine ⟨hs.2.2, s, P.denotes hs.1 ha, P.denotes hs.2.1 hb, P.denotes hd.1 ?_, P.denotes hd.2.1 ?_⟩
@@ -235,32 +233,47 @@ where
 
 /-- Ordinary substitution, including under a restriction boundary. -/
 theorem pullTerm {Δ τ} (f : P.Change (Γ.retype Δ) Γ (Expr.substTerm Γ.cubes τ))
-    (R : D.Laws L.height) (d : Derivable L (.convTerm Γ a b A))
+    (R : D.Laws L.height) (C : ProductComparison E) (d : Derivable L (.convTerm Γ a b A))
     (h : CheckedTermSubst L Γ Δ τ) : P.Pulled f a b A :=
-  P.transport f R d (d.substTerm h)
+  P.transport f (E.fundamental R C d) (bounds d) (bounds (d.substTerm h))
 
 /-- Cube substitution changes the face as well as its section. -/
 theorem pullCube {Ξ} {σ : CubeSubst Ξ Γ.cubes}
     (f : P.Change (Γ.substCube σ) Γ (Expr.substCube σ))
-    (R : D.Laws L.height) (d : Derivable L (.convTerm Γ a b A)) :
+    (R : D.Laws L.height) (C : ProductComparison E) (d : Derivable L (.convTerm Γ a b A)) :
     P.Pulled f a b A :=
-  P.transport f R d (d.substCube σ)
+  P.transport f (E.fundamental R C d) (bounds d) (bounds (d.substCube σ))
 
 include P in
-theorem substTerm (R : D.Laws L.height) {j : Judgment} (d : Derivable L j)
+theorem substTerm (R : D.Laws L.height) (C : ProductComparison E) {j : Judgment} (d : Derivable L j)
     {Δ τ} (h : CheckedTermSubst L j.context Δ τ) : I.Valid (j.substTerm Δ τ) :=
-  P.sound R (d.substTerm h)
+  P.sound R C (d.substTerm h)
 
 include P in
-theorem substCube (R : D.Laws L.height) {j : Judgment} (d : Derivable L j)
+theorem substCube (R : D.Laws L.height) (C : ProductComparison E) {j : Judgment} (d : Derivable L j)
     {Ξ} (σ : CubeSubst Ξ j.context.cubes) :
     I.Valid (j.reindexCube (.substitution σ d.checkedContext.topeScope)) :=
-  P.sound R (d.substCube σ)
+  P.sound R C (d.substCube σ)
+
+/-- Typed comparison, including η, identifies the actual reindexed
+section after changing the ordinary telescope. -/
+theorem pullTermEq {Δ τ} (f : P.Change (Γ.retype Δ) Γ (Expr.substTerm Γ.cubes τ))
+    (R : D.Laws L.height) (C : ProductComparison E) (d : Derivable L (.termEq Γ a b A))
+    (h : CheckedTermSubst L Γ Δ τ) : P.Pulled f a b A :=
+  P.transport f (E.fundamental R C d) (bounds d) (bounds (d.substTerm h))
+
+/-- Typed comparison also identifies the actual section after cube
+substitution, including specialization of a guard. -/
+theorem pullCubeEq {Ξ} {σ : CubeSubst Ξ Γ.cubes}
+    (f : P.Change (Γ.substCube σ) Γ (Expr.substCube σ))
+    (R : D.Laws L.height) (C : ProductComparison E) (d : Derivable L (.termEq Γ a b A)) :
+    P.Pulled f a b A :=
+  P.transport f (E.fundamental R C d) (bounds d) (bounds (d.substCube σ))
 
 /-- The interpreted forgetful map applied to the actual restricted section
 is the interpreted boundary on an entailed face. This also identifies the
 section chosen by the explicit coercion with that map's action. -/
-theorem boundary (P : Presentation I E) (R : D.Laws L.height) {φ : Tope} {l : Level}
+theorem boundary (P : Presentation I E) (R : D.Laws L.height) (C : ProductComparison E) {φ : Tope} {l : Level}
     (hA : Derivable L (.isType Γ A l))
     (ha : Derivable L (.hasType (Γ.withFace φ) a A))
     (hb : Derivable L (.hasType Γ b (.restrict A φ a)))
@@ -279,10 +292,10 @@ theorem boundary (P : Presentation I E) (R : D.Laws L.height) {φ : Tope} {l : L
     unfold Evaluation.trace T at hx
     rw [E.restrictVal] at hx
     exact (R.restrictMem.mp hx).1
-  have typed : E.Typed Γ b T := E.fundamental R hb
+  have typed : E.Typed Γ b T := E.fundamental R C hb
   obtain ⟨s, hs⟩ := P.realize (E.trace Γ b) (E.trace Γ T) (fun ρ => typed ρ.property)
   have d := Derivable.restrictBoundary hA ha hb ent
-  have e : E.Typed Γ (.coerce c A b) A ∧ E.Same Γ (.coerce c A b) a := E.fundamental R d
+  have e : E.Typed Γ (.coerce c A b) A ∧ E.Same Γ (.coerce c A b) a := E.fundamental R C d
   have eq : E.trace Γ b = E.trace Γ (.coerce c A b) := funext fun ρ => (E.coerceVal ρ.val T A b).symm
   have mapped := (P.preserve _ _ inc s).trans (hs.trans (congrArg (P.value Γ) eq))
   have range : InRange Γ (.coerce c A b) ∧ InRange Γ a ∧ InRange Γ A := bounds d

@@ -1,4 +1,4 @@
-import Semantics.ValueAlgebra
+import Semantics.ProductComparison
 
 /-!
 # Fundamental lemma at satisfying assignments
@@ -111,7 +111,7 @@ private theorem Typed.glue (R : D.Laws L.height) {φ ψ : Tope}
 /-- The judgment induction uses only value laws and compositional evaluation.
 No interpretation, semantic validity or inversion of evaluated syntax occurs here. -/
 theorem fundamental (E : Evaluation D L) (R : D.Laws L.height)
-    {j : Judgment} (d : Derivable L j) : E.Checks j := by
+    (C : ProductComparison E) {j : Judgment} (d : Derivable L j) : E.Checks j := by
   induction d with
   | boundedContext _ _ => exact True.intro
   | extendContext _ _ _ _ _ => exact True.intro
@@ -375,6 +375,22 @@ theorem fundamental (E : Evaluation D L) (R : D.Laws L.height)
     refine ⟨Typed.applyPi R e.1 ha, ?_⟩
     intro ρ s
     rw [E.appVal, E.appVal, e.2 s]
+  | @piEta Γ A B f g _ _ _ _ _ _ _ hA hB hf hg e =>
+    refine ⟨hf, ?_⟩
+    intro ρ s
+    have u := hf s
+    have v := hg s
+    rw [E.piVal] at u v
+    exact C.pi hA.1.2 hB.1.2 (hA.2 s) (hB.family s) u v
+      (ProductComparison.applyTerm (E := E) (f := f) (g := g) e.2 s)
+  | @shapeEta Γ J φ A f g _ _ _ _ _ hA hf hg e =>
+    refine ⟨hf, ?_⟩
+    intro ρ s
+    have u := hf s
+    have v := hg s
+    rw [E.prodVal] at u v
+    exact C.shape hA.1.2 ⟨E.shapeFamily ρ A, fun _ hx => hA.2 (E.guard s hx)⟩ u v
+      (C.applyCube (f := f) (g := g) (J := J) (φ := φ) e.2 s)
   | castCongr _ _ h e =>
     constructor
     · intro ρ s

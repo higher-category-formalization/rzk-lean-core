@@ -349,6 +349,21 @@ private theorem Derivable.reindexTerms {limits : UniverseLimits} (action : TermA
       simp only [Judgment.substTerm, Judgment.context]
       rw [Expr.substTerm_single_after B a ctx.cubes τ]
       exact .appCongr (ihEq map) (iha map)
+  | @piEta ctx A B f g l k _ hB _ _ _ ihA ihB ihf ihg ihEq =>
+      change action.map ctx Δ τ at map
+      have under := action.liftTerm map (ihA map) hB.checkedContext.annotationScope
+      apply Derivable.piEta (ihA map) (ihB under) (ihf map) (ihg map)
+      have e := ihEq under
+      simp only [Judgment.substTerm, Judgment.context, Context.withTerm, Expr.atTermVar_substTerm] at e
+      exact e
+  | @shapeEta ctx J φ A f g l hA _ _ _ ihA ihf ihg ihEq =>
+      change action.map ctx Δ τ at map
+      have under := action.liftCube map hA.guardScope
+      apply Derivable.shapeEta (ctx := ctx.retype Δ) (J := J) (φ := φ) (ihA under) (ihf map) (ihg map)
+      have e := ihEq under
+      simp only [Judgment.substTerm, Judgment.context, Context.withCubeGuard, Context.substCube,
+        Expr.atCubeVar_substTerm] at e
+      exact e
   | castCongr _ _ ihType ihTerm => exact .castCongr (ihType map) (ihTerm map)
   | termCover _ _ hLeft hRight hcover iha ihb ihLeft ihRight =>
       exact .termCover (iha map) (ihb map)

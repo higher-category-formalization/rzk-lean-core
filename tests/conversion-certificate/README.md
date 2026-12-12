@@ -69,5 +69,32 @@ The checker reconstructs the type comparison by β, symmetry and code
 congruence for a function and a pair. The open example changes the actual
 argument of the type redex by substitution. The focused cases cover the
 head mismatch after the first five binders of the #699 root. #697 still
-needs the complete verifier and η laws for the two inverse methods,
-the actual declaration history, and source mutation tests.
+needs the complete verifier, both inverse-method derivations, the actual
+declaration history and source mutation tests.
+
+## Typed η comparison
+
+[Hub #816](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/816)
+adds two nodes. Both compare functions at the same annotated product and
+require equality of their applications at a fresh variable. In order,
+`piEta` checks domain formation, family formation in the extended
+telescope, the two typings, and the equality in that telescope.
+`shapeEta` checks family formation, both typings and the equality. The
+family and the equality are checked under the full guarded cube extension.
+The leaf checker does not get to select a different test argument or guard.
+
+```sh
+lake --wfail build
+lake env lean -DwarningAsError=true tests/conversion-certificate/ProductEta.lean
+lake env lean -DwarningAsError=true tests/conversion-certificate/GenericEdge.lean
+```
+
+The first fixture supplies a fixed table of checked context, formation
+and typing leaves indexed by natural numbers. The submitted data contain
+no Lean proofs. Each comparison requires a β node for the generic
+application. Another well-typed β step uses an older variable and passes
+on its own but fails as the η premise. Further controls change the guard,
+type, orientation, supplied level bound or child list. The second fixture
+distinguishes maps with identical endpoints. See the [additional model
+hypotheses](../../Semantics/Initial.md). These tests do not replay the
+whole source declaration or discharge the FunExt argument.

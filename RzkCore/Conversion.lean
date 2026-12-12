@@ -38,6 +38,8 @@ private theorem Derivable.equalityFormation {limits : UniverseLimits} {j : Judgm
   case restrictCongr hA hB _ _ _ _ _ _ _ _ _ _ => exact ⟨hA, hB⟩
   case lamCongr hA hB _ _ _ ih => exact ⟨.piLam hA hB ih.1, .piLam hA hB ih.2⟩
   case appCongr _ ha ihEq _ => exact ⟨.piApp ihEq.1 ha, .piApp ihEq.2 ha⟩
+  case piEta _ _ hf hg _ _ _ _ _ _ => exact ⟨hf, hg⟩
+  case shapeEta _ hf hg _ _ _ _ _ => exact ⟨hf, hg⟩
   case castCongr hType _ ihType ihTerms =>
     exact ⟨.coerceApp (.subConv hType) ihType.2 ihTerms.1,
       .coerceApp (.subConv hType) ihType.2 ihTerms.2⟩
