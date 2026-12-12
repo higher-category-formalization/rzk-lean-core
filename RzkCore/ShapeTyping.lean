@@ -41,6 +41,10 @@ theorem TopeEntails.weaken {Ξ : CubeCtx} {Φ Ψ : TopeCtx} {φ : Tope}
   | eqPair _ _ ih₁ ih₂ => exact .eqPair (ih₁ inc) (ih₂ inc)
   | eqFst _ ih => exact .eqFst (ih inc)
   | eqSnd _ ih => exact .eqSnd (ih inc)
+  | unitUnique hr hs => exact .unitUnique hr hs
+  | fstBeta hr hs => exact .fstBeta hr hs
+  | sndBeta hr hs => exact .sndBeta hr hs
+  | prodEta hp => exact .prodEta hp
 
 private theorem refine_cons {Ξ : CubeCtx} {Φ Ψ : TopeCtx} {branch : Tope}
     (h : ∀ φ ∈ Φ, TopeEntails Ξ Ψ φ) :
@@ -79,6 +83,10 @@ theorem TopeEntails.refine {Ξ : CubeCtx} {Φ Ψ : TopeCtx} {φ : Tope}
   | eqPair _ _ ih₁ ih₂ => exact .eqPair (ih₁ entails) (ih₂ entails)
   | eqFst _ ih => exact .eqFst (ih entails)
   | eqSnd _ ih => exact .eqSnd (ih entails)
+  | unitUnique hr hs => exact .unitUnique hr hs
+  | fstBeta hr hs => exact .fstBeta hr hs
+  | sndBeta hr hs => exact .sndBeta hr hs
+  | prodEta hp => exact .prodEta hp
 
 private theorem Context.substCube_comp {Ξ' Ξ'' : CubeCtx} (ctx : Context)
     (σ : CubeSubst Ξ' ctx.cubes) (τ : CubeSubst Ξ'' Ξ') :

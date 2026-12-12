@@ -351,3 +351,19 @@ throughout the locked context. Conversions valid only in the overlap and
 implicit transport in downstream applications remain outside this rule.
 The tests specialize the abstract crisp type of the Rzk examples to Unit
 and retain the two distinct variables.
+
+## Computation of unit and product cubes
+
+[CubeCompute](CubeCompute.lean) checks uniqueness at the unit cube,
+both projections of a pair and reconstruction from both projections.
+Each certificate checks the complete goal, including unused coordinates
+inside an intermediate equation. Reversal uses symmetry. The tests
+substitute a pair into a conjunction of all four rules and interpret it
+at an arbitrary point of a directed interval.
+
+Both Rzk pins discharge [unit uniqueness](../tope/cube-unit-both.rzk),
+[nested projection](../tope/cube-nested.rzk) and
+[product reconstruction](../tope/cube-eta.rzk). They reject swapping
+the components. The older [projection from an assumed equality](../tope/projection-release-gap.rzk)
+uses a different rule. The Lean certificates for congruence can still
+prove more than the pinned solvers.

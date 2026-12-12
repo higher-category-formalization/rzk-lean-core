@@ -1,0 +1,4 @@
+#lang rzk-1
+
+#def cube-unit (u v : 1) (i j : 2) (p : 2 × 2)
+  : Unit := recOR(u === *₁ |-> unit)

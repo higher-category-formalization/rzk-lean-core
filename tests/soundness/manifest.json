@@ -1079,6 +1079,20 @@
       ]
     },
     {
+      "id": "full-verify/CubeCompute",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/CubeCompute.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
       "id": "full-verify/MixedCover",
       "checker": "lean",
       "mode": "bounded",
@@ -1426,6 +1440,16 @@
     {"local": "../tope/directed-cover.rzk", "expected": {"outcome": "accept"}},
     {"local": "../tope/lattice-cover-rejected.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 5, "column": 6}},
     {"local": "../tope/projection-release-gap.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 5, "column": 6}},
+    {"local": "../tope/cube-unit.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../tope/cube-unit-both.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../tope/cube-fst.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../tope/cube-snd.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../tope/cube-eta.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../tope/cube-nested.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../tope/cube-fst-wrong.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 13, "contains": "local context is not included in (does not entail) the tope\n  i ≡ j ∨ ⊥\nin local context (normalised)\n  ⊤ : TOPE\n  ⊤ : TOPE"}},
+    {"local": "../tope/cube-snd-wrong.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 13, "contains": "local context is not included in (does not entail) the tope\n  j ≡ i ∨ ⊥\nin local context (normalised)\n  ⊤ : TOPE\n  ⊤ : TOPE"}},
+    {"local": "../tope/cube-eta-wrong.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 13, "contains": "local context is not included in (does not entail) the tope\n  (π₂ p, π₁ p) ≡ p ∨ ⊥\nin local context (normalised)\n  ⊤ : TOPE\n  ⊤ : TOPE"}},
+    {"local": "../tope/cube-unit-wrong.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 13, "contains": "local context is not included in (does not entail) the tope\n  i ≡ 0₂ ∨ ⊥\nin local context (normalised)\n  ⊤ : TOPE\n  ⊤ : TOPE"}},
     {"local": "../unit-bottom/release-cube-unit.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnify", "line": 2, "column": 27}},
     {"local": "../unit-bottom/release-unrestricted.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 2, "column": 34}},
     {"local": "../unit-bottom/release.rzk", "expected": {"outcome": "accept"}},

@@ -71,6 +71,11 @@ private theorem Value.HasSort.isStar {α : Type u} {v : Value α} (h : v.HasSort
   cases h
   rfl
 
+private theorem Value.HasSort.eta {α : Type u} {v : Value α} {I J : Cube}
+    (h : v.HasSort (.prod I J)) : Value.pair v.fst v.snd = v := by
+  cases h
+  rfl
+
 private theorem Value.HasSort.isPoint {α : Type u} {v : Value α} (h : v.HasSort .interval) :
     ∃ a, v = .point a := by
   cases h with | point a => exact ⟨a, rfl⟩
@@ -323,6 +328,10 @@ theorem entails_sound {Φ : TopeCtx} {ψ : Tope} (h : TopeEntails Ξ Φ ψ)
       simp only [holds, eval, ih₁ hΦ, ih₂ hΦ]
   | eqFst _ ih => exact congrArg Value.fst (ih hΦ)
   | eqSnd _ ih => exact congrArg Value.snd (ih hΦ)
+  | unitUnique hr hs =>
+      exact (eval_hasSort D ρ hr).isStar.trans (eval_hasSort D ρ hs).isStar.symm
+  | fstBeta | sndBeta => rfl
+  | prodEta hp => exact (eval_hasSort D ρ hp).eta
 
 theorem certificate_sound {Φ : TopeCtx} {ψ : Tope} {c : TopeCert}
     (hc : verifyTopeCert Ξ Φ c ψ = true) (ρ : Points (D.diagram.obj p q) Ξ)

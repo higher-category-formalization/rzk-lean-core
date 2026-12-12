@@ -1,0 +1,4 @@
+#lang rzk-1
+
+#def cube-fst-wrong (u v : 1) (i j : 2) (p : 2 × 2)
+  : Unit := recOR(π₁ (i, j) === j |-> unit)

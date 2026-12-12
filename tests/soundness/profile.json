@@ -5,12 +5,12 @@
     {
       "surface": "Cubes `1`, `2`, endpoints, products, projections (v0.11.4)",
       "productions": "CubeUnit CubeUnitStar Cube2 Cube2_0 Cube2_1 CubeProduct",
-      "rule": "CubeTyping.fst",
-      "theorem": "checkCubeTyping_sound",
-      "lean": "full-verify/CubeFields",
-      "rzk": {"pin": "postfix", "mode": "off", "accept": "modal/match-cubes-op", "reject": "modal/match-cubes-op-inaccessible"},
-      "resolved": "Unit and directed products, projections and sorted substitution. Controls exercise directed fields under opposite.",
-      "gap": "Unit uniqueness and product computation in entailment.",
+      "rule": "TopeEntails.prodEta",
+      "theorem": "verifyTopeCert_subst",
+      "lean": "full-verify/CubeCompute",
+      "rzk": {"pin": "postfix", "mode": "off", "accept": "tope/cube-eta", "reject": "tope/cube-eta-wrong"},
+      "resolved": "Unit uniqueness, both product projections on pairs, product η and sorted substitution.",
+      "gap": "General elaboration of cube equations. Projection congruence from a hypothesis can exceed the pinned solver.",
       "model": "Sorted cube values and reindexing."
     },
     {
