@@ -53,8 +53,8 @@
       "theorem": "Derivable.piBetaRhs",
       "lean": "full-verify/Application",
       "rzk": {"pin": "postfix", "mode": "off", "accept": "conversion/application-neutral", "reject": "conversion/application-distinct"},
-      "resolved": "Dependent application, typed let substitution and explicit conversion.",
-      "gap": "Implicit inference and general consumption of converted modal arguments.",
+      "resolved": "Dependent application, typed let substitution, explicit ascription and a checked consumer domain.",
+      "gap": "General inference and dependent outputs requiring implicit transport.",
       "model": "Ordinary product laws are hypotheses."
     },
     {

@@ -241,3 +241,23 @@ typechecks but the neutral equation fails on both pins. A constructed
 flat box still computes by β. Substitution in the unbounded comparison
 can replace a variable by a constructor. Bounded replay rechecks its
 arguments even when they are discarded.
+
+### Consuming a converted argument
+
+[ModalApplication](../../RzkCore/ModalApplication.lean) checks the
+explicit annotation and the inferred function domain in succession.
+Both comparisons run under the argument lock. The result must be the
+codomain instantiated with the original argument and must independently
+form at the same level. The resulting `Applied` judgment is stable
+under admissible substitution. Applications whose result needs further
+implicit conversions are outside this rule. Raw `Has.app` still
+requires an exact domain.
+
+The [Lean examples](../full-verify/ModalApplication.lean) cover the
+[annotated argument](conv-ascribe.rzk) and both the wrong annotation and
+the wrong consumer. The [dependent case](consume-dependent.rzk) checks
+the output index separately. The [constant result](consume-accessible.rzk)
+isolates the argument lock, so making the variable
+[inaccessible](consume-inaccessible.rzk) fails at the argument on line 6.
+The ordered checker retains the certificates through `CheckedAt.localValid`.
+These commands have no global references.

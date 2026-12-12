@@ -4,7 +4,7 @@ import RzkCore.MixedReplay
 import RzkCore.PointReplay
 import RzkCore.OrderedPaths
 import RzkCore.OrderedShape
-import RzkCore.ModalAscription
+import RzkCore.ModalApplication
 
 /-!
 # Ordinary and modal matches in one declaration prefix
@@ -134,6 +134,7 @@ inductive Command (L : UniverseLimits) where
   | «match» {d : Checked L} {P : Parameters d} (slot : Nat) (w : Patterns.Prefix P)
       (entry : Elimination) (s : Patterns.Match)
   | split (s : Mixed.Split)
+  | consume (a : Modal.Conversion.Application)
   | ascribe (a : Modal.Conversion.Ascription)
   | splitConv (s : Mixed.ConvertedSplit)
   | convert (tel : Modal.Telescope) (t r A : Modal.Tm) (trace : Modal.Conversion.Trace)
@@ -142,7 +143,7 @@ inductive Command (L : UniverseLimits) where
 def Command.erase : Command L → Option Mixed.Command
   | .declare b => some (.declare b)
   | .use u => some (.use u)
-  | .ascribe _ | .convert .. | .declareShape _ | .useShape _ | .declarePath _ | .usePath _
+  | .consume _ | .ascribe _ | .convert .. | .declareShape _ | .useShape _ | .declarePath _ | .usePath _
   | .match .. | .declareCubes _ | .useCubes _ | .declareIndexed _ | .useIndexed _ => none
   | .splitConv s => some (.split s.lower)
   | .split s => some (.split s)
@@ -176,7 +177,7 @@ def lookups : (cs : List (Command L)) → Reports cs → List Lookup
     .path u.index u.step.signature.data.source u.entry u.step.mode :: lookups cs rs
   | .declareShape _ :: cs, rs | .declarePath _ :: cs, rs
   | .declareIndexed _ :: cs, rs | .declareCubes _ :: cs, rs | .declare _ :: cs, rs
-  | .ascribe _ :: cs, rs | .splitConv _ :: cs, rs
+  | .consume _ :: cs, rs | .ascribe _ :: cs, rs | .splitConv _ :: cs, rs
   | .convert .. :: cs, rs | .split _ :: cs, rs | .compare .. :: cs, rs => lookups cs rs
 
 def Lookup.modalFamily : Lookup → Option DeclarationId
@@ -229,6 +230,8 @@ inductive CheckedAt : Locked.Prefix L → Extra L →
       CheckedAt p x cs rs → CheckedAt p x (.match i w e s :: cs) (r, rs)
   | split {p} {x : Extra L} {s cs rs} : Mixed.Valid L.height s → CheckedAt p x cs rs →
       CheckedAt p x (.split s :: cs) rs
+  | consume {p} {x : Extra L} {a : Modal.Conversion.Application} {cs rs} :
+      a.Valid L.height → CheckedAt p x cs rs → CheckedAt p x (.consume a :: cs) rs
   | ascribe {p} {x : Extra L} {a : Modal.Conversion.Ascription} {cs rs} :
       a.Valid L.height → CheckedAt p x cs rs → CheckedAt p x (.ascribe a :: cs) rs
   | splitConv {p} {x : Extra L} {s cs rs} : Mixed.ConvertedSplit.Valid L.height s →
@@ -257,7 +260,7 @@ theorem modalDependencies (cs : List (Command L)) (rs : Reports cs) :
     | «match» => exact ih rs.2
     | use u => exact congrArg (List.cons u.family) (ih rs)
     | declare | declareCubes | useCubes | declareIndexed | useIndexed | declarePath | usePath
-    | declareShape | useShape | split | compare | convert | ascribe | splitConv => exact ih rs
+    | declareShape | useShape | split | compare | convert | consume | ascribe | splitConv => exact ih rs
 
 abbrev CubeUse := Nat × DeclarationId × Modal.Mode
 
@@ -280,7 +283,7 @@ theorem cubeDependencies (cs : List (Command L)) (rs : Reports cs) :
     | «match» => exact ih rs.2
     | useCubes u => exact congrArg (List.cons (u.index, u.family, u.mode)) (ih rs)
     | declare | declareCubes | use | declareIndexed | useIndexed | declarePath | usePath
-    | declareShape | useShape | split | compare | convert | ascribe | splitConv => exact ih rs
+    | declareShape | useShape | split | compare | convert | consume | ascribe | splitConv => exact ih rs
 
 abbrev IndexedUse := Nat × DeclarationId × Modal.Mode × Modal.Tm
 
@@ -301,7 +304,7 @@ theorem indexedDependencies (cs : List (Command L)) (rs : Reports cs) :
     | «match» => exact ih rs.2
     | useIndexed u => exact congrArg (List.cons (u.index, u.family, u.mode, u.argument)) (ih rs)
     | declare | use | declareCubes | useCubes | declareIndexed | declarePath | usePath
-    | declareShape | useShape | split | compare | convert | ascribe | splitConv => exact ih rs
+    | declareShape | useShape | split | compare | convert | consume | ascribe | splitConv => exact ih rs
 
 abbrev PathUse := Nat × DeclarationId × DeclarationId × PointData.Mode
 
@@ -324,7 +327,7 @@ theorem pathDependencies (cs : List (Command L)) (rs : Reports cs) :
       exact congrArg (List.cons (u.index, u.step.signature.data.source, u.entry, u.step.mode)) (ih rs)
     | declare | use | declareCubes | useCubes | declareIndexed | useIndexed
     | declarePath
-    | declareShape | useShape | split | compare | convert | ascribe | splitConv => exact ih rs
+    | declareShape | useShape | split | compare | convert | consume | ascribe | splitConv => exact ih rs
 
 abbrev ShapeUse := DeclarationId × List DeclarationUse × List DeclarationUse
 
@@ -345,7 +348,7 @@ theorem shapeDependencies (cs : List (Command L)) (rs : Reports cs) :
     | «match» => exact ih rs.2
     | useShape u => exact congrArg (List.cons (u.request.owner, u.dependencies)) (ih rs)
     | declare | use | declareCubes | useCubes | declareIndexed | useIndexed
-    | declarePath | usePath | declareShape | split | compare | convert | ascribe | splitConv => exact ih rs
+    | declarePath | usePath | declareShape | split | compare | convert | consume | ascribe | splitConv => exact ih rs
 
 theorem CheckedAt.shapeTerms {x} (ok : CheckedAt p x cs rs)
     (history : ∀ d ∈ p.ordinary, Proven d) (u : Shapes.Use) (mem : Command.useShape u ∈ cs) :
@@ -356,7 +359,7 @@ theorem CheckedAt.shapeTerms {x} (ok : CheckedAt p x cs rs)
     obtain ⟨_, _, _, _, rfl, _⟩ := Locked.installed h
     exact ih history (by simpa using mem)
   | use _ _ ih | «match» _ _ _ ih | compare _ _ ih | convert _ _ ih | split _ _ ih
-  | ascribe _ _ ih | splitConv _ _ ih
+  | consume _ _ ih | ascribe _ _ ih | splitConv _ _ ih
   | declareCubes _ _ _ ih | useCubes _ _ ih
   | declareIndexed _ _ _ ih | useIndexed _ _ ih
   | declareShape _ _ _ ih | declarePath _ _ _ ih | usePath _ _ ih =>
@@ -374,7 +377,7 @@ theorem CheckedAt.pathTerms {x} (ok : CheckedAt p x cs rs) (u : Paths.Use)
   induction ok with
   | nil => cases mem
   | declare _ _ _ ih | use _ _ ih | «match» _ _ _ ih | compare _ _ ih | convert _ _ ih | split _ _ ih
-  | ascribe _ _ ih | splitConv _ _ ih
+  | consume _ _ ih | ascribe _ _ ih | splitConv _ _ ih
   | declareCubes _ _ _ ih | useCubes _ _ ih
   | declareIndexed _ _ _ ih | useIndexed _ _ ih
   | declareShape _ _ _ ih | useShape _ _ ih
@@ -404,7 +407,7 @@ theorem CheckedAt.project {x} (ok : CheckedAt p x cs rs) :
   | splitConv h _ ih =>
     obtain ⟨_, valid⟩ := h.guards.checked
     exact .split valid ih
-  | ascribe _ _ ih | convert _ _ ih => exact ih
+  | consume _ _ ih | ascribe _ _ ih | convert _ _ ih => exact ih
   | compare h _ ih =>
     obtain ⟨_, context, cmp, left, right, bound⟩ := Locked.compare_sound h
     exact .compare context cmp left right bound ih
@@ -414,6 +417,7 @@ The source commands retain the actual arms and conversion evidence. -/
 def Command.localValid : Command L → Prop
   | .split s => Mixed.Valid L.height s
   | .splitConv s => Mixed.ConvertedSplit.Valid L.height s
+  | .consume a => a.Valid L.height
   | .ascribe a => a.Valid L.height
   | .convert tel t r A trace =>
     ∃ Γ, Locked.ContextAt L.height tel Γ ∧ Modal.Conversion.Bounded L.height Γ t r A trace
@@ -429,7 +433,7 @@ theorem CheckedAt.localValid {x} (ok : CheckedAt p x cs rs) :
   | declareShape _ _ _ ih | useShape _ _ ih
   | declarePath _ _ _ ih | usePath _ _ ih =>
     exact List.forall_mem_cons.mpr ⟨trivial, ih⟩
-  | split h _ ih | splitConv h _ ih | ascribe h _ ih =>
+  | split h _ ih | splitConv h _ ih | consume h _ ih | ascribe h _ ih =>
     exact List.forall_mem_cons.mpr ⟨h, ih⟩
   | convert h _ ih =>
     exact List.forall_mem_cons.mpr ⟨Modal.Conversion.verify_sound h, ih⟩
@@ -529,6 +533,11 @@ def executeAt (p : Locked.Prefix L) (x : Extra L) :
     let a ← (Mixed.verify L.height s).mapError Error.locked
     let tail ← executeAt p x cs
     return ⟨tail.val, .split a.down tail.property⟩
+  | .consume a :: cs => do
+    if ok : a.verify L.height then
+      let tail ← executeAt p x cs
+      return ⟨tail.val, .consume (Modal.Conversion.Application.verify_sound ok) tail.property⟩
+    else throw (.locked .comparison)
   | .ascribe a :: cs => do
     if ok : a.verify L.height then
       let tail ← executeAt p x cs

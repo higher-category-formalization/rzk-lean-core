@@ -1,0 +1,6 @@
+#lang rzk-1
+
+#def consume-wrong-type (D E :♭ U) (P : (x :♭ D) → U)
+  (a :♭ D) (b :♭ D) (consume : (x :♭ D) → P x)
+  : P a :=
+  consume (a as (let mod ♭ X := mod ♭ E in X))

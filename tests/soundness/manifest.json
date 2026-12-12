@@ -1079,6 +1079,20 @@
       ]
     },
     {
+      "id": "full-verify/ModalApplication",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/ModalApplication.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
       "id": "full-verify/ModalEta",
       "checker": "lean",
       "mode": "bounded",
@@ -1406,6 +1420,11 @@
     {"local": "../modal/eta-locked.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/eta-locked-other.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 4, "column": 48, "contains": "cannot unify term\n  v\nwith term\n  w"}},
     {"local": "../modal/eta-locked-typed.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/consume-dependent.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/consume-wrong-type.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnify", "line": 6, "column": 12, "contains": "cannot unify expected type\n  E\nwith actual type\n  D\nfor term\n  a"}},
+    {"local": "../modal/consume-inaccessible.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnaccessibleVar", "line": 6, "column": 12, "contains": "variable a is inaccessible in the current modal context\n  declared modality: _id\n  current locks:      ♭"}},
+    {"local": "../modal/consume-accessible.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/consume-wrong-output.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 6, "column": 3, "contains": "cannot unify term\n  b\nwith term\n  a"}},
     {"local": "../modal/idx-flat.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/idx-flat-motive.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 8, "column": 9, "contains": "cannot unify term\n  i\nwith term\n  north"}},
     {"local": "../modal/idx-flat-branch.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 9, "column": 20, "contains": "cannot unify term\n  north\nwith term\n  stop"}},
