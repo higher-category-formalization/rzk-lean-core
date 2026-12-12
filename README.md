@@ -7,7 +7,7 @@ This Lean 4 project develops an independent verifier for a universe-stratified r
 
 ## What the code establishes
 
-- [RzkCore](RzkCore) contains checked components for universe bounds, cubes, tope certificates, scope, substitution, bounded judgments and schematic instances. [Checking an ordered declaration history](RzkCore/Declarations.lean) uses a per-declaration verifier. The full executable checker and the link to the actual source remain work in progress.
+- [RzkCore](RzkCore) contains checked components for universe bounds, cubes, tope certificates, scope, substitution, bounded judgments and schematic instances. [Checking an ordered declaration history](RzkCore/Declarations.lean) uses a per-declaration verifier. [Indexed replay](RzkCore/Verify.lean) checks the [37 instantiated declarations for constant finality](tools/final-object/README.md#check-every-declaration) against an independently supplied source capture and trusted finite elaboration plan. Full-language elaboration and checking remain open.
 - [Two interval sorts](tests/lattice/README.md) check bounded distributive lattice comparisons and the inclusion of directed points. Ordered cover is restricted to the directed sort.
 - [Modal contexts](tests/modal/README.md) check accessibility at all three layers, typed substitution, dependent modal lets and head computation.
 - [Locked case analysis](tests/modal/README.md#locked-case-analysis) checks generated modal methods, disjunction coverage and conversion on overlaps.
