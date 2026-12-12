@@ -415,3 +415,24 @@ Both pins accept [a dependent result](repack-pi-dependent.rzk) and
 [an opposite parameter](repack-pi-op.rzk). Changing the
 [parameter mode](repack-pi-mode.rzk), [function](repack-pi-wrong.rzk)
 or [argument](repack-pi-constant.rzk) fails the corresponding check.
+
+### Different terms at the two endpoints
+
+[An opposite lock](discrete-op.rzk) still allows a flat interval
+coordinate to choose between two different flat terms. The same
+holds for [the other interval](discrete-aux.rzk) and
+[reversed endpoints](discrete-reverse.rzk). Ordinary accessible
+coordinates of [directed](discrete-plain.rzk) and
+[auxiliary](discrete-plain-aux.rzk) sorts fail coverage. A
+[hidden value](discrete-hidden-left.rzk) fails accessibility.
+Choosing [the same endpoint twice](discrete-same-end.rzk) or
+[another coordinate](discrete-other-slot.rzk) can make the arms
+overlap. Both pins reject distinct variables on that overlap.
+
+The [Lean rule](../full-verify/ModalDiscrete.lean) takes a flat
+slot and an endpoint order. It constructs the two faces from that
+slot, with no extra premise. Both arms must have the same type
+in the locked context. Every nonempty probe satisfying the vertex
+conditions selects exactly one arm. Each arm has a singleton witness.
+An empty probe satisfies both endpoint comparisons, so uniqueness
+requires nonemptiness. The unrestricted guard checker is unchanged.

@@ -1,0 +1,6 @@
+#lang rzk-1
+
+#def discrete-sharp (D E :_b U) (a :_b D) (b :_b D) (c :_b E)
+  (i j :_b 2)
+  : _# D :=
+  mod _# (recOR(i === 0_2 |-> a, i === 1_2 |-> b))
