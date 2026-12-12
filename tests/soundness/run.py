@@ -39,7 +39,7 @@ def setup_checker(name, pinned, args):
         lake = shutil.which("lake")
         if lake is None:
             raise ValueError("lake is unavailable")
-        result = run([lake, "build"])
+        result = run([lake, "--wfail", "build"])
         if result.returncode:
             raise ValueError(output(result).strip())
         version_check = run([lake, "env", "lean", "--version"])
@@ -47,7 +47,7 @@ def setup_checker(name, pinned, args):
         if version_check.returncode or not version.startswith(f"Lean (version {pinned['version']},"):
             raise ValueError(f"expected Lean {pinned['version']}: {version}")
         revision = git(REPO, "rev-parse", "HEAD").decode().strip()
-        return [lake, "env", "lean"], {"version": version, "revision": revision,
+        return [lake, "env", "lean", "-DwarningAsError=true"], {"version": version, "revision": revision,
                                      "toolchain": pinned["toolchain"]}
 
     root = getattr(args, f"{name}_tree")
@@ -83,17 +83,40 @@ def json_lines(text):
             pass
 
 
-def rzk_diagnostics(text):
-    return [
-        {
-            "code": item["code"],
-            "severity": item.get("severity"),
-            "line": (item.get("location") or {}).get("line"),
-            "message": item.get("message", ""),
-        }
-        for records in json_lines(text) if isinstance(records, list)
-        for item in records if isinstance(item, dict) and "code" in item
-    ]
+def rzk_result(plain, result):
+    status = {"plain_exit": plain.returncode, "exit": result.returncode}
+    if plain.returncode != result.returncode:
+        return {**status, "outcome": "tool_error", "message": "plain and JSON exits differ"}
+
+    try:
+        records = json.loads(result.stdout)
+    except ValueError:
+        text = output(result)
+        if result.returncode == 1 and ("An error occurred when parsing file" in text or "Layout error:" in text):
+            return {**status, "outcome": "syntax_error", "message": text}
+        return {**status, "outcome": "tool_error", "message": text}
+
+    if not isinstance(records, list):
+        return {**status, "outcome": "tool_error", "message": "expected a diagnostic array"}
+    diagnostics = []
+    for item in records:
+        if (not isinstance(item, dict) or item.get("severity") not in ("warning", "error")
+                or not isinstance(item.get("code"), str) or not isinstance(item.get("message"), str)
+                or not isinstance(item.get("location"), (dict, type(None)))):
+            return {**status, "outcome": "tool_error", "message": "invalid Rzk diagnostic"}
+        location = item.get("location") or {}
+        diagnostics.append({
+            "code": item["code"], "severity": item["severity"], "message": item["message"],
+            "line": location.get("line"), "column": location.get("column"),
+        })
+
+    first_error = next((d for d in diagnostics if d["severity"] == "error"), None)
+    evidence = {**status, "diagnostics": diagnostics}
+    if result.returncode == 0 and first_error is None:
+        return {**evidence, "outcome": "accept"}
+    if result.returncode == 1 and first_error is not None:
+        return {**evidence, "outcome": "reject", **first_error}
+    return {**evidence, "outcome": "tool_error", "message": output(result)}
 
 
 def lean_result(result):
@@ -136,18 +159,24 @@ def execute_case(case, command, args):
         if contents is not None:
             source = Path(scratch) / source
             source.write_bytes(contents)
-        result = run([*command, "typecheck", f"--rstt-safe={case['mode']}", "--json", str(source)], scratch)
+        check = [*command, "typecheck", f"--rstt-safe={case['mode']}"]
+        plain = run([*check, str(source)], scratch)
+        result = run([*check, "--json", str(source)], scratch)
+    return rzk_result(plain, result)
 
-    text = output(result)
-    diagnostics = rzk_diagnostics(text)
-    first_error = next((d for d in diagnostics if d["severity"] == "error"), None)
-    if result.returncode == 0 and first_error is None:
-        return {"outcome": "accept", "exit": 0, "diagnostics": diagnostics}
-    if result.returncode == 1 and first_error is not None:
-        return {"outcome": "reject", "exit": 1, "diagnostics": diagnostics, **first_error}
-    if "An error occurred when parsing file" in text or "Layout error:" in text:
-        return {"outcome": "syntax_error", "exit": result.returncode, "message": text}
-    return {"outcome": "tool_error", "exit": result.returncode, "message": text}
+
+def manifest_cases(manifest):
+    yield from manifest["cases"]
+    for pair in manifest.get("paired_rzk", []):
+        for name in ("release", "postfix"):
+            expected = pair["expected"]
+            if name == "postfix":
+                expected = pair.get("postfix", expected)
+            yield {
+                "id": Path(pair["local"]).with_suffix("").relative_to("..").as_posix(),
+                "checker": name, "mode": "off", "source": {"local": pair["local"]},
+                "expected": expected, "issues": [705],
+            }
 
 
 def matches(expected, observed):
@@ -155,6 +184,7 @@ def matches(expected, observed):
         observed["outcome"] == expected["outcome"]
         and ("code" not in expected or expected["code"] == observed.get("code"))
         and ("line" not in expected or expected["line"] == observed.get("line"))
+        and ("column" not in expected or expected["column"] == observed.get("column"))
         and ("contains" not in expected or expected["contains"] in observed.get("message", ""))
     )
 
@@ -182,7 +212,7 @@ def main():
             blocked[name] = str(error)
 
     results = []
-    for case in manifest["cases"]:
+    for case in manifest_cases(manifest):
         name = case["checker"]
         if name not in selected:
             continue

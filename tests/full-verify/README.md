@@ -19,6 +19,9 @@ open for comparison as the language grows.
 | Ordinary contexts, scope, variables, stratified universes, Π, Σ, identity | `Rule.core` through `Verify.compile` at the instance valuation | Formation at the successor succeeds. A self-membership tree fails at its formation premise. The full Hurkens fixture runs on the two upstream baselines. |
 | Unit, ordinary let, Σ second-component conversion | `unitType`, `unit`, `letTerm`, `fstBeta`, `sndConvert` | Empty stack, missing extension and substitution in the typed body and transport to a nonconstant identity fiber |
 | Directed cubes, guarded Π, one boundary, binary covered split, empty elimination | Shared shape, restriction and split plans plus `recBot` | Empty versus inhabited context, wrong face on a conversion dependency |
+| [Ordinary pattern binders](../patterns/README.md) and [realized points](../realization/README.md) | `binder`, `shapePoint` | Projection order, a discarded subject, the point guard, constancy of a recursion family and collisions with earlier declarations |
+| [Finite face systems](../recor/README.md) and [restrictions](../restriction/README.md) | `faceList`, `facePairs`, `boundaries`, `restrictedCase`, `commonCase`, `boundaryChange` | Admission of live faces, coverage, overlap equations, branch-local pruning, repeated terms, weakening versus invariant comparison |
+| Explicit transformations | `adapt` | Restrictions, dependent function arguments, pair fibers at the transformed first component and [shape functions under the target guard](../shape/README.md) |
 | Subtyping and explicit coercion | `subRefl`, `subConv`, `forget`, `coerce` | Ordered premises and unchanged target checked separately |
 | Primitive comparisons and invariant conversion | `convType`, `convTerm`, `piCongr`, `familyCongr`, `refineType`, `refineTerm`, shared `ConversionRule.plan` | The two identity types form. Both endpoint proofs check. A valid forgetting map fails in the equality slot. |
 | Supplied instances, named references and assumptions | `replay`, `checkSchemaReferences`, `run`, `project` | Transitive reports through a conversion, valuation change, cycle, missing proof, unauthorized parameter and incorrect reference count |
@@ -110,11 +113,11 @@ lock. The examples isolate invalid sharp distribution at the coverage
 and overlap checks, with controls at a stronger premise or changed lock.
 The latter does not move an equation to a new stage.
 
-The [path](../paths/), [shape](../realization/), ordinary
-[pattern](../patterns/) and full [mixed interval](../lattice/) judgments
-still require integration. The commands check generated point methods
-and conditional splits. General mixed term formation, cross-fragment
-conversion and arbitrary lists of boundaries remain open in #705.
+The ordinary cases above include specialized paths, shape points, pattern
+binders and finite lists of faces. The modal commands check generated
+point methods and conditional splits. General mixed term formation,
+cross-fragment conversion and integration of arbitrary matches remain
+open in #705.
 Source elaboration, upstream implementation verification and model
 soundness are separate obligations.
 
@@ -167,6 +170,11 @@ and the two faces to truth wherever they are used as hypotheses.
 This happens before translating atoms, so their internal comparison
 tests are preserved. The paired hidden/local fixtures check all three
 uses against the pinned Rzk checker.
+
+[Mixed.run](../../RzkCore/MixedReplay.lean) checks a sequence of these
+splits with declarations, uses and comparisons after the ordinary
+prefix. [MixedProgram](MixedProgram.lean) checks the ordered family
+lookups, including repeated uses, and the projection to ordinary history.
 
 The combined check is conservative. In particular, reusing a sharp
 assumption for a new sharp goal can require a separate change of

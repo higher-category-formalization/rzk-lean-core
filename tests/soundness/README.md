@@ -1,6 +1,14 @@
 # Track 05 soundness regressions
 
-`run.py` reports each manifest case by checker, mode, pinned revision, expected decision and observed diagnostics. A negative Rzk case matches the first error's code and source line. The Lean rejection cases check the intended diagnostic and location. The [modal suites](../modal/README.md#locked-case-analysis) include the recursive match, sharp coverage and sharp conversion controls.
+`run.py` reports each manifest case by checker, mode, pinned revision, expected decision and observed diagnostics. For Rzk the plain and JSON commands run on the same input with the same safety setting. Their exit statuses must agree. An acceptance needs a JSON diagnostic array with no error. A negative case checks the first error's code and line, plus the column and message fragment when specified. The Lean rejection cases check the intended diagnostic and location. The [modal suites](../modal/README.md#locked-case-analysis) include the recursive match, sharp coverage and sharp conversion controls.
+
+The manifest's `paired_rzk` list runs each local file with `--rstt-safe=off` on both pins. The default expectation applies to both unless a `postfix` entry replaces it on the corrected pin. In particular,
+
+- [The variance counterexample](../restriction/ill-variance-lambda-boundary.rzk) succeeds on the release and fails on the corrected pin.
+- [The diagonal](../shape/compare-diagonal.rzk) and [the local restriction](../shape/compare-restriction-local.rzk) need the target guard during comparison. Only the corrected pin accepts them.
+- [Sharp matching on a two-constructor type](../patterns/sharp.rzk) fails on both pins with distinct explanations. The [invalid cube arguments](../shape/invalid-arguments.rzk) yield two diagnostics. Only the first determines the verdict.
+
+The Lean rows include every [full replay file](../full-verify/README.md). Both the Lake build and the fixture invocations treat warnings as errors. These are separate source and certificate controls. A successful pair does not establish correspondence with elaboration.
 
 Use Python 3, Git, Lean 4.35.0 and Rzk executables for the two source baselines. Check out [v0.11.4](https://github.com/rzk-lang/rzk/tree/fbd8b2676c1aeabdad4ec3fc4df8b0948218584a) and the [post-fix revision](https://github.com/rzk-lang/rzk/tree/575d5954fec92e539f05511b2c7c1c9c3bc1ddf1) separately. Use the official v0.11.4 release binary for the first checkout. For the second, build the pinned checkout with `stack build` and use its installed `rzk`, or use the Linux CI artifact described below.
 
@@ -12,7 +20,7 @@ python3 tests/soundness/run.py \
 
 `--checker lean`, `--checker release`, and `--checker postfix` select subsets. The process exits `1` for an unexpected result and `2` for an unavailable selected checker. The report preserves manifest entries marked `pending` as a separate outcome. The executable's version and digest identify the runtime. Its digest indicates whether it matches the reference build.
 
-`python3 -B -m unittest discover -s tests/soundness` checks that matching uses only the first Lean error, including a named diagnostic. The core build also runs the existing compile-time `TopeTests` certificate witnesses. The Lean replay of identity elimination belongs to #546, and the source-to-model replay belongs to #31. [Tope certificates](../../RzkCore/Tope.lean) · [Identity elimination](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/546) · [Transport verifier](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/31)
+`python3 -B -m unittest discover -s tests/soundness` checks first-error selection, exit and JSON consistency, registration of the paired fixtures, and pin-specific overrides. The core build also runs the existing compile-time `TopeTests` certificate witnesses. The Lean replay of identity elimination belongs to #546, and the source-to-model replay belongs to #31. [Tope certificates](../../RzkCore/Tope.lean) · [Identity elimination](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/546) · [Transport verifier](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/31)
 
 ## Pinned evidence
 
