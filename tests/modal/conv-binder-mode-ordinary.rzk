@@ -1,0 +1,6 @@
+#lang rzk-1
+
+#def use-function (A :♭ U)
+  (f : (x :♭ A) → let mod ♭ t := mod ♭ A in t)
+  : (x : A) → (\ (T : U) → T) A
+  := f

@@ -1026,6 +1026,20 @@
       ]
     },
     {
+      "id": "full-verify/ModalConversion",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/ModalConversion.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
       "id": "full-verify/PathWitness",
       "checker": "lean",
       "mode": "bounded",
@@ -1240,6 +1254,16 @@
     {"local": "../conversion/projection-first-other.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 3, "column": 41, "contains": "cannot unify term\n  f\nwith term\n  g"}},
     {"local": "../conversion/projection-neutral.rzk", "expected": {"outcome": "accept"}},
     {"local": "../conversion/projection-second-other.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 4, "column": 57, "contains": "cannot unify term\n  f\nwith term\n  g"}},
+    {"local": "../modal/conv-binder-mode-ordinary.rzk", "expected": {"outcome": "reject", "code": "TypeErrorModalityMismatch", "line": 6, "column": 6, "contains": "cannot unify function types with different parameter modalities\n  expected: _id\n  actual:   ♭"}},
+    {"local": "../modal/conv-binder-mode.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/conv-dependent-result-wrong-index.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 6, "column": 6, "contains": "cannot unify term\n  right\nwith term\n  left"}},
+    {"local": "../modal/conv-dependent-result.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/conv-neutral-elimination-wrong-target.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 7, "column": 6, "contains": "cannot unify term\n  first-box\nwith term\n  second-box"}},
+    {"local": "../modal/conv-neutral-elimination.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/conv-under-box-wrong-lock.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnaccessibleVar", "line": 5, "column": 14, "contains": "variable plain is inaccessible in the current modal context\n  declared modality: _id\n  current locks:      ♭"}},
+    {"local": "../modal/conv-under-box.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/conv-under-lambda-wrong-copy.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 6, "column": 6, "contains": "cannot unify term\n  x\nwith term\n  other"}},
+    {"local": "../modal/conv-under-lambda.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/idx-flat.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/idx-flat-motive.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 8, "column": 9, "contains": "cannot unify term\n  i\nwith term\n  north"}},
     {"local": "../modal/idx-flat-branch.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 9, "column": 20, "contains": "cannot unify term\n  north\nwith term\n  stop"}},

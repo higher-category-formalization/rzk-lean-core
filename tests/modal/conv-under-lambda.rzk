@@ -1,0 +1,6 @@
+#lang rzk-1
+
+#def compare-functions (A :♭ U) (combine : A → A → A) (other :♭ A)
+  : (\ (x :♭ A) → let mod ♭ t := mod ♭ x in combine t t)
+    = (\ (x :♭ A) → combine ((\ (t : A) → t) x) x)
+  := refl

@@ -1,0 +1,6 @@
+#lang rzk-1
+
+#def compare-box (A :♭ U) (crisp :♭ A) (plain : A)
+  : mod ♭ (let mod ♭ t := mod ♭ ((\ (s : A) → s) crisp) in t)
+    = mod ♭ ((\ (t : A) → t) crisp)
+  := refl
