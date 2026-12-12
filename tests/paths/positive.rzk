@@ -1,0 +1,43 @@
+#lang rzk-1
+
+#def act (X Y : U) (h : X → Y) (x y : X) (p : x = y)
+  : h x = h y
+  := idJ (X , x , \ z _ → h x = h z , refl , y , p)
+#def move (X : U) (C : X → U) (x y : X) (p : x = y) (c : C x)
+  : C y
+  := idJ (X , x , \ z _ → C x → C z , \ u → u , y , p) c
+#def actd (X : U) (C : X → U) (h : (x : X) → C x) (x y : X) (p : x = y)
+  : move X C x y p (h x) = h y
+  := idJ (X , x , \ z q → move X C x z q (h x) = h z , refl , y , p)
+
+#data circle := base | loop : base =_{circle} base
+#def at-base (C : U) (b : C) (l : b = b)
+  : rec-circle C b l base = b := refl
+#def at-loop (C : U) (b : C) (l : b = b)
+  : act circle C (rec-circle C b l) base base loop = l
+  := compute-rec-circle-loop C b l
+
+#data pushout (A B C : U) (f : A → B) (g : A → C) :=
+  inl (b : B)
+  | inr (c : C)
+  | glue (a : A) : inl A B C f g (f a) =_{pushout A B C f g} inr A B C f g (g a)
+
+#def along-glue (A B C : U) (f : A → B) (g : A → C) (D : pushout A B C f g → U)
+  (l : (b : B) → D (inl A B C f g b))
+  (r : (c : C) → D (inr A B C f g c))
+  (d : (a : A) → move (pushout A B C f g) D (inl A B C f g (f a))
+       (inr A B C f g (g a)) (glue A B C f g a) (l (f a)) = r (g a))
+  (a : A)
+  : actd (pushout A B C f g) D (ind-pushout A B C f g D l r d)
+      (inl A B C f g (f a)) (inr A B C f g (g a)) (glue A B C f g a) = d a
+  := compute-ind-pushout-glue A B C f g D l r d a
+
+#data trunc (A : U) :=
+  inc (a : A)
+  | squash (x y : trunc A) : x =_{trunc A} y
+#def on-squash (A C : U) (i : A → C)
+  (s : (x : trunc A) → (u : C) → (y : trunc A) → (v : C) → u = v)
+  (x y : trunc A)
+  : act (trunc A) C (rec-trunc A C i s) x y (squash A x y)
+      = s x (rec-trunc A C i s x) y (rec-trunc A C i s y)
+  := compute-rec-trunc-squash A C i s x y

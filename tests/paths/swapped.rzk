@@ -1,0 +1,3 @@
+#lang rzk-1
+#data segment := left | right | step : left =_{segment} right
+#def wrong (C : U) (l r : C) (p : r = l) : segment → C := rec-segment C l r p
