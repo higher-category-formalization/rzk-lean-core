@@ -1,0 +1,9 @@
+#lang rzk-1
+#data Shape (I : CUBE) (φ : I → TOPE) := point (t : φ)
+#def Ends : 2 → TOPE := \ i → (i ≡ 0₂) ∨ (i ≡ 1₂)
+#def Family (x : Shape 2 Ends) : U := x = x
+#def at-point (i : Ends) : Family (point 2 Ends i) := refl
+
+#data Other := other (u : Unit)
+#def inspect (j : Ends) (k : 2) (x : Shape 2 Ends) : Family x :=
+  match x into Family (point i ⇒ at-point k)

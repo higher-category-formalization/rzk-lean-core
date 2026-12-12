@@ -40,6 +40,7 @@ inductive Rule where
   | familyCongr (A B a b : Expr) (l k : Level)
   | pathLaw (request : PathStep)
   | shapePoint (request : ShapeStep)
+  | shapeMatch (request : ShapeMatch) (compute : Bool)
   | binder (request : BinderStep)
   | faceList (request : FaceStep) (admission : Admission) (extra : Nat)
   | facePairs (request : FaceStep) (admission : Admission) (extra : Nat)
@@ -127,6 +128,7 @@ def Rule.planAt (L : UniverseLimits) (prior : List CheckedDeclaration) (Γ : Con
           fun ⟨ha, hb, x, y, e, _⟩ => .familyCongr ha hb x y e h.1 h.2.1 h.2.2⟩
       else none
   | .shapePoint q => q.plan L prior Γ
+  | .shapeMatch q compute => q.plan compute L prior Γ
   | .binder q => q.plan L Γ
   | .faceList q admission extra => q.plan admission extra L Γ
   | .facePairs q admission extra => q.plan admission extra L Γ .pairwise
@@ -153,6 +155,15 @@ end
 
 def Proof.node (rule : Rule) (children : List Proof := []) : Proof :=
   .step rule (children.foldr Children.cons .nil)
+
+/-- A named family and method in a match must resolve to these earlier
+instances. Replay below checks their exact specialized judgments and
+bounds, and charges both references to the appropriate ledger. -/
+def Rule.references : Rule → Children → Bool
+  | .shapeMatch q _, .cons _ (.cons (.ref (.earlier f)) (.cons (.ref (.earlier m)) .nil)) =>
+      decide (f.key = q.family ∧ m.key = q.method)
+  | .shapeMatch .., _ => false
+  | _, _ => true
 
 private def empty : DeclarationDependencies := ⟨[], []⟩
 
@@ -187,6 +198,7 @@ def replay (L : UniverseLimits) (prior : List CheckedDeclaration) (inConversion 
       else
         return ⟨⟨checked.dependencies, empty⟩, fun h => checked.sound h.1⟩
   | .step r cs =>
+      guard (r.references cs)
       let plan ← r.planAt L prior j.context
       if e : plan.goal = j then
         let kids ← premises L prior (conv || convert r) plan.premises cs
