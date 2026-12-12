@@ -1,4 +1,6 @@
+import RzkCore.Restriction
 import Semantics.ImplicitCoercions
+import Semantics.SectionValues
 
 namespace Semantics
 
@@ -319,4 +321,252 @@ example : Source.binds valid {claim with body := .localName "y"} submitted = fal
 
 end CoercionExample
 
+/-! ## One variable, three distinct expected types
+
+Over (A : U₀, x : A), the older variable can be used at U₀, at U₁,
+and at U₀[⊤ ↦ A]. This is a local witness. The singleton below models
+this particular boundary, not a restriction operation on all finite families.
+-/
+
+namespace Retyping
+
+open RzkCore
+
+-- Unit and code 1 deliberately have the same value for this singleton.
+-- This encoding is faithful within a fiber. It can give extra semantic
+-- readings across fibers, so validity here does not reflect derivability.
+private def elem : (T : FiniteType) → T.carrier → Nat
+  | .empty, x => nomatch x
+  | .unit, _ => 1
+  | .universe _, i => i.val
+
+private theorem elem_inj (T : FiniteType) (a b : T.carrier)
+    (h : elem T a = elem T b) : a = b := by
+  cases T with
+  | empty => exact nomatch a
+  | unit => exact @Subsingleton.elim Unit _ a b
+  | «universe» _ => exact Fin.ext h
+
+private theorem point_ext {Γ : Type} {T : Γ → FiniteType}
+    (a b : Sigma fun x => (T x).carrier) (base : a.1 = b.1)
+    (h : elem _ a.2 = elem _ b.2) : a = b := by
+  rcases a with ⟨x, a⟩
+  rcases b with ⟨y, b⟩
+  change x = y at base
+  subst y
+  exact congrArg (Sigma.mk x) (elem_inj (T x) a b h)
+
+private def values : SectionValues finiteComprehension where
+  Value Γ := Γ → Nat
+  pull σ v x := v (σ x)
+  pull_id _ := rfl
+  pull_comp _ _ _ := rfl
+  encode a x := elem _ (a.val x).2
+  faithful := by
+    intro Γ T a b e
+    apply Subtype.ext
+    funext x
+    exact point_ext (T := T) (a.val x) (b.val x)
+      ((congrFun a.property x).trans (congrFun b.property x).symm) (congrFun e x)
+  natural := by
+    intro Γ Δ σ T a
+    funext x
+    exact congrArg (fun z : Sigma fun y => (T y).carrier => elem _ z.2)
+      (congrFun (finiteComprehension.pair_reindex σ a) x)
+
+private def ctx : Context := ⟨[], [], [(.id, .var 0), (.id, .univ .zero)]⟩
+private def low : Expr := .univ .zero
+private def high : Expr := .univ (.succ .zero)
+private def self : Expr := .restrict low .top (.var 1)
+
+private def G : InterpretedContext finiteFamilies :=
+  ⟨_, .extend (.extend (.base Unit) (fun _ => .universe 0))
+    (fun x => FiniteType.decode x.2.val)⟩
+
+private def point : G.1 := ⟨⟨(), (1 : Fin 2)⟩, ()⟩
+
+private def interp (V : SectionValues finiteComprehension) :
+    PartialInterpretation finiteModel testLimits where
+  comprehension := finiteComprehension
+  universes := twoUniverses
+  values := V
+  interpCtx c := if c = ctx then some G else none
+  interpType _ _ e :=
+    if e = low then some (fun _ => .universe 0)
+    else if e = high then some (fun _ => .universe 1)
+    else if e = self then some (fun _ => .unit)
+    else none
+  interpOtherTerm _ _ _ _ := none
+  interpCoercion _ _ _ _ _ := none
+
+private def I := interp values
+private def exactLookup := interp (.tagged finiteComprehension)
+
+private theorem z : testLimits.Allows .zero := ⟨trivial, by decide⟩
+private theorem s : testLimits.Allows (.succ .zero) := ⟨trivial, by decide⟩
+
+private theorem checked : Derivable testLimits (.isContext ctx) :=
+  .boundedContext rfl (.cons (.cons .nil ((PrincipalLevel.univ _).universeType s))
+    ((PrincipalLevel.var rfl).universeType z))
+
+private theorem ready (V : SectionValues finiteComprehension) : (interp V).ContextReady ctx G :=
+  ⟨rfl, checked, rfl⟩
+
+private theorem lower : Derivable testLimits (.hasType ctx (.var 1) low) :=
+  .universeMember checked ((PrincipalLevel.var rfl).universeType z)
+
+example : Derivable testLimits (.hasType ctx (.var 1) high) :=
+  .universeMember checked (((PrincipalLevel.var (i := 1) (l := .zero) rfl).universeType z).lift s
+    (by decide))
+
+example : Derivable testLimits (.hasType ctx (.var 1) self) :=
+  .restrictSelf (.typeForm checked ((PrincipalLevel.univ .zero).universeType s)) lower rfl
+
+private def a : twoUniverses.universes.Code G.1 0 := ⟨fun x => ⟨x, x.1.2⟩, rfl⟩
+
+private theorem principal : I.Typed ctx G (.var 1) low a := ⟨ready values, rfl, rfl⟩
+
+private theorem raised : I.Typed ctx G (.var 1) high
+    (twoUniverses.universes.liftCode finiteComprehension (i := 0) (j := 1) (by decide) a) := by
+  apply (I.evaluates_var ctx G 1).lift (i := ⟨0, by decide⟩) (j := ⟨1, by decide⟩)
+    (a := a) (by decide) principal (B := high) rfl
+  intro b
+  rfl
+
+example : I.Valid (.hasType ctx (.var 1) low) ∧ I.Valid (.hasType ctx (.var 1) high) :=
+  ⟨principal.valid, raised.valid⟩
+
+-- Exact lookup still realizes the lower judgment. At the higher level
+-- both types are interpreted, but their names at the inhabited point differ.
+example : exactLookup.Valid (.hasType ctx (.var 1) low) :=
+  exactLookup.valid_variable (ready _) rfl (a := a) rfl
+
+private theorem distinct :
+    (twoUniverses.universes.stack.univCode (Γ := G.1) 0) ≠
+      twoUniverses.universes.stack.univCode (Γ := G.1) 1 := by
+  intro h
+  have bad : FiniteType.universe 0 = .universe 1 := congrFun h point
+  exact Nat.zero_ne_one (FiniteType.universe.inj bad)
+
+example : ¬ exactLookup.Valid (.hasType ctx (.var 1) high) := by
+  intro h
+  obtain ⟨H, T, hc, ht, b, hb⟩ := exactLookup.section_of_valid h
+  have g : H = G := Option.some.inj (hc.1.symm.trans (ready _).1)
+  subst H
+  have t : T = twoUniverses.universes.stack.univCode 1 := Option.some.inj ht.symm
+  subst T
+  change some (⟨_, a⟩ : InterpretedTerm finiteFamilies G.1) = some ⟨_, b⟩ at hb
+  exact distinct (congrArg Sigma.fst (Option.some.inj hb))
+
+-- The second component witnesses that the older code names an inhabited type.
+private theorem onlyUnit (x : G.1) : x.1.2 = (1 : Fin 2) := by
+  rcases x with ⟨⟨_, ⟨k, hk⟩⟩, b⟩
+  cases k with
+  | zero => exact nomatch (show Empty from b)
+  | succ k =>
+    apply Fin.ext
+    change k.succ = 1
+    change k.succ < 2 at hk
+    omega
+
+private def singleton : finiteFamilies.Ty G.1 := fun _ => .unit
+private def witness : Section finiteFamilies singleton := ⟨fun x => ⟨x, ()⟩, rfl⟩
+
+private def forget : finiteFamilies.TyHom singleton (twoUniverses.universes.stack.univCode 0) :=
+  fun _ _ => (1 : Fin 2)
+
+private theorem forgetPreserves : values.Preserves forget := fun _ => rfl
+
+private theorem boundary : finiteComprehension.mapSection forget witness = a := by
+  apply Subtype.ext
+  funext x
+  exact congrArg (fun y => (⟨x, y⟩ : Sigma fun _ : G.1 => Fin 2)) (onlyUnit x).symm
+
+example : I.Valid (.hasType ctx (.var 1) self) :=
+  ((I.evaluates_var ctx G 1).restrict principal (B := self) rfl
+    forgetPreserves witness boundary).valid
+
+-- Changing the boundary to the other code cannot be justified by the
+-- mere existence of an inclusion from a singleton into the same universe.
+private def wrong : finiteFamilies.TyHom singleton (twoUniverses.universes.stack.univCode 0) :=
+  fun _ _ => (0 : Fin 2)
+
+example : ¬ values.Preserves wrong := by
+  intro h
+  exact (by decide : (0 : Nat) ≠ 1) (congrFun (h witness) point)
+
+example : ¬ I.TermDenotes ctx G (twoUniverses.universes.stack.univCode 0)
+    (.var 1) (finiteComprehension.mapSection wrong witness) := by
+  intro h
+  exact (by decide : (1 : Nat) ≠ 0) (congrFun (Option.some.inj h) point)
+
+-- Non-variables use the same partial value at both expected types. The code
+-- for U₀ is 2. It fits in U₁ but cannot be represented in U₀.
+private def eval : I.OtherValues := fun _ _ e =>
+  if e = low then some (fun _ => 2)
+  else if e = .var 2 then some (fun _ => 1) else none
+
+private noncomputable def J := I.withEvaluator eval
+
+example : J.Valid (.hasType ctx low high) :=
+  ⟨G, ready values, _, rfl, twoUniverses.lowerCode 0 1 (by decide),
+    ((I.evaluates_withEvaluator eval ctx G low).factor _).mpr rfl⟩
+
+example : ¬ J.Valid (.hasType ctx low low) := by
+  intro h
+  obtain ⟨H, T, hc, ht, b, hb⟩ := J.section_of_valid h
+  have g : H = G := Option.some.inj (hc.1.symm.trans (ready values).1)
+  subst H
+  have t : T = twoUniverses.universes.stack.univCode 0 := Option.some.inj ht.symm
+  subst T
+  have e := ((I.evaluates_withEvaluator eval ctx G low).factor b).mp hb
+  have impossible : 2 = (b.val point).2.val := congrFun (Option.some.inj e) point
+  exact (Nat.ne_of_lt (b.val point).2.isLt) impossible.symm
+
+-- Even though the evaluator returns no value at index 1, the actual
+-- lookup is used. Conversely its proposed value at index 2 is ignored.
+example : J.Valid (.hasType ctx (.var 1) high) :=
+  ⟨G, ready values, _, rfl, _, raised.term⟩
+
+example : ¬ J.Valid (.hasType ctx (.var 2) high) := by
+  intro h
+  obtain ⟨H, T, hc, _, b, hb⟩ := J.section_of_valid h
+  have g : H = G := Option.some.inj (hc.1.symm.trans (ready values).1)
+  subst H
+  change none = some (J.values.encode b) at hb
+  contradiction
+
+-- The two positive typings in U₁ do not identify their different codes.
+example : ¬ J.Valid (.termEq ctx (.var 1) low high) := by
+  intro h
+  let u := twoUniverses.lowerCode (Γ := G.1) 0 1 (by decide)
+  let v := twoUniverses.universes.liftCode finiteComprehension (i := 0) (j := 1) (by decide) a
+  have hv : J.Typed ctx G (.var 1) high v := ⟨ready values, rfl, raised.term⟩
+  have hu : J.Typed ctx G low high u :=
+    ⟨ready values, rfl, ((I.evaluates_withEvaluator eval ctx G low).factor u).mpr rfl⟩
+  exact (by decide : (1 : Fin 3) ≠ 2)
+    (congrArg (fun w : twoUniverses.universes.Code G.1 1 => (w.val point).2) (hv.same hu h))
+
+-- Use the very same varying family and both routes from the guarded
+-- example. Recover the lifted section as a typing of the newest variable.
+private def K : PartialInterpretation finiteModel testLimits :=
+  { I with interpCtx := modelExample.interpCtx }
+
+private theorem viaPath (p : Implicit.Path CoercionExample.low CoercionExample.high) :
+    K.Typed rawCtx interpretedCtx (.var 0) high
+      ((p.map CoercionExample.varying).get (finiteFamilies.idSubst _) trivial) := by
+  apply (K.evaluates_var rawCtx interpretedCtx 0).path
+    (D := CoercionExample.low) (F := CoercionExample.high) (A := low)
+    p CoercionExample.varying trivial
+  · exact ⟨contextReady, rfl, rfl⟩
+  · rfl
+  · intro b
+    rfl
+
+example : K.Valid (.hasType rawCtx (.var 0) high) ∧ K.Valid (.termEq rawCtx (.var 0) (.var 0) high) :=
+  ⟨(viaPath CoercionExample.liftFirst).valid,
+    (viaPath CoercionExample.liftFirst).equality (viaPath CoercionExample.forgetFirst)
+      (by rw [CoercionExample.twoRoutes])⟩
+
+end Retyping
 end Semantics

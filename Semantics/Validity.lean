@@ -13,6 +13,8 @@ telescope and give coherent interpretations under substitution and conversion.
 
 namespace Semantics
 
+universe u v w
+
 /-- A semantic telescope is a sequence of actual context extensions. -/
 inductive InterpretedTelescope (M : SplitComprehensionCat) : M.Ctx → Type _ where
   | base (Γ : M.Ctx) : InterpretedTelescope M Γ
@@ -55,11 +57,61 @@ theorem lookup_exists (P : Comprehension M) {Γ : M.Ctx} (tel : InterpretedTeles
 
 end InterpretedTelescope
 
+/-- A presheaf in which to compare values of sections. Faithfulness only
+compares two sections of the *same* type. No untyped operation constructs
+sections, and there is no presumed equality between distinct types. -/
+structure SectionValues {M : SplitComprehensionCat.{u,v,w}} (P : Comprehension M) where
+  Value : M.Ctx → Type (max v w)
+  pull : ∀ {Γ Δ}, M.Subst Γ Δ → Value Δ → Value Γ
+  pull_id : ∀ {Γ} (x : Value Γ), pull (M.idSubst Γ) x = x
+  pull_comp : ∀ {Γ Δ Θ} (τ : M.Subst Δ Θ) (σ : M.Subst Γ Δ) (x : Value Θ),
+    pull (M.compSubst τ σ) x = pull σ (pull τ x)
+  encode : ∀ {Γ} {A : M.Ty Γ}, Section M A → Value Γ
+  faithful : ∀ {Γ} {A : M.Ty Γ} {a b : Section M A}, encode a = encode b → a = b
+  natural : ∀ {Γ Δ} (σ : M.Subst Γ Δ) {A : M.Ty Δ} (a : Section M A),
+    encode (P.reindex σ a) = pull σ (encode a)
+
+namespace SectionValues
+
+variable {M : SplitComprehensionCat} {Γ : M.Ctx} {A B : M.Ty Γ}
+
+private theorem pack_eq {a : Section M A} {b : Section M B}
+    (e : A = B) (h : a.transport e = b) :
+    (⟨A, a⟩ : InterpretedTerm M Γ) = ⟨B, b⟩ := by
+  cases e
+  cases h
+  rfl
+
+/-- Keep the type tag. This recovers exact telescope lookup, even in a
+model with no chosen identification between different fibers. -/
+def tagged (P : Comprehension M) : SectionValues P where
+  Value := InterpretedTerm M
+  pull σ t := ⟨_, P.reindex σ t.2⟩
+  pull_id t := pack_eq _ (P.reindex_id t.2)
+  pull_comp τ σ t := pack_eq _ (P.reindex_comp τ σ t.2)
+  encode a := ⟨_, a⟩
+  faithful h := eq_of_heq (Sigma.mk.inj h).2
+  natural := by intros; rfl
+
+/-- Read the stored section, including all weakenings along projections,
+then compare its value in the requested fiber. Missing indices stay missing. -/
+def read {P : Comprehension M} (V : SectionValues P) (tel : InterpretedTelescope M Γ)
+    (i : Nat) : Option (V.Value Γ) :=
+  (tel.lookup P i).map fun t => V.encode t.2
+
+theorem read_tagged (P : Comprehension M) (tel : InterpretedTelescope M Γ) (i : Nat) :
+    (tagged P).read tel i = tel.lookup P i := by
+  unfold read
+  cases tel.lookup P i <;> rfl
+
+end SectionValues
+
 /-- Partial semantic data. `interpOtherTerm` is the extension point for non-variable
 constructors. Variable interpretation follows from the actual context extensions. -/
 structure PartialInterpretation (M : CCTTWithShapes) (limits : RzkCore.UniverseLimits) where
   comprehension : Comprehension M.toSplitComprehensionCat
   universes : DecodedUniverses M comprehension limits.height
+  values : SectionValues comprehension := .tagged comprehension
   interpCtx : RzkCore.Context → Option (InterpretedContext M.toSplitComprehensionCat)
   interpType : RzkCore.Context → (G : InterpretedContext M.toSplitComprehensionCat) →
     RzkCore.Expr → Option (M.Ty G.1)
@@ -76,11 +128,12 @@ variable {M : CCTTWithShapes} {limits : RzkCore.UniverseLimits} (I : PartialInte
 def ContextReady (ctx : RzkCore.Context) (G : InterpretedContext M.toSplitComprehensionCat) : Prop :=
   I.interpCtx ctx = some G ∧ RzkCore.CheckedContext limits ctx ∧ G.2.depth = ctx.types.length
 
-/-- Interpret a term as a section of the chosen type. A variable uses actual telescope lookup. -/
+/-- Interpret a term as a section of the chosen type. A variable uses the
+value of actual telescope lookup. The expected type need not be the stored one. -/
 def TermDenotes (ctx : RzkCore.Context) (G : InterpretedContext M.toSplitComprehensionCat)
     (A : M.Ty G.1) (t : RzkCore.Expr) (a : Section M.toSplitComprehensionCat A) : Prop :=
   match t with
-  | .var i => G.2.lookup I.comprehension i = some ⟨A, a⟩
+  | .var i => I.values.read G.2 i = some (I.values.encode a)
   | _ => I.interpOtherTerm ctx G A t = some a
 
 /-- Fixed inputs determine at most one section. -/
@@ -89,7 +142,7 @@ theorem termDenotes_unique {ctx : RzkCore.Context} {G : InterpretedContext M.toS
     (ha : I.TermDenotes ctx G A t a) (hb : I.TermDenotes ctx G A t b) : a = b := by
   cases t <;> simp only [TermDenotes] at ha hb
   case var =>
-    exact eq_of_heq (Sigma.mk.inj (Option.some.inj (ha.symm.trans hb))).2
+    exact I.values.faithful (Option.some.inj (ha.symm.trans hb))
   all_goals exact Option.some.inj (ha.symm.trans hb)
 
 /-- A valid raw judgment exhibits real semantic data. Conversion compares the chosen
@@ -177,7 +230,7 @@ theorem valid_variable {ctx : RzkCore.Context} {G : InterpretedContext M.toSplit
     (hctx : I.ContextReady ctx G) (hA : I.interpType ctx G A = some A')
     (hlookup : G.2.lookup I.comprehension i = some ⟨A', a⟩) :
     I.Valid (.hasType ctx (.var i) A) :=
-  ⟨G, hctx, A', hA, a, hlookup⟩
+  ⟨G, hctx, A', hA, a, by simp only [TermDenotes, SectionValues.read, hlookup, Option.map_some]⟩
 
 /-- The newest variable is valid at the weakening of the interpreted annotation. -/
 theorem valid_newest_variable {ctx : RzkCore.Context} {Γ : M.Ctx}

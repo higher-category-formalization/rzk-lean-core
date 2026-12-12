@@ -3,6 +3,7 @@ import Semantics.Comprehension
 import Semantics.DecodedUniverses
 import Semantics.DependentTypes
 import Semantics.DependentValidity
+import Semantics.SectionValues
 import Semantics.Examples.DependentTypes
 import Semantics.Soundness
 import Semantics.Examples.FiniteUniverses
