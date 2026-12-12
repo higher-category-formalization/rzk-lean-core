@@ -141,3 +141,26 @@ matching-object induction and the universe of small Kan fibrations.
 Run `lake env lean tests/ReedyClassifiers.lean` from `Bridge` to
 replay the finite size obstruction and preservation of two distinct
 coordinates in the same fiber.
+
+## Lifts and the size of the lower classifier
+
+Fix one ambient bound μ. Increasing κ preserves the table and its
+canonical projection. The inclusion on codes is monic and the generic
+projection pulls back along it. All levels decode into realized
+tables at μ, where level smallness tests the actual display fibers.
+Classification and decoding are inverse on this selected domain.
+The tests in `tests/OrdinalCodes.lean` check a singleton against the
+strict bounds 1 and 2, and decode its code before and after inclusion.
+
+For infinite κ, each bidegree of `ordinalCodes κ μ` has cardinal at
+most `2 ^ κ`, independently of μ. The graphs determine the cuts via
+the identity actions. Their entries have rank below the ordinal of κ.
+Over a representable the positions of graph entries are indexed by
+countably many probes and two such labels.
+
+For `2 ^ κ < ν ≤ μ`, the lower classifier is therefore small at ν.
+Given `ExtendsSmallReedyDisplays κ` its terminal map is also a relative
+Reedy fibration. Classify this map at ν using charts chosen once at μ.
+The same table is recovered at every admissible higher level, including
+after substitution. The cardinal estimate and lifts do not require the
+extension hypothesis. Proving it remains open.
