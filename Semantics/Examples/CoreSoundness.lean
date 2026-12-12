@@ -35,6 +35,7 @@ private def ops : Operations where
   snd := fun _ => ()
   path := fun _ _ _ => ()
   refl := fun _ => ()
+  admissible := fun _ => True
   elim := fun _ _ _ _ _ _ => ()
   inside := fun J r => r.HasSort J
   prod := fun _ _ => ()
@@ -145,6 +146,7 @@ private def evaluation (L : UniverseLimits) : Evaluation ops L where
   sndVal := by intros; rfl
   pathVal := by intros; rfl
   reflVal := by intros; rfl
+  motive _ _ := trivial
   elimVal := by intros; rfl
   prodVal := by intros; rfl
   absVal := by intros; rfl
@@ -334,10 +336,23 @@ example : ∃ (m : model.TyHom (Γ := ()) () ())
 
 private def change (Δ : Context) (σ : Expr → Expr) : (presentation L).Change Δ Γ σ where
   map := ()
-  types _ := rfl
-  values _ := rfl
+  types _ _ := rfl
+  values _ _ := rfl
 
 private def atZero : CubeSubst [] Γ.cubes := .single (t := .zero) CubeTyping.zero
+/-- Checked substitutions out of the empty telescope can differ at index
+zero. Neither substitution induces a Change equation there. -/
+private theorem vacuous (l : Level) :
+    CheckedTermSubst L emptyCtx [] (fun _ => .univ l) where
+  target := base
+  scopeProof := by intro i hi; exact (Nat.not_lt_zero i hi).elim
+  imageTyping := by intro i A h; simp [emptyCtx] at h
+
+example : CheckedTermSubst L emptyCtx [] (fun _ => .univ .zero) ∧
+    CheckedTermSubst L emptyCtx [] (fun _ => .univ (.succ .zero)) ∧
+    ¬InRange emptyCtx (.var 0) ∧ InRange emptyCtx (.lam U (.var 0)) :=
+  ⟨vacuous _, vacuous _, by intro e; cases e, rfl⟩
+
 private def replace := TermSubst.single .unit
 
 example : (presentation L).Pulled (change (Γ.substCube atZero) (Expr.substCube atZero))

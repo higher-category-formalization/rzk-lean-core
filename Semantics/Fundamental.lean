@@ -65,6 +65,7 @@ private theorem Typed.body (h : E.Typed (Γ.withTerm A) t B) (s : E.sat Γ ρ) :
 private theorem Formed.motive (h : E.Formed (Γ.withPath A a) B k) (s : E.sat Γ ρ) :
     D.Motive (E.val ρ A) (E.val ρ a) (fun y p => E.val (E.put (E.put ρ y) p) B)
       (k.eval L.valuation) := by
+  refine ⟨E.motive ρ B, ?_⟩
   intro y p hy hp
   apply h.2 (E.extend (E.extend s hy) _)
   rw [Expr.pathBinder, E.pathVal, E.weaken, E.weaken, E.newest]

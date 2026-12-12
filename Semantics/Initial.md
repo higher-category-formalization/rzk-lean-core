@@ -14,6 +14,10 @@ proves `IsSoundModel I` given the following additional data.
   introduction, elimination, computation and congruence, based J, Unit,
   guarded products, restrictions and compatible gluing are laws of these
   operations. Function beta requires a typed family, body and argument.
+  Path induction is restricted to admissible motives. Requiring J on every
+  set function would let a motive test equality with reflexivity and return
+  an empty type otherwise, forcing path collapse. Evaluation must take the
+  two-binder expressions to admissible motives.
   Disagreeing branches on an overlap cannot yield a typed glue value.
 * `Evaluation` supplies a compositional evaluation into that algebra. It
   totalizes raw syntax but imposes no typing on junk. It supplies satisfying
@@ -44,12 +48,17 @@ variable indices are checked independently of the existence of assignments.
 The boundary value is part of the restriction operation. The morphism
 identified by `Presentation.boundary` is the interpreted explicit forgetful
 map. The legacy field `CCTTWithShapes.Restrict` has no boundary argument
-and does not specify that operation.
+and does not specify that operation. The separate [typed boundary
+interface](BoundaryValidity.lean) proves local results from a representing
+display. The trace model does not assume that all such displays have an
+extensional presentation.
 
 `substTerm` and `substCube` give validity after every checked substitution
 by composing the kernel substitution theorems with soundness. For comparison
 with a particular model arrow, `Change` supplies the equations for reindexing
-types and pulling back values. `pullTerm` and `pullCube` then identify the
+types and pulling back values on structurally scoped expressions only.
+The proof establishes this scope by induction. In particular two substitutions
+out of the empty telescope may disagree on the unused index zero. `pullTerm` and `pullCube` then identify the
 actual common section for a conversion after substitution using naturality.
 The original and substituted equations use one interpretation.
 

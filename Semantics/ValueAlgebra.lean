@@ -31,6 +31,7 @@ structure Operations where
   snd : V → V
   path : V → V → V → V
   refl : V → V
+  admissible : (V → V → V) → Prop
   elim : V → V → (V → V → V) → V → V → V → V
   inside : Cube → Point → Prop
   prod : (Point → Prop) → (Point → V) → V
@@ -53,7 +54,7 @@ abbrev On (P : D.Point → Prop) (B : D.Point → D.V) (i : Nat) :=
 abbrev Local (P : D.Point → Prop) (B f : D.Point → D.V) :=
   ∀ r, P r → D.mem (f r) (B r)
 abbrev Motive (A a : D.V) (B : D.V → D.V → D.V) (k : Nat) :=
-  ∀ y p, D.mem y A → D.mem p (D.path A a y) → D.Code k (B y p)
+  D.admissible B ∧ ∀ y p, D.mem y A → D.mem p (D.path A a y) → D.Code k (B y p)
 
 /-- These laws quantify over values, without reference to raw expressions,
 typing derivations, interpretation success or validity. -/
@@ -146,6 +147,7 @@ structure Evaluation (D : Operations) (L : UniverseLimits) where
   pathVal (ρ : Env) (A : Expr) (a : Expr) (y : Expr) :
     val ρ (.id A a y) = D.path (val ρ A) (val ρ a) (val ρ y)
   reflVal (ρ : Env) (a : Expr) : val ρ (.refl a) = D.refl (val ρ a)
+  motive (ρ : Env) (B : Expr) : D.admissible (fun y p => val (put (put ρ y) p) B)
   elimVal (ρ : Env) (A : Expr) (a : Expr) (B : Expr) (d : Expr) (y : Expr) (p : Expr) :
     val ρ (.idElim A a B d y p) =
     D.elim (val ρ A) (val ρ a) (fun x q => val (put (put ρ x) q) B)

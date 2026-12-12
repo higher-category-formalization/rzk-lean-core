@@ -16,47 +16,80 @@ open RzkCore
 variable {L : UniverseLimits} {D : Operations} {M : CCTTWithShapes}
   {I : PartialInterpretation M L} {E : Evaluation D L}
 
-/-- Top-level variable lookup needs a bound even at an empty face, where
-pointwise tests alone could say nothing about the index. -/
-def InRange (Γ : Context) : Expr → Prop
-  | .var i => i < Γ.types.length
-  | _ => True
+/-- Structural scope, independently of semantic assignments. -/
+def InRange (Γ : Context) (t : Expr) : Prop := t.checkScope Γ.cubes Γ.types.length = true
 
 private def Bounds : Judgment → Prop
-  | .hasType Γ t _ | .isType Γ t _ => InRange Γ t
-  | .convTerm Γ t u _ | .termEq Γ t u _ | .typeEq Γ t u _ => InRange Γ t ∧ InRange Γ u
-  | _ => True
+  | .isContext _ => True
+  | .isType Γ A _ => InRange Γ A
+  | .hasType Γ a A => InRange Γ a ∧ InRange Γ A
+  | .convType Γ A B | .typeEq Γ A B _ => InRange Γ A ∧ InRange Γ B
+  | .convTerm Γ a b A | .termEq Γ a b A => InRange Γ a ∧ InRange Γ b ∧ InRange Γ A
+  | .subType Γ A B c => InRange Γ A ∧ InRange Γ B ∧ InRange Γ c
 
-private theorem inRange_single {Γ : Context} {A b a : Expr}
-    (hb : InRange (Γ.withTerm A) b) (ha : InRange Γ a) :
-    InRange Γ (b.substTerm Γ.cubes (.single a)) := by
-  cases b <;> try exact True.intro
-  case var i =>
+private theorem lookupScope {Ξ : CubeCtx} {Γ : TyCtx} {i : Nat} {A : Expr}
+    (hs : TyCtx.checkScope Ξ Γ = true) (h : Γ[i]? = some (.id, A)) :
+    (A.renameTerm (· + (i + 1))).checkScope Ξ Γ.length = true := by
+  induction Γ generalizing i with
+  | nil => simp at h
+  | cons x xs ih =>
+    simp only [TyCtx.checkScope, Bool.and_eq_true] at hs
     cases i with
-    | zero => exact ha
-    | succ i => exact Nat.lt_of_succ_lt_succ hb
+    | zero =>
+      have e : x = (.id, A) := Option.some.inj h
+      subst x
+      exact Expr.checkScope_renameTerm (fun {_} hi => Nat.succ_lt_succ hi) hs.2
+    | succ i =>
+      have older := Expr.checkScope_renameTerm (ρ := Nat.succ) (fun {_} hi => Nat.succ_lt_succ hi)
+        (ih hs.1 (i := i) h)
+      rw [Expr.renameTerm_comp] at older
+      exact older
 
 private theorem bounds {j : Judgment} (d : Derivable L j) : Bounds j := by
-  induction d <;> simp only [Bounds, InRange, and_self, true_and, and_true] at *
+  induction d <;> simp only [Bounds, InRange, Expr.checkScope, Bool.and_eq_true,
+    Context.withTerm, Context.withPath, Context.withFace, Context.withCubeGuard,
+    Context.substCube, List.length_cons, List.length_map, and_self, true_and, and_true,
+    decide_eq_true_eq, Nat.zero_lt_succ] at *
   all_goals try assumption
+  all_goals try solve | grind only
+
   case typeForm h _ | universeMember h _ =>
     obtain ⟨_, p, _⟩ := h
-    cases p with
-    | univ => trivial
-    | var get => exact (List.getElem?_eq_some_iff.mp get).choose
-  case var get _ => exact (List.getElem?_eq_some_iff.mp get).choose
-  case piBeta Γ A B body arg _ _ _ _ _ _ _ _ _ hf ha =>
-    exact inRange_single (Γ := Γ) (A := A) (b := body) (a := arg) hf ha
-  case shapeBeta Γ J φ A body _ _ _ _ _ _ _ _ _ hf =>
-    cases body <;> try exact True.intro
-    simp only [Context.withCubeGuard, Context.substCube, List.length_map] at hf
-    exact hf
-  case termEqOfBot ha hb | typeEqStep ha hb _ => exact ⟨ha, hb⟩
-  case typeSymm h | termSymm h => exact ⟨h.2, h.1⟩
-  case typeTrans h k | termTrans h k => exact ⟨h.1, k.2⟩
-  case familyTypeCongr Γ A B a b _ _ _ _ _ _ _ _ _ h e =>
-    exact ⟨inRange_single (Γ := Γ) (A := A) (b := B) (a := a) h e.1,
-      inRange_single (Γ := Γ) (A := A) (b := B) (a := b) h e.2⟩
+    exact p.checkScope
+  case var hc get _ =>
+    exact ⟨(List.getElem?_eq_some_iff.mp get).choose,
+      lookupScope (Bool.and_eq_true_iff.mp (CheckedContext.checkScope hc)).2 get⟩
+  case piApp ha hf =>
+    exact ⟨⟨hf.1, ha.1⟩, Expr.checkScope_substTerm (TermSubst.single_scoped ha.1) hf.2.2⟩
+  case piBeta hA hB hf ha =>
+    have s := TermSubst.single_scoped ha.1
+    exact ⟨⟨⟨hA, hf.1⟩, ha.1⟩, Expr.checkScope_substTerm s hf.1, Expr.checkScope_substTerm s hB⟩
+  case sigmaSnd hp =>
+    refine ⟨hp.1, Expr.checkScope_substTerm (TermSubst.single_scoped ?_) hp.2.2⟩
+    exact hp.1
+  case familyCongr hs a b _ _ _ _ _ | familyTypeCongr hs a b _ _ _ =>
+    exact ⟨Expr.checkScope_substTerm (TermSubst.single_scoped a) hs,
+      Expr.checkScope_substTerm (TermSubst.single_scoped b) hs⟩
+  case shapeForm h _ hA => exact ⟨h.guardScope, hA⟩
+  case shapeLam h _ _ hA hf => exact ⟨⟨h.guardScope, hf.1⟩, h.guardScope, hA⟩
+  case shapeApp sorted _ _ hf =>
+    exact ⟨⟨hf.1, by rw [inferCubeType_complete sorted]; rfl⟩,
+      Expr.checkScope_substCube (.single sorted) hf.2.2⟩
+  case shapeBeta sorted _ h _ _ _ hA hf =>
+    exact ⟨⟨⟨h.guardScope, hf.1⟩, by rw [inferCubeType_complete sorted]; rfl⟩,
+      Expr.checkScope_substCube (.single sorted) hf.1, Expr.checkScope_substCube (.single sorted) hA⟩
+  case restrictForm h hA ha => exact ⟨⟨hA, h.checkedContext.faceScope⟩, ha.1⟩
+  case recOr a b _ _ hA ha hb _ | recOrEq a b _ _ hA ha hb _ =>
+    exact ⟨⟨⟨⟨a.checkedContext.faceScope, ha.1⟩, b.checkedContext.faceScope⟩, hb.1⟩, hA⟩
+  case idElim hA ha _ hB hd hy hp =>
+    refine ⟨⟨⟨⟨⟨⟨hA, ha.1⟩, hB⟩, hd.1⟩, hy.1⟩, hp.1⟩, Expr.checkScope_substTerm ?_ hB⟩
+    intro i hi
+    match i with
+    | 0 => exact hp.1
+    | 1 => exact hy.1
+    | i + 2 => exact decide_eq_true (Nat.lt_of_succ_lt_succ (Nat.lt_of_succ_lt_succ hi))
+  case appCongr ha e =>
+    exact ⟨⟨e.1, ha.1⟩, ⟨e.2.1, ha.1⟩, Expr.checkScope_substTerm (TermSubst.single_scoped ha.1) e.2.2.2⟩
 
 namespace Evaluation
 
@@ -128,7 +161,7 @@ private theorem denotes {T : M.Ty (P.ctx Γ).1} {t : Expr}
     I.TermDenotes Γ (P.ctx Γ) T t s := by
   cases t
   case var i =>
-    rw [PartialInterpretation.TermDenotes, P.read Γ i ht, hs]
+    rw [PartialInterpretation.TermDenotes, P.read Γ i (of_decide_eq_true ht), hs]
   all_goals exact P.other _ s (by intro i e; cases e) hs
 
 include P in
@@ -151,7 +184,7 @@ theorem sound (P : Presentation I E) (R : D.Laws L.height) : IsSoundModel I := b
   case isType Γ A l => exact ⟨_, P.ready hc, _, P.types Γ A, h.1.1, P.small h⟩
   case hasType Γ a A =>
     obtain ⟨s, hs⟩ := P.realize (E.trace Γ a) (E.trace Γ A) (fun ρ => h ρ.property)
-    exact ⟨_, P.ready hc, _, P.types Γ A, s, P.denotes range hs⟩
+    exact ⟨_, P.ready hc, _, P.types Γ A, s, P.denotes range.1 hs⟩
   case convType Γ A B =>
     have b := P.types Γ B
     rw [← h.trace_eq] at b
@@ -160,26 +193,28 @@ theorem sound (P : Presentation I E) (R : D.Laws L.height) : IsSoundModel I := b
     have b := P.types Γ B
     rw [← Evaluation.Same.trace_eq h.2] at b
     exact ⟨_, P.ready hc, _, P.types Γ A, b, h.1.1.1, P.small h.1⟩
-  case convTerm | termEq => exact P.comparison hc h.1 h.2 range.1 range.2
+  case convTerm | termEq => exact P.comparison hc h.1 h.2 range.1 range.2.1
   case subType Γ A B c =>
     obtain ⟨rfl, inc⟩ := h
     exact ⟨_, P.ready hc, _, _, P.types Γ A, P.types Γ B, _,
       P.coercion Γ A B fun ρ _ hx => inc ρ.property hx⟩
 
 /-- Extra data for comparing a syntactic substitution with a *particular*
-model arrow. Both equations range over expressions, independently of
-typing. Term transport will follow from naturality of section values. -/
+model arrow. Both equations range over scoped expressions.
+Term transport will follow from naturality of section values. -/
 structure Change (P : Presentation I E) (Δ Γ : Context) (σ : Expr → Expr) where
   map : M.Subst (P.ctx Δ).1 (P.ctx Γ).1
-  types (A : Expr) : M.reindexTy map (P.ty Γ (E.trace Γ A)) = P.ty Δ (E.trace Δ (σ A))
-  values (t : Expr) : I.values.pull map (P.value Γ (E.trace Γ t)) = P.value Δ (E.trace Δ (σ t))
+  types (A : Expr) : InRange Γ A →
+    M.reindexTy map (P.ty Γ (E.trace Γ A)) = P.ty Δ (E.trace Δ (σ A))
+  values (t : Expr) : InRange Γ t →
+    I.values.pull map (P.value Γ (E.trace Γ t)) = P.value Δ (E.trace Δ (σ t))
 
 /-- Both expressions denote the same section, and their substitutions
 denote the pullback of that section. -/
 def Pulled {Δ : Context} {σ : Expr → Expr} (f : P.Change Δ Γ σ) (a b A : Expr) : Prop :=
-    ∃ s : Section M.toSplitComprehensionCat (P.ty Γ (E.trace Γ A)),
+    ∃ scope : InRange Γ A, ∃ s : Section M.toSplitComprehensionCat (P.ty Γ (E.trace Γ A)),
       I.TermDenotes Γ (P.ctx Γ) _ a s ∧ I.TermDenotes Γ (P.ctx Γ) _ b s ∧
-      let t := (I.comprehension.reindex f.map s).transport (f.types A)
+      let t := (I.comprehension.reindex f.map s).transport (f.types A scope)
       I.TermDenotes Δ (P.ctx Δ) _ (σ a) t ∧ I.TermDenotes Δ (P.ctx Δ) _ (σ b) t
 
 private theorem transport {Δ : Context} {σ : Expr → Expr} (f : P.Change Δ Γ σ)
@@ -187,13 +222,13 @@ private theorem transport {Δ : Context} {σ : Expr → Expr} (f : P.Change Δ �
     (ad : Derivable L (.convTerm Δ (σ a) (σ b) (σ A))) :
     P.Pulled f a b A := by
   have h : E.Typed Γ a A ∧ E.Same Γ a b := E.fundamental R d
-  have hs : InRange Γ a ∧ InRange Γ b := bounds d
-  have hd : InRange Δ (σ a) ∧ InRange Δ (σ b) := bounds ad
+  have hs : InRange Γ a ∧ InRange Γ b ∧ InRange Γ A := bounds d
+  have hd : InRange Δ (σ a) ∧ InRange Δ (σ b) ∧ InRange Δ (σ A) := bounds ad
   obtain ⟨s, ha⟩ := P.realize (E.trace Γ a) (E.trace Γ A) (fun ρ => h.1 ρ.property)
   have hb := ha.trans (congrArg (P.value Γ) (Evaluation.Same.trace_eq h.2))
-  refine ⟨s, P.denotes hs.1 ha, P.denotes hs.2 hb, P.denotes hd.1 ?_, P.denotes hd.2 ?_⟩
-  · rw [encode_transport, I.values.natural, ha, f.values]
-  · rw [encode_transport, I.values.natural, hb, f.values]
+  refine ⟨hs.2.2, s, P.denotes hs.1 ha, P.denotes hs.2.1 hb, P.denotes hd.1 ?_, P.denotes hd.2.1 ?_⟩
+  · rw [encode_transport, I.values.natural, ha, f.values a hs.1]
+  · rw [encode_transport, I.values.natural, hb, f.values b hs.2.1]
 where
   encode_transport {X} {U V : M.Ty X} (e : U = V) (s : Section M.toSplitComprehensionCat U) :
       I.values.encode (s.transport e) = I.values.encode s := by cases e; rfl
@@ -250,9 +285,9 @@ theorem boundary (P : Presentation I E) (R : D.Laws L.height) {φ : Tope} {l : L
   have e : E.Typed Γ (.coerce c A b) A ∧ E.Same Γ (.coerce c A b) a := E.fundamental R d
   have eq : E.trace Γ b = E.trace Γ (.coerce c A b) := funext fun ρ => (E.coerceVal ρ.val T A b).symm
   have mapped := (P.preserve _ _ inc s).trans (hs.trans (congrArg (P.value Γ) eq))
-  have range : InRange Γ (.coerce c A b) ∧ InRange Γ a := bounds d
-  exact ⟨_, s, P.coercion Γ T A inc, P.denotes (bounds hb) hs, P.denotes range.1 mapped,
-    P.denotes range.2 (mapped.trans (congrArg (P.value Γ) (Evaluation.Same.trace_eq e.2)))⟩
+  have range : InRange Γ (.coerce c A b) ∧ InRange Γ a ∧ InRange Γ A := bounds d
+  exact ⟨_, s, P.coercion Γ T A inc, P.denotes (bounds hb).1 hs, P.denotes range.1 mapped,
+    P.denotes range.2.1 (mapped.trans (congrArg (P.value Γ) (Evaluation.Same.trace_eq e.2)))⟩
 
 end Presentation
 
