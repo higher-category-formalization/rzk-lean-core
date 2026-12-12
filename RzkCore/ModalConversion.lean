@@ -31,6 +31,10 @@ theorem rebox_sub (e m : Mode) (D v : Tm) (s : Sub) :
     (rebox e m D v).sub s = rebox e m (D.sub s) (v.sub s) := by
   simp only [rebox, sub, ren, shift_up, up]
 
+/-- For ordinary Π and Σ, compare the two open codomains under the
+same declaration, as in TypeFunT and TypeSigmaT (Unify.hs, fbd8b267
+and 575d5954). Here the domains must coincide syntactically. Formation
+uses Has.pi and Has.sigma, with a single universe for the two bodies. -/
 inductive EqAt : Ctx → Tm → Tm → Tm → Prop where
   | step {Γ t r A} : Comparison Γ t r A → EqAt Γ t r A
   | eta {Γ e m D v} :
@@ -38,6 +42,12 @@ inductive EqAt : Ctx → Tm → Tm → Tm → Prop where
       EqAt Γ (rebox e m D v) v (.box m D)
   | symm {Γ t r A} : EqAt Γ r t A → EqAt Γ t r A
   | trans {Γ t u r A} : EqAt Γ t u A → EqAt Γ u r A → EqAt Γ t r A
+  | pi {Γ m D i B C j} :
+      Has (lock Γ m) D (.univ i) → EqAt (extend Γ m D) B C (.univ j) →
+      EqAt Γ (.pi m D B) (.pi m D C) (.univ (max i j))
+  | sigma {Γ m D i B C j} :
+      Has (lock Γ m) D (.univ i) → EqAt (extend Γ m D) B C (.univ j) →
+      EqAt Γ (.sigma m D B) (.sigma m D C) (.univ (max i j))
   | lam {Γ m D i b c B} :
       Has (lock Γ m) D (.univ i) → EqAt (extend Γ m D) b c B →
       EqAt Γ (.lam m D b) (.lam m D c) (.pi m D B)
@@ -61,6 +71,8 @@ theorem EqAt.typed (p : EqAt Γ t r A) : Has Γ t A ∧ Has Γ r A := by
   | eta _ left right => exact ⟨left, right⟩
   | symm _ ih => exact ih.symm
   | trans _ _ l r => exact ⟨l.1, r.2⟩
+  | pi dom _ ih => exact ⟨.pi dom ih.1, .pi dom ih.2⟩
+  | sigma dom _ ih => exact ⟨.sigma dom ih.1, .sigma dom ih.2⟩
   | lam dom _ ih => exact ⟨.lam dom ih.1, .lam dom ih.2⟩
   | letM left _ ih =>
     refine ⟨left, ?_⟩
@@ -78,6 +90,8 @@ theorem EqAt.subst (p : EqAt Γ t r A) (σ : Admissible Γ Δ s) :
     exact .eta adj (by rw [← rebox_sub]; exact left.subst σ) (right.subst σ)
   | symm _ ih => exact .symm (ih σ)
   | trans _ _ l r => exact .trans (l σ) (r σ)
+  | pi dom _ ih => exact .pi (dom.subst (σ.under _)) (ih (σ.bind _ _))
+  | sigma dom _ ih => exact .sigma (dom.subst (σ.under _)) (ih (σ.bind _ _))
   | lam dom _ ih => exact .lam (dom.subst (σ.under _)) (ih (σ.bind _ _))
   | letM left _ ih =>
     refine .letM (left.subst σ) ?_
@@ -91,8 +105,8 @@ theorem EqAt.subst (p : EqAt Γ t r A) (σ : Admissible Γ Δ s) :
 end
 
 /-- A step is either reflexivity or one head β comparison. Eta checks canonical
-reboxing at a right-adjoint mode. Lambda and modal let descend under a
-shared binder with all annotations fixed.
+reboxing at a right-adjoint mode. Π, Σ, lambda and modal let descend under
+a shared binder with all annotations fixed.
 General congruence supplies both terms to substitute, the binder declaration
 and the open body. Its result type is synthesized in the extended context. -/
 inductive Trace where
@@ -100,6 +114,8 @@ inductive Trace where
   | eta
   | symm (p : Trace)
   | trans (middle : Tm) (p q : Trace)
+  | pi (p : Trace)
+  | sigma (p : Trace)
   | lam (p : Trace)
   | letM (p : Trace)
   | congr (m : Mode) (left right holeType body : Tm) (p : Trace)
@@ -118,6 +134,16 @@ inductive Bounded (h : Nat) : Ctx → Tm → Tm → Tm → Trace → Prop where
   | symm {Γ t r A p} : Bounded h Γ r t A p → Bounded h Γ t r A (.symm p)
   | trans {Γ t u r A p q} : Bounded h Γ t u A p → Bounded h Γ u r A q →
       Bounded h Γ t r A (.trans u p q)
+  | pi {Γ m D i B C j p} :
+      Has (lock Γ m) D (.univ i) → Safe h (lock Γ m) D →
+      Bounded h (extend Γ m D) B C (.univ j) p →
+      Safe h Γ (.pi m D B) → Safe h Γ (.pi m D C) →
+      Bounded h Γ (.pi m D B) (.pi m D C) (.univ (max i j)) (.pi p)
+  | sigma {Γ m D i B C j p} :
+      Has (lock Γ m) D (.univ i) → Safe h (lock Γ m) D →
+      Bounded h (extend Γ m D) B C (.univ j) p →
+      Safe h Γ (.sigma m D B) → Safe h Γ (.sigma m D C) →
+      Bounded h Γ (.sigma m D B) (.sigma m D C) (.univ (max i j)) (.sigma p)
   | lam {Γ m D i b c B p} :
       Has (lock Γ m) D (.univ i) → Safe h (lock Γ m) D →
       Bounded h (extend Γ m D) b c B p →
@@ -146,6 +172,8 @@ theorem Bounded.eqAt (p : Bounded h Γ t r A tr) : EqAt Γ t r A := by
   | eta adj left right _ _ => exact .eta adj left right
   | symm _ ih => exact .symm ih
   | trans _ _ l r => exact .trans l r
+  | pi dom _ _ _ _ ih => exact .pi dom ih
+  | sigma dom _ _ _ _ ih => exact .sigma dom ih
   | lam dom _ _ _ _ ih => exact .lam dom ih
   | letM left _ _ _ ih => exact .letM left ih
   | congr dom _ _ body _ same _ _ ih => exact .congr dom ih body same
@@ -156,6 +184,8 @@ theorem Bounded.safe (p : Bounded h Γ t r A tr) : Safe h Γ t ∧ Safe h Γ r :
   | eta _ _ _ l r => exact ⟨l, r⟩
   | symm _ ih => exact ih.symm
   | trans _ _ l r => exact ⟨l.1, r.2⟩
+  | pi _ _ _ l r _
+  | sigma _ _ _ l r _
   | lam _ _ _ l r _ => exact ⟨l, r⟩
   | letM _ _ l r _ => exact ⟨l, r⟩
   | congr _ _ _ _ _ _ l r _ => exact ⟨l, r⟩
@@ -176,6 +206,20 @@ def check (h : Nat) (Γ : Ctx) (t r A : Tm) : Trace → Bool
     | _ => false
   | .symm p => check h Γ r t A p
   | .trans u p q => check h Γ t u A p && check h Γ u r A q
+  | .pi p =>
+    match t, r with
+    | .pi m D B, .pi n E C =>
+      decide (m = n ∧ D = E) && endpoints h Γ t r A && audit h (lock Γ m) D &&
+        (level (infer (extend Γ m D) B)).any fun j =>
+          check h (extend Γ m D) B C (.univ j) p
+    | _, _ => false
+  | .sigma p =>
+    match t, r with
+    | .sigma m D B, .sigma n E C =>
+      decide (m = n ∧ D = E) && endpoints h Γ t r A && audit h (lock Γ m) D &&
+        (level (infer (extend Γ m D) B)).any fun j =>
+          check h (extend Γ m D) B C (.univ j) p
+    | _, _ => false
   | .lam p =>
     match t, r, A with
     | .lam m D b, .lam n E c, .pi k F B =>
@@ -217,6 +261,18 @@ theorem check_sound (ok : check h Γ t r A tr) : Bounded h Γ t r A tr := by
   | trans _ _ _ ih₁ ih₂ =>
     rw [check, Bool.and_eq_true] at ok
     exact .trans (ih₁ ok.1) (ih₂ ok.2)
+  | pi _ ih | sigma _ ih =>
+    rw [check.eq_def] at ok
+    dsimp only at ok
+    split at ok <;> try contradiction
+    simp only [endpoints, Bool.and_eq_true, decide_eq_true_eq, Option.any_eq_true, and_assoc] at ok
+    obtain ⟨rfl, rfl, ty, _, l, r, dom, j, hj, sub⟩ := ok
+    simp only [infer, hj, Option.bind_eq_some_iff, Option.map_some, Option.some.injEq,
+      level_iff] at ty
+    obtain ⟨i, hi, rfl⟩ := ty
+    first
+    | exact .pi (infer_sound hi) (audit_sound dom) (ih sub) (audit_sound l) (audit_sound r)
+    | exact .sigma (infer_sound hi) (audit_sound dom) (ih sub) (audit_sound l) (audit_sound r)
   | lam _ ih =>
     rw [check.eq_def] at ok
     dsimp only at ok

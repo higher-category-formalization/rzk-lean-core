@@ -261,3 +261,18 @@ isolates the argument lock, so making the variable
 [inaccessible](consume-inaccessible.rzk) fails at the argument on line 6.
 The ordered checker retains the certificates through `CheckedAt.localValid`.
 These commands have no global references.
+
+### Comparing dependent codomains
+
+For [Π](binder-pi.rzk) and [Σ](binder-sigma.rzk), the two open bodies
+apply the same family to a boxed index. Under the binder, the identity
+application and the flat let both reduce to the bound variable. Replacing
+that variable by an outer constant or changing the family breaks the
+comparison. Separate controls fix a constant body and change only the
+binder mode.
+
+The [Lean traces](../full-verify/ModalBinders.lean) require the same
+mode, syntactically identical domain and one universe level for both
+bodies. They check the domain under its lock and the bodies in the
+extended context. This rule covers ordinary type binders. It does not
+transport a body across a converted domain.

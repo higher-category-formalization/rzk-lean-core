@@ -1079,6 +1079,20 @@
       ]
     },
     {
+      "id": "full-verify/ModalBinders",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/ModalBinders.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
       "id": "full-verify/ModalApplication",
       "checker": "lean",
       "mode": "bounded",
@@ -1425,6 +1439,16 @@
     {"local": "../modal/consume-inaccessible.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnaccessibleVar", "line": 6, "column": 12, "contains": "variable a is inaccessible in the current modal context\n  declared modality: _id\n  current locks:      ♭"}},
     {"local": "../modal/consume-accessible.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/consume-wrong-output.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 6, "column": 3, "contains": "cannot unify term\n  b\nwith term\n  a"}},
+    {"local": "../modal/binder-pi.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/binder-pi-constant.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 6, "column": 6, "contains": "cannot unify term\n  z\nwith term\n  x"}},
+    {"local": "../modal/binder-pi-mode.rzk", "expected": {"outcome": "reject", "code": "TypeErrorModalityMismatch", "line": 6, "column": 6, "contains": "cannot unify function types with different parameter modalities\n  expected: _id\n  actual:   ♭"}},
+    {"local": "../modal/binder-pi-same-mode.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/binder-pi-family.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 6, "column": 6, "contains": "cannot unify term\n  Q\nwith term\n  P"}},
+    {"local": "../modal/binder-sigma.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/binder-sigma-constant.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 6, "column": 6, "contains": "cannot unify term\n  z\nwith term\n  x"}},
+    {"local": "../modal/binder-sigma-mode.rzk", "expected": {"outcome": "reject", "code": "TypeErrorModalityMismatch", "line": 6, "column": 6, "contains": "cannot unify dependent pair types with different parameter modalities\n  expected: _id\n  actual:   ♭"}},
+    {"local": "../modal/binder-sigma-same-mode.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/binder-sigma-family.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 6, "column": 6, "contains": "cannot unify term\n  Q\nwith term\n  P"}},
     {"local": "../modal/idx-flat.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/idx-flat-motive.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 8, "column": 9, "contains": "cannot unify term\n  i\nwith term\n  north"}},
     {"local": "../modal/idx-flat-branch.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 9, "column": 20, "contains": "cannot unify term\n  north\nwith term\n  stop"}},
