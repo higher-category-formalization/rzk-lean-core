@@ -1,0 +1,19 @@
+#lang rzk-1
+
+#data nat := zero | suc (n : nat)
+  eliminate with ind-nat : (C : nat → U) → C zero → ((n : nat) → C n → C (suc n)) → (n : nat) → C n
+#check ind-nat : (C : nat → U) → C zero → ((n : nat) → C n → C (suc n)) → (n : nat) → C n
+#data vec (A : U) : nat → U :=
+  nil : vec A zero
+  | cons (n : nat) (x : A) (xs : vec A n) : vec A (suc n)
+
+#check ind-vec : (A : U) → (C : (n : nat) → vec A n → U) → C zero (nil A)
+  → ((n : nat) → (x : A) → (xs : vec A n) → C n xs → C (suc n) (cons A n x xs))
+  → (n : nat) → (xs : vec A n) → C n xs
+#data tree : nat → U :=
+  tip (n : nat) : tree n
+  | graft (n : nat) (p : tree n) (m : nat) (e : m = n) (q : tree m) : tree n
+#check ind-tree : (C : (n : nat) → tree n → U) → ((n : nat) → C n (tip n))
+  → ((n : nat) → (p : tree n) → C n p → (m : nat) → (e : m = n) → (q : tree m) → C m q
+     → C n (graft n p m e q)) → (i : nat) → (t : tree i) → C i t
+#check rec-vec : (A : U) → (C : nat → U) → C zero → ((n : nat) → (x : A) → (xs : vec A n) → C n → C (suc n)) → (n : nat) → (xs : vec A n) → C n
