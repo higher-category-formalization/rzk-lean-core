@@ -132,6 +132,7 @@ example : (G .op .id .op).oppositeFace 0 = none := rfl
 example : infer ((G .op .op .id).lock .op).terms (q 0) = none := rfl
 example : infer ((G .op .op .op).lock .op).terms (q 0) = some .unitType := rfl
 example : infer (((G .op .op .id).lock .op).lock .op).terms (q 0) = some .unitType := rfl
+example : (Atom.eq (.coord 0 false) .one).inv = .eq .zero (.coord 0 true) := rfl
 example : Point.zero.flip = .one := rfl
 example : Point.one.flip = .zero := rfl
 

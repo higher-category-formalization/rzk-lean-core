@@ -599,7 +599,8 @@ theorem verify_sound {tel r} (h : verify tel t r A = true) :
 
 A negative occurrence denotes the flipped coordinate. It is not a
 second variable in the telescope. An opposite comparison exchanges
-the two sides of an inequality as it flips the coordinates.
+both operands as it flips the coordinates, including for equality
+as in Eval.hs invOf.
 -/
 
 inductive Point where
@@ -628,7 +629,7 @@ inductive Atom where
 
 def Atom.inv : Atom → Atom
   | .le x y => .le y.flip x.flip
-  | .eq x y => .eq x.flip y.flip
+  | .eq x y => .eq y.flip x.flip
 
 def Atom.check (Ξ : Layer Cube) : Atom → Bool
   | .le x y | .eq x y => x.check Ξ && y.check Ξ

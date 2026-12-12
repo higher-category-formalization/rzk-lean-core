@@ -14,7 +14,7 @@ under `rzk/src/Rzk/TypeCheck/`.
   Local cube slots, face hypotheses and term slots all accumulate the
   same lock. To invert a directed atom, check access to the face and each
   coordinate under opposite, exchange endpoints, flip variable polarity
-  and reverse inequalities. Double opposite restores all three layers.
+  and reverse both comparisons (including equality, as in `Eval.hs` 1633–1655). Double opposite restores all three layers.
   General modal tope entailment remains Hub #702.
 * `Judgements.hs` 1829–1866 checks a modal let. Its scrutinee has type
   `box m A` under lock e. Its motive B is a type in a context extended
