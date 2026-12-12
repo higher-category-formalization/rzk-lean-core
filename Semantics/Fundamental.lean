@@ -371,6 +371,24 @@ theorem fundamental (E : Evaluation D L) (R : D.Laws L.height)
     · intro ρ s
       rw [E.lamVal, E.lamVal]
       exact R.lamExt fun _ hx => e.2 (E.extend s hx)
+  | fstCongr _ e =>
+    constructor
+    · intro ρ s
+      have h := e.1 s
+      rw [E.sigmaVal] at h
+      rw [E.fstVal]
+      exact R.first h
+    · intro ρ s
+      rw [E.fstVal, E.fstVal, e.2 s]
+  | sndCongr _ _ _ e _ =>
+    constructor
+    · intro ρ s
+      have h := e.1 s
+      rw [E.sigmaVal] at h
+      rw [E.sndVal, E.single, E.fstVal]
+      exact R.second h
+    · intro ρ s
+      rw [E.sndVal, E.sndVal, e.2 s]
   | appCongrAt _ _ _ _ funEq argEq _ =>
     refine ⟨Typed.applyPi R funEq.1 argEq.1, ?_⟩
     intro ρ s

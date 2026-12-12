@@ -470,6 +470,16 @@ theorem Derivable.reindexCube {limits : UniverseLimits} {j : Judgment} (h : Deri
   | @lamCongr ctx A B a b l k _ _ _ ihA ihB ihEq =>
       let under := map.withTerm A
       exact .lamCongr (ihA map) (ihB under) (ihEq under)
+  | fstCongr _ ih => exact .fstCongr (ih map)
+  | @sndCongr ctx A B p q l _ _ same ih ihe =>
+      change ShapeContextMap Δ ctx at map
+      have e := ihe map
+      have stable := same.imp (congrArg (fun C => C.substCube map.cubes))
+        (fun h => Expr.transportTarget_substCube h map.cubes)
+      simp only [Judgment.reindexCube] at e ⊢
+      erw [Expr.substTerm_single_substCube map.cubes B (.fst p)] at e stable ⊢
+      erw [Expr.substTerm_single_substCube map.cubes B (.fst q)] at e stable
+      exact .sndCongr (ih map) e stable
   | @appCongrAt ctx A B f g a b l _ _ _ same ihf iha ihe =>
       change ShapeContextMap Δ ctx at map
       have e := ihe map
