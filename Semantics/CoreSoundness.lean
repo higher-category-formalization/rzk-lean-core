@@ -88,6 +88,10 @@ private theorem bounds {j : Judgment} (d : Derivable L j) : Bounds j := by
     | 0 => exact hp.1
     | 1 => exact hy.1
     | i + 2 => exact decide_eq_true (Nat.lt_of_succ_lt_succ (Nat.lt_of_succ_lt_succ hi))
+  case shapeAppCongr sorted _ _ e =>
+    exact ⟨⟨e.1, by rw [inferCubeType_complete sorted]; rfl⟩,
+      ⟨e.2.1, by rw [inferCubeType_complete sorted]; rfl⟩,
+      Expr.checkScope_substCube (.single sorted) e.2.2.2⟩
   case appCongr ha e =>
     exact ⟨⟨e.1, ha.1⟩, ⟨e.2.1, ha.1⟩, Expr.checkScope_substTerm (TermSubst.single_scoped ha.1) e.2.2.2⟩
 

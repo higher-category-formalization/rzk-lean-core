@@ -364,6 +364,17 @@ private theorem Derivable.reindexTerms {limits : UniverseLimits} (action : TermA
       simp only [Judgment.substTerm, Judgment.context, Context.withCubeGuard, Context.substCube,
         Expr.atCubeVar_substTerm] at e
       exact e
+  | @shapeAppCongr ctx J φ A f g arg sorted _ hφ ih =>
+      change action.map ctx Δ τ at map
+      change Derivable limits (.termEq (ctx.retype Δ) (.shapeApp (f.substTerm ctx.cubes τ) arg)
+        (.shapeApp (g.substTerm ctx.cubes τ) arg)
+        ((A.substCube (CubeSubst.single sorted)).substTerm ctx.cubes τ))
+      exact (Expr.substCube_single_after_term sorted A τ).symm ▸
+        Derivable.shapeAppCongr (ctx := ctx.retype Δ) sorted (ih map) hφ
+  | forgetCongr _ _ _ ihA ihR e => exact .forgetCongr (ihA map) (ihR map) (e map)
+  | forgetIntro _ _ _ _ ihA ihR iht ihu => exact .forgetIntro (ihA map) (ihR map) (iht map) (ihu map)
+  | restrictExt _ _ _ _ _ ihA ihR iht ihu e =>
+      exact .restrictExt (ihA map) (ihR map) (iht map) (ihu map) (e map)
   | castCongr _ _ ihType ihTerm => exact .castCongr (ihType map) (ihTerm map)
   | termCover _ _ hLeft hRight hcover iha ihb ihLeft ihRight =>
       exact .termCover (iha map) (ihb map)

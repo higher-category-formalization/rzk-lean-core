@@ -491,6 +491,19 @@ theorem Derivable.reindexCube {limits : UniverseLimits} {j : Judgment} (h : Deri
       simp only [Judgment.reindexCube, under, ShapeContextMap.withGuard] at e
       erw [Expr.atCubeVar_substCube f J map.cubes, Expr.atCubeVar_substCube g J map.cubes] at e
       exact e
+  | @shapeAppCongr ctx J φ A f g arg sorted _ hφ ih =>
+      change ShapeContextMap Δ ctx at map
+      change Derivable limits (.termEq Δ
+        (.shapeApp (f.substCube map.cubes) (arg.subst map.cubes))
+        (.shapeApp (g.substCube map.cubes) (arg.subst map.cubes))
+        ((A.substCube (CubeSubst.single sorted)).substCube map.cubes))
+      have reindexed := Derivable.shapeAppCongr (sorted.subst map.cubes) (ih map)
+        (Tope.subst_inst map.cubes sorted φ ▸ map.mapEntails hφ)
+      exact (Expr.substCube_inst map.cubes sorted A).symm ▸ reindexed
+  | forgetCongr _ _ _ ihA ihR e => exact .forgetCongr (ihA map) (ihR map) (e map)
+  | forgetIntro _ _ _ _ ihA ihR iht ihu => exact .forgetIntro (ihA map) (ihR map) (iht map) (ihu map)
+  | restrictExt _ _ _ _ _ ihA ihR iht ihu e =>
+      exact .restrictExt (ihA map) (ihR map) (iht map) (ihu map) (e map)
   | castCongr _ _ ihType ihTerm => exact .castCongr (ihType map) (ihTerm map)
   | termCover _ _ hLeft hRight hcover iha ihb ihLeft ihRight =>
       exact .termCover (iha map) (ihb map)

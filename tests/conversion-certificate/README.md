@@ -98,3 +98,15 @@ type, orientation, supplied level bound or child list. The second fixture
 distinguishes maps with identical endpoints. See the [additional model
 hypotheses](../../Semantics/Initial.md). These tests do not replay the
 whole source declaration or discharge the FunExt argument.
+
+## Comparing restricted sections
+
+Run `lake env lean -DwarningAsError=true tests/conversion-certificate/RestrictionComparison.lean`
+after the build. In the first example the guard is instantiated to
+`t = t`, while the restriction has face `t = 0`. A comparison at a
+generic point uses ordinary β, same-point shape application congruence,
+shape β and the explicit forget. Asking for boundary computation instead
+fails. The second example reflects a comparison between two distinct
+expressions through the very same forget. Both memberships are checked
+separately. Mutations change the sort, guard evidence, restriction,
+membership or equality and must be rejected.

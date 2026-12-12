@@ -40,6 +40,13 @@ private theorem Derivable.equalityFormation {limits : UniverseLimits} {j : Judgm
   case appCongr _ ha ihEq _ => exact ⟨.piApp ihEq.1 ha, .piApp ihEq.2 ha⟩
   case piEta _ _ hf hg _ _ _ _ _ _ => exact ⟨hf, hg⟩
   case shapeEta _ hf hg _ _ _ _ _ => exact ⟨hf, hg⟩
+  case shapeAppCongr sorted _ onGuard e =>
+    exact ⟨.shapeApp sorted e.1 onGuard, .shapeApp sorted e.2 onGuard⟩
+  case forgetCongr hA hR _ _ _ e =>
+    exact ⟨.coerceApp (.restrictForget hR) hA e.1, .coerceApp (.restrictForget hR) hA e.2⟩
+  case forgetIntro hA hR ht hu _ _ _ _ =>
+    exact ⟨.coerceApp (.restrictForget hR) hA ht, hu⟩
+  case restrictExt _ _ ht hu _ _ _ _ _ _ => exact ⟨ht, hu⟩
   case castCongr hType _ ihType ihTerms =>
     exact ⟨.coerceApp (.subConv hType) ihType.2 ihTerms.1,
       .coerceApp (.subConv hType) ihType.2 ihTerms.2⟩

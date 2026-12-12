@@ -39,6 +39,10 @@ inductive ConversionRule where
   | appCongr (A B f g arg : Expr)
   | piEta (A B f g : Expr) (dom cod : Level)
   | shapeEta (J : Cube) (guard : Tope) (A f g : Expr) (level : Level)
+  | shapeAppCongr (J : Cube) (guard : Tope) (A f g : Expr) (arg : CubeTerm) (onGuard : TopeCert)
+  | forgetCongr (A : Expr) (face : Tope) (a t u : Expr) (level : Level)
+  | forgetIntro (A : Expr) (face : Tope) (a t : Expr) (level : Level)
+  | restrictExt (A : Expr) (face : Tope) (a t u : Expr) (level : Level)
   | castCongr (A B a b : Expr) (level : Level)
   | cover (A a b : Expr) (left right : Tope) (coverage : TopeCert)
   | piBeta (A B body arg : Expr) (dom cod : Level)
@@ -188,6 +192,33 @@ private def compileRule (limits : UniverseLimits) (ctx : Context) : ConversionRu
          .hasType ctx f (.shapePi J φ A), .hasType ctx g (.shapePi J φ A),
          .termEq (ctx.withCubeGuard J φ) (f.atCubeVar J ctx.cubes) (g.atCubeVar J ctx.cubes) A],
         fun ⟨hA, hf, hg, e, _⟩ => .shapeEta hA hf hg e⟩
+  | .shapeAppCongr J φ A f g arg cert =>
+      if sorted : checkCubeTyping ctx.cubes arg J = true then
+        let argument := CubeSubst.single (checkCubeTyping_sound sorted)
+        if h : verifyTopeCert ctx.cubes ctx.topes cert (φ.subst argument) = true then
+          some ⟨.termEq ctx (.shapeApp f arg) (.shapeApp g arg) (A.substCube argument),
+            [.termEq ctx f g (.shapePi J φ A)],
+            fun ⟨e, _⟩ => .shapeAppCongr (checkCubeTyping_sound sorted) e (verifyTopeCert_sound h)⟩
+        else none
+      else none
+  | .forgetCongr A φ a t u l =>
+      let R := Expr.restrict A φ a
+      let c := Expr.lam R (.var 0)
+      some ⟨.termEq ctx (.coerce c A t) (.coerce c A u) A,
+        [.isType ctx A l, .isType ctx R l, .termEq ctx t u R],
+        fun ⟨hA, hR, e, _⟩ => .forgetCongr hA hR e⟩
+  | .forgetIntro A φ a t l =>
+      let R := Expr.restrict A φ a
+      some ⟨.termEq ctx (.coerce (.lam R (.var 0)) A t) t A,
+        [.isType ctx A l, .isType ctx R l, .hasType ctx t R, .hasType ctx t A],
+        fun ⟨hA, hR, ht, hu, _⟩ => .forgetIntro hA hR ht hu⟩
+  | .restrictExt A φ a t u l =>
+      let R := Expr.restrict A φ a
+      let c := Expr.lam R (.var 0)
+      some ⟨.termEq ctx t u R,
+        [.isType ctx A l, .isType ctx R l, .hasType ctx t R, .hasType ctx u R,
+          .termEq ctx (.coerce c A t) (.coerce c A u) A],
+        fun ⟨hA, hR, ht, hu, e, _⟩ => .restrictExt hA hR ht hu e⟩
   | .castCongr A B a b l =>
       some ⟨.termEq ctx (a.cast A B) (b.cast A B) B, [.typeEq ctx A B l, .termEq ctx a b A],
         fun ⟨eqType, eqTerms, _⟩ => .castCongr eqType eqTerms⟩
