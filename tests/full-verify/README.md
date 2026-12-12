@@ -19,6 +19,7 @@ open for comparison as the language grows.
 | Ordinary contexts, scope, variables, stratified universes, Π, Σ, identity | `Rule.core` through `Verify.compile` at the instance valuation | Formation at the successor succeeds. A self-membership tree fails at its formation premise. The full Hurkens fixture runs with safety off and in error mode on the release pin. |
 | Unit, ordinary let, Σ second-component conversion | `unitType`, `unit`, `letTerm`, `fstBeta`, `sndConvert` | Empty stack, missing extension and substitution in the typed body and transport to a nonconstant identity fiber |
 | Directed cubes, guarded Π, one boundary, binary covered split, empty elimination | Shared shape, restriction and split plans plus `recBot` | Empty versus inhabited context, wrong face on a conversion dependency |
+| [Bounded tope families](TopeFamily.lean) | Ordered `topeFamily` checks a closed local application. Its inclusion proof uses only the original bound. | Widening, forbidden narrowing, clipping, ambient assumptions, wrong point and dependent result |
 | [Ordinary pattern binders](../patterns/README.md) and [realized points](../realization/README.md) | `binder`, `shapePoint` | Projection order, a discarded subject, the point guard, constancy of a recursion family and collisions with earlier declarations |
 | [Resolved guarded matches](../realization/README.md#resolved-point-matches) | `shapeMatch`, [ordered Shape](../realization/README.md#ordered-shape-declaration) | Generic guarded method, exact earlier keys, proof versus conversion references, [specialization at the point](ShapeMatch.lean) |
 | [Finite face systems](../recor/README.md) and [restrictions](../restriction/README.md) | `faceList`, `facePairs`, `boundaries`, `restrictedCase`, `commonCase`, `boundaryChange` | Admission of live faces, coverage, overlap equations, branch-local pruning, repeated terms, weakening versus invariant comparison |
@@ -383,3 +384,26 @@ synthetic coverage problems. A redundant empty face can be useful
 there. That check alone no longer admits a binary ordered command.
 The converted and finite cover commands keep their existing point
 requirements. General contradiction search is outside this fragment.
+
+## Bounded tope families
+
+Both pinned copies of `TypeCheck/Unify.hs` compare the bounds of
+functions into TOPE covariantly. From `t ≡ 0₂` one may widen to
+`TOP`. The reverse comparison fails even if the current local faces
+or the body could prove the endpoint. The application retains both
+the original bound and the concrete body under the wider bound.
+The test replays the function first, checks the sorted argument
+and the entire guard, and compares the substituted result exactly.
+
+The pinned `happy-subtype-variance-tope-family` and
+`ill-subtype-variance-tope-family` cases compare the direction inside
+an enclosing function domain. The independent Lean controls isolate
+the family rule itself. In `ill-tope-family-domain-non-instance`, a
+body returning TOP on the empty domain cannot be applied to obtain
+an arbitrary type. The Lean test accepts the function and rules out
+every certificate for that point in the unrestricted context.
+The same application is valid under BOT.
+
+This command consumes a resolved concrete family. Inferring family
+parameters, inserting bounds in source syntax and reproducing warnings
+remain separate. The local proof uses no declaration references.
