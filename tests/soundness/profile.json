@@ -20,8 +20,8 @@
       "theorem": "verifyTopeCert_sound",
       "lean": "full-verify/Faces",
       "rzk": {"pin": "postfix", "mode": "off", "accept": "recor/release-probe-cover", "reject": "recor/release-probe-left"},
-      "resolved": "Scoped certificates with directed totality and local disjunction.",
-      "gap": "Release solver completeness and general domain insertion.",
+      "resolved": "Scoped certificates with directed totality and local disjunction. Resolved tope families widen covariantly from just the source bound. Shape application retains that bound and the body.",
+      "gap": "Release solver completeness, abstract family variables, implicit domain insertion and warning generation.",
       "model": "Sound for the directed interval interface."
     },
     {
