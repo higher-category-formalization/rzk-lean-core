@@ -1079,6 +1079,20 @@
       ]
     },
     {
+      "id": "full-verify/ModalBottom",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/ModalBottom.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
       "id": "full-verify/ModalProjection",
       "checker": "lean",
       "mode": "bounded",
@@ -1581,6 +1595,35 @@
     {"local": "../modal/site-absurd.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/site-absurd-and.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/site-miss.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 19, "contains": "local context is not included in (does not entail) the tope\n  i ≡ 0₂ ∨ i ≡ 1₂ ∨ ⊥\nin local context (normalised)\n  ⊤ : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE"}},
+    {"local": "../modal/absurd-nested.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/absurd-nested-op.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 21, "contains": "local context is not included in (does not entail) the tope\n  ⊥\nin local context (normalised)\n  ⊤ : TOPE\n  ⊤ : TOPE"}},
+    {"local": "../modal/absurd-nested-clash.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/absurd-hidden-live.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 20, "contains": "local context is not included in (does not entail) the tope\n  ⊥\nin local context (normalised)\n  ♯ (0₂ ≡ 1₂ ∨ ⊤) : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE"}},
+    {"local": "../modal/absurd-both-dead.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/absurd-clash-flat.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/absurd-flat-hidden.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 20, "contains": "local context is not included in (does not entail) the tope\n  ⊥\nin local context (normalised)\n  ⊤ : TOPE"}},
+    {"local": "../modal/absurd-live-hidden.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 13, "contains": "local context is not included in (does not entail) the tope\n  ⊥\nin local context (normalised)\n  ♯ (0₂ ≡ 1₂) ∧ ⊤ : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE"}},
+    {"local": "../modal/absurd-id.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/absurd-op.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/absurd-flat.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/absurd-sharp.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/absurd-sharp-id.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 13, "contains": "local context is not included in (does not entail) the tope\n  ⊥\nin local context (normalised)\n  ♯ ⊥ : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE"}},
+    {"local": "../modal/absurd-sharp-op.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 21, "contains": "local context is not included in (does not entail) the tope\n  ⊥\nin local context (normalised)\n  ⊤ : TOPE\n  ⊤ : TOPE"}},
+    {"local": "../modal/absurd-sharp-flat.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 20, "contains": "local context is not included in (does not entail) the tope\n  ⊥\nin local context (normalised)\n  ⊤ : TOPE"}},
+    {"local": "../modal/absurd-sharp-sharp.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/absurd-sharp-sharp-flat.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/absurd-sharp-flat-sharp.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 27, "contains": "local context is not included in (does not entail) the tope\n  ⊥\nin local context (normalised)\n  ⊤ : TOPE"}},
+    {"local": "../modal/absurd-sharp-op-sharp.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/absurd-live.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 20, "contains": "local context is not included in (does not entail) the tope\n  ⊥\nin local context (normalised)\n  ⊤ : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE"}},
+    {"local": "../modal/absurd-hidden.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 21, "contains": "local context is not included in (does not entail) the tope\n  ⊥\nin local context (normalised)\n  ⊤ : TOPE\n  ⊤ : TOPE"}},
+    {"local": "../modal/absurd-both.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/absurd-either.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 21, "contains": "local context is not included in (does not entail) the tope\n  ⊥\nin local context (normalised)\n  ⊤ : TOPE\n  ⊤ : TOPE"}},
+    {"local": "../modal/absurd-clash.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/absurd-plain-clash.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/absurd-local.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 21, "contains": "local context is not included in (does not entail) the tope\n  ⊥\nin local context (normalised)\n  ♯ ⊥ : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE"}},
+    {"local": "../modal/absurd-hidden-first.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 13, "contains": "local context is not included in (does not entail) the tope\n  ⊥\nin local context (normalised)\n  ♯ ⊥ ∧ 0₂ ≡ 1₂ : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE"}, "postfix": {"outcome": "accept"}},
+    {"local": "../modal/absurd-hidden-last.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/absurd-hidden-only.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 13, "contains": "local context is not included in (does not entail) the tope\n  ⊥\nin local context (normalised)\n  ♯ ⊥ ∧ ⊤ : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE"}},
     {"local": "../modal/idx-flat.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/idx-flat-motive.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 8, "column": 9, "contains": "cannot unify term\n  i\nwith term\n  north"}},
     {"local": "../modal/idx-flat-branch.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 9, "column": 20, "contains": "cannot unify term\n  north\nwith term\n  stop"}},

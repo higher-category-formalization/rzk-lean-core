@@ -1,0 +1,4 @@
+#lang rzk-1
+
+#def absurd-op : (t : 1 | BOT) -> _op Unit
+  := \ _ -> mod _op recBOT

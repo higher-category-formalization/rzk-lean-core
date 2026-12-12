@@ -1,0 +1,4 @@
+#lang rzk-1
+
+#def absurd-sharp : (t : 1 | BOT) -> _# Unit
+  := \ _ -> mod _# recBOT

@@ -1,0 +1,4 @@
+#lang rzk-1
+
+#def absurd-flat-hidden : (t : 1 | _# (0_2 === 1_2)) -> _b Unit
+  := \ _ -> mod _b recBOT

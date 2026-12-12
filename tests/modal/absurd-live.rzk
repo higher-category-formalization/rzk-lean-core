@@ -1,0 +1,4 @@
+#lang rzk-1
+
+#def absurd-live : (t : 1 | TOP) -> _# Unit
+  := \ _ -> mod _# recBOT

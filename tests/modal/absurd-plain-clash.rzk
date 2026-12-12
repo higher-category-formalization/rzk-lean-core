@@ -1,0 +1,4 @@
+#lang rzk-1
+
+#def absurd-plain-clash : (t : 1 | (0_2 === 1_2)) -> _op Unit
+  := \ _ -> mod _op recBOT
