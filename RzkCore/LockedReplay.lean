@@ -20,6 +20,9 @@ For the subject itself, the occurrence check below also sees its successor. -/
 def fits (h : Nat) : Tm → Bool
   | .univ i => decide (i < h)
   | .var _ | .unitType | .unit => true
+  | .identity A a x => fits h A && fits h a && fits h x
+  | .refl A a => fits h A && fits h a
+  | .idJ A a C d x p => fits h A && fits h a && fits h C && fits h d && fits h x && fits h p
   | .box _ A | .intro _ A => fits h A
   | .pi _ A B | .sigma _ A B | .lam _ A B | .app _ A B => fits h A && fits h B
   | .pair _ A B a b | .letM _ _ A B a b => fits h A && fits h B && fits h a && fits h b
@@ -29,6 +32,12 @@ which it is actually checked. -/
 def occurrences (Γ : Ctx) (t : Tm) : List (Ctx × Tm) :=
   (Γ, t) :: match t with
   | .var _ | .univ _ | .unitType | .unit => []
+  | .identity A a x => occurrences Γ A ++ occurrences Γ a ++ occurrences Γ x
+  | .refl A a => occurrences Γ A ++ occurrences Γ a
+  | .idJ A a C d x p =>
+      occurrences Γ A ++ occurrences Γ a ++
+      occurrences (extend (extend Γ .id A) .id (Tm.pathBinder A a)) C ++
+      occurrences Γ d ++ occurrences Γ x ++ occurrences Γ p
   | .box m A | .intro m A => occurrences (lock Γ m) A
   | .pi m A B | .sigma m A B | .lam m A B =>
       occurrences (lock Γ m) A ++ occurrences (extend Γ m A) B

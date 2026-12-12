@@ -7,6 +7,11 @@ Rzk fbd8b2676c1aeabdad4ec3fc4df8b0948218584a,
 TypeCheck/Context.hs (ModeTheory, applyModality), and
 docs/docs/en/reference/modalities.rzk.md. Entries are local.
 The same lock operation applies separately to all three layers.
+
+Identity uses TypeCheck/Judgements.hs (TypeId, Refl, IdJ, motiveType)
+and TypeCheck/Eval.hs (IdJT) at that revision and
+575d5954fec92e539f05511b2c7c1c9c3bc1ddf1. Carriers are explicit.
+The checked motive is the body of the two ordinary abstractions.
 -/
 
 namespace RzkCore.Modal
@@ -51,6 +56,11 @@ inductive Tm where
   | univ (l : Nat)
   | unitType
   | unit
+  | identity (A a x : Tm)
+  | refl (A a : Tm)
+  /-- Based path induction. The motive C binds z : A then q : a = z.
+  The base case d, endpoint x and path p all live in the original context. -/
+  | idJ (A a C d x p : Tm)
   | box (m : Mode) (A : Tm)
   | intro (m : Mode) (t : Tm)
   | pi (m : Mode) (A B : Tm)
@@ -75,6 +85,10 @@ def ren (r : Ren) : Tm → Tm
   | .univ l => .univ l
   | .unitType => .unitType
   | .unit => .unit
+  | .identity A a x => .identity (A.ren r) (a.ren r) (x.ren r)
+  | .refl A a => .refl (A.ren r) (a.ren r)
+  | .idJ A a C d x p =>
+      .idJ (A.ren r) (a.ren r) (C.ren (lift (lift r))) (d.ren r) (x.ren r) (p.ren r)
   | .box m A => .box m (A.ren r)
   | .intro m x => .intro m (x.ren r)
   | .pi m A B => .pi m (A.ren r) (B.ren (lift r))
@@ -93,6 +107,10 @@ def sub (s : Sub) : Tm → Tm
   | .univ l => .univ l
   | .unitType => .unitType
   | .unit => .unit
+  | .identity A a x => .identity (A.sub s) (a.sub s) (x.sub s)
+  | .refl A a => .refl (A.sub s) (a.sub s)
+  | .idJ A a C d x p =>
+      .idJ (A.sub s) (a.sub s) (C.sub (up (up s))) (d.sub s) (x.sub s) (p.sub s)
   | .box m A => .box m (A.sub s)
   | .intro m x => .intro m (x.sub s)
   | .pi m A B => .pi m (A.sub s) (B.sub (up s))
@@ -105,6 +123,16 @@ def sub (s : Sub) : Tm → Tm
 def single (a : Tm) : Sub
   | 0 => a
   | i+1 => .var i
+
+/-- The second motive binder in the context extended by the endpoint. -/
+def pathBinder (A a : Tm) : Tm :=
+  .identity (A.ren Nat.succ) (a.ren Nat.succ) (.var 0)
+
+/-- Instantiate both motive binders at once. The path is newest. -/
+def instPath (x p : Tm) : Sub
+  | 0 => p
+  | 1 => x
+  | i+2 => .var i
 
 def openBox (m : Mode) : Sub
   | 0 => .intro m (.var 0)
@@ -146,6 +174,23 @@ theorem shift_up (t : Tm) (s : Sub) :
     (t.ren Nat.succ).sub (up s) = (t.sub s).ren Nat.succ := by
   rw [sub_ren, ren_sub]
   rfl
+
+theorem pathBinder_sub (A a : Tm) (s : Sub) :
+    (pathBinder A a).sub (up s) = pathBinder (A.sub s) (a.sub s) := by
+  simp only [pathBinder, sub, shift_up, up]
+
+theorem instPath_sub (C x p : Tm) (s : Sub) :
+    (C.sub (instPath x p)).sub s =
+      (C.sub (up (up s))).sub (instPath (x.sub s) (p.sub s)) := by
+  rw [sub_comp, sub_comp]
+  congr 1
+  funext i
+  match i with
+  | 0 | 1 => rfl
+  | i+2 =>
+    change s i = (((s i).ren Nat.succ).ren Nat.succ).sub _
+    rw [sub_ren, sub_ren]
+    exact (sub_id _).symm
 
 theorem single_sub (B a : Tm) (s : Sub) :
     (B.sub (single a)).sub s = (B.sub (up s)).sub (single (a.sub s)) := by
@@ -266,6 +311,14 @@ inductive Has : Ctx → Tm → Tm → Prop where
   | univ {Γ l} : Has Γ (.univ l) (.univ (l + 1))
   | unitType {Γ} : Has Γ .unitType (.univ 0)
   | unit {Γ} : Has Γ .unit .unitType
+  | identity {Γ A a x i} : Has Γ A (.univ i) → Has Γ a A → Has Γ x A →
+      Has Γ (.identity A a x) (.univ i)
+  | refl {Γ A a i} : Has Γ A (.univ i) → Has Γ a A → Has Γ (.refl A a) (.identity A a a)
+  | idJ {Γ A a C d x p i j} : Has Γ A (.univ i) → Has Γ a A →
+      Has (extend (extend Γ .id A) .id (pathBinder A a)) C (.univ j) →
+      Has Γ d (C.sub (instPath a (.refl A a))) →
+      Has Γ x A → Has Γ p (.identity A a x) →
+      Has Γ (.idJ A a C d x p) (C.sub (instPath x p))
   | box {Γ m A i} : Has (lock Γ m) A (.univ i) → Has Γ (.box m A) (.univ i)
   | intro {Γ m a A} : Has (lock Γ m) a A → Has Γ (.intro m a) (.box m A)
   | pi {Γ m A B i j} : Has (lock Γ m) A (.univ i) → Has (extend Γ m A) B (.univ j) →
@@ -311,6 +364,14 @@ theorem Has.map (P : Ctx → Ctx → Sub → Prop)
   | univ => exact .univ
   | unitType => exact .unitType
   | unit => exact .unit
+  | identity _ _ _ ty a x => exact .identity (ty p) (a p) (x p)
+  | refl _ _ ty a => exact .refl (ty p) (a p)
+  | idJ _ _ _ _ _ _ ty a motive base x path =>
+    have C := motive (bind (bind p _ _) _ _)
+    have d := base p
+    rw [pathBinder_sub] at C
+    rw [instPath_sub] at d ⊢
+    exact .idJ (ty p) (a p) C d (x p) (path p)
   | box _ a => exact .box (a (under p _))
   | intro _ a => exact .intro (a (under p _))
   | pi _ _ a b => exact .pi (a (under p _)) (b (bind p _ _))
@@ -419,14 +480,54 @@ theorem Admissible.one {m : Mode} (h : Has (lock Γ m) t A) :
     rw [cancel]
     exact .var r
 
+theorem Has.pathBinder {a i} (ty : Has Γ A (.univ i)) (base : Has Γ a A) :
+    Has (extend Γ .id A) (Tm.pathBinder A a) (.univ i) :=
+  .identity (ty.weaken .id A) (base.weaken .id A) (.var rfl)
+
+/-- Instantiation of the motive respects every further lock. -/
+theorem Admissible.instPath {a x p} (endpoint : Has Γ x A) (path : Has Γ p (.identity A a x)) :
+    Admissible (extend (extend Γ .id A) .id (pathBinder A a)) Γ (Tm.instPath x p) := by
+  have tail : Tm.instPath x p ∘ Nat.succ = single x := by funext i; cases i <;> rfl
+  have endpoint' : Admissible (extend Γ .id A) Γ (single x) := .one (by simpa using endpoint)
+  intro n i B e
+  cases i with
+  | zero =>
+    rw [read_zero] at e
+    split at e <;> try contradiction
+    next ok =>
+      cases e
+      rw [sub_ren, tail]
+      change Has (lock Γ n) p ((pathBinder A a).sub (single x))
+      have cancel (t : Tm) : (t.ren Nat.succ).sub (single x) = t := by
+        rw [sub_ren]
+        exact sub_id _
+      simp only [pathBinder, sub, cancel, single]
+      exact Has.relax (by simpa using path) ok
+  | succ i =>
+    rw [read_succ, Option.map_eq_some_iff] at e
+    obtain ⟨C, r, rfl⟩ := e
+    change Has _ ((Tm.instPath x p ∘ Nat.succ) i) _
+    rw [sub_ren, tail]
+    exact endpoint' n i C r
+
+theorem Has.idMotiveInstance {a C x p j}
+    (motive : Has (extend (extend Γ .id A) .id (Tm.pathBinder A a)) C (.univ j))
+    (endpoint : Has Γ x A) (path : Has Γ p (.identity A a x)) :
+    Has Γ (C.sub (instPath x p)) (.univ j) :=
+  motive.subst (.instPath endpoint path)
+
 /-- Head computation keeps all annotations, including both modes of let. -/
 inductive Step : Tm → Tm → Prop where
+  | idJ {A a C d} : Step (.idJ A a C d a (.refl A a)) d
   | app {m A b a} : Step (.app m (.lam m A b) a) (b.sub (single a))
   | letM {e m A B a b} :
       Step (.letM e m A B (.intro m a) b) (b.sub (single a))
 
 theorem Step.preserve {r} (p : Step t r) (h : Has Γ t A) : Has Γ r A := by
   cases p with
+  | idJ =>
+    cases h with
+    | idJ _ _ _ base _ _ => exact base
   | app =>
     cases h with
     | app f arg =>
@@ -444,6 +545,7 @@ theorem Step.preserve {r} (p : Step t r) (h : Has Γ t A) : Has Γ r A := by
 
 theorem Step.subst {r} (p : Step t r) (s : Sub) : Step (t.sub s) (r.sub s) := by
   cases p with
+  | idJ => exact .idJ
   | app => rw [single_sub]; exact .app
   | letM => rw [single_sub]; exact .letM
 
@@ -468,6 +570,18 @@ def infer (Γ : Ctx) : Tm → Option Tm
   | .univ l => some (.univ (l+1))
   | .unitType => some (.univ 0)
   | .unit => some .unitType
+  | .identity A a x =>
+    (level (infer Γ A)).bind fun i =>
+      if infer Γ a = some A ∧ infer Γ x = some A then some (.univ i) else none
+  | .refl A a =>
+    (level (infer Γ A)).bind fun _ =>
+      if infer Γ a = some A then some (.identity A a a) else none
+  | .idJ A a C d x p =>
+    (level (infer Γ A)).bind fun _ =>
+      (level (infer (extend (extend Γ .id A) .id (pathBinder A a)) C)).bind fun _ =>
+        if infer Γ a = some A ∧ infer Γ d = some (C.sub (instPath a (.refl A a))) ∧
+            infer Γ x = some A ∧ infer Γ p = some (.identity A a x)
+        then some (C.sub (instPath x p)) else none
   | .box m A => (level (infer (lock Γ m) A)).map Tm.univ
   | .intro m a => (infer (lock Γ m) a).map (Tm.box m)
   | .pi m A B | .sigma m A B =>
@@ -501,6 +615,15 @@ theorem infer_sound (h : infer Γ t = some A) : Has Γ t A := by
   case univ => subst A; exact .univ
   case unitType => subst A; exact .unitType
   case unit => subst A; exact .unit
+  case identity ty a x =>
+    obtain ⟨_, e, ⟨f, g⟩, rfl⟩ := h
+    exact .identity (ty e) (a f) (x g)
+  case refl ty a =>
+    obtain ⟨_, e, f, rfl⟩ := h
+    exact .refl (ty e) (a f)
+  case idJ ty a motive base x path =>
+    obtain ⟨_, e, _, f, ⟨g, k, l, r⟩, rfl⟩ := h
+    exact .idJ (ty e) (a g) (motive f) (base k) (x l) (path r)
   case box ih => obtain ⟨_, e, rfl⟩ := h; exact .box (ih e)
   case intro ih => obtain ⟨_, e, rfl⟩ := h; exact .intro (ih e)
   case pi a b => obtain ⟨_, e, _, f, rfl⟩ := h; exact .pi (a e) (b f)
@@ -564,6 +687,8 @@ theorem Comparison.subst {r} (h : Comparison Γ t r A) (p : Admissible Γ Δ s) 
   | beta a e => exact .beta (a.subst p) (e.subst _)
 
 def step : Tm → Option Tm
+  | .idJ A a _ d x (.refl B b) =>
+      if A = B ∧ a = x ∧ a = b then some d else none
   | .app m (.lam n _ b) a =>
       if m = n then some (b.sub (single a)) else none
   | .letM _ m _ _ (.intro n a) b =>
@@ -573,6 +698,8 @@ def step : Tm → Option Tm
 theorem step_sound {r} (h : step t = some r) : Step t r := by
   unfold step at h
   split at h
+  · obtain ⟨⟨rfl, rfl, rfl⟩, rfl⟩ := guarded.mp h
+    exact .idJ
   · obtain ⟨rfl, rfl⟩ := guarded.mp h
     exact .app
   · obtain ⟨rfl, rfl⟩ := guarded.mp h

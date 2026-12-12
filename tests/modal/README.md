@@ -296,3 +296,24 @@ The [Lean controls](../full-verify/MixedCover.lean) additionally distinguish
 a point from a domain proof, check the locked, vertex and local views and
 use a dependent family. Ordered projection keeps the coverage problem.
 The original ordered evidence retains every arm and its comparison.
+
+### Identity types under locks
+
+The [Lean examples](../full-verify/ModalIdentity.lean) use explicit
+carriers and check both endpoints in the current context. For dependent
+`idJ`, the motive binds the new endpoint first, then the path to it.
+The base case uses the original point and reflexivity. The result uses
+the given endpoint and path. Raw computation requires reflexivity with
+the exact carrier and point. The height audit visits the motive under
+both binders and the path even when the result ignores it.
+
+The [dependent motive](identity-j.rzk) compares the bound path with
+itself. Changing the [base case](identity-j-base.rzk), the
+[path argument](identity-j-wrong-path.rzk) or the
+[result](identity-j-result.rzk) fails. For the lock check, a
+[constant motive](identity-j-accessible.rzk) keeps the path out of
+the result, so the [inaccessible path](identity-j-inaccessible.rzk)
+fails in the body. [Computation](identity-j-beta.rzk) identifies
+the result with the supplied base, never with an unrelated variable.
+These are checks of resolved terms. General implicit conversion of
+motives and endpoints is still open.

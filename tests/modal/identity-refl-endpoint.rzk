@@ -1,0 +1,5 @@
+#lang rzk-1
+
+#def identity-refl-endpoint (D :♭ U) (a b :♭ D)
+  : ♭ (a =_{D} b) :=
+  mod ♭ (refl_{a : D})
