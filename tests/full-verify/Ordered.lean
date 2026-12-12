@@ -110,6 +110,11 @@ private def clash := {s with arms := [arm "lo" "ind-sharp-S", arm "hi" "high"]}
 #guard diag [.declare block, ordinary 0] [⟨decl "high", history[0].certificate⟩] =
   some .collision
 
+-- Cube fields reserve generated names against ordinary local methods too.
+private def cubeS : CubeFields.Block := ⟨name "S", "mkS", [.op]⟩
+#guard diag [.declare block, .declareCubes cubeS, ordinary 0 clash] = some .collision
+#guard diag [.declare block, .declareCubes cubeS, ordinary 0, .use (modal 0)] = none
+
 -- Mixed source checks and bounded comparisons still apply between uses.
 private def armAt (φ : Mixed.Formula) : Mixed.Arm := ⟨φ, φ, .unit, .snd .same⟩
 private def ends (m : Modal.Mode) : Mixed.Split :=
