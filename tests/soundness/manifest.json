@@ -393,6 +393,20 @@
       ]
     },
     {
+      "id": "diagonal-and-identity-endpoint",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/Diagonal.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
       "id": "finite-locked-replay",
       "checker": "lean",
       "mode": "bounded",

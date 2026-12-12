@@ -43,6 +43,26 @@ elaborator consultations remain a separate input of BR-1.
 allowlist, `project` needs the judgments of the allowed assumptions at
 their own bounds. Permission alone cannot derive a postulate.
 
+## Polymorphic arguments and identity endpoints
+
+[Diagonal.lean](Diagonal.lean) replays two resolved obligations from
+[Hurkens](https://github.com/rzk-lang/rzk/blob/fbd8b2676c1aeabdad4ec3fc4df8b0948218584a/docs/docs/en/reference/limitations/hurkens.rzk.md#L28-L42).
+For `X : U₀`, the predicate type `P X = X → U₀` belongs to `U₁`.
+The outer predicate former can take this argument when its domain is
+raised. The expanded type `V` also forms at 1. Given `s : V`, replay
+accepts `s Unit` and rejects the attempt to apply `s` to that same `V`.
+`FullVerify.reject_sameLevelProduct` excludes a closed certificate for
+either same-level argument at every valuation and height. These are
+stratified Core checks. Rzk with safety off accepts the file. Its
+safe-mode rejection at line 31 uses schematic kinds.
+
+In the corrected [all-equal fixture](https://github.com/rzk-lang/rzk/blob/575d5954fec92e539f05511b2c7c1c9c3bc1ddf1/rzk/test/typecheck/cases/ill-variance-all-equal.rzk#L4-L6),
+let `R = A [TOP ↦ a]` with arbitrary `A : U₀` and `a : A`.
+Both `Id U₀ R R` and `Id U₀ R A` form. Their carrier and first endpoint
+comparisons pass. The checked forgetful map from R to A fails at the
+last endpoint, which requires equality of the two codes in `U₀`.
+The all-reflexive neighbor passes. Raw source translation is separate.
+
 ## Indexed point matches
 
 [PointReplay.run](../patterns/README.md#indexed-point-programs) checks
