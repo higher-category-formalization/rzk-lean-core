@@ -3,7 +3,7 @@
 
 First layer of the 3-layer RSTT / Rzk architecture:
 `Type/Term --π₁--> Tope --π₀--> Cube`.
-Supports the directed interval `2` (`𝕀`), unit cube `1`, and cube products.
+Supports the directed interval `2`, unit cube `1`, and cube products.
 -/
 
 namespace RzkCore

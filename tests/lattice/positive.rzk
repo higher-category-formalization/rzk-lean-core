@@ -1,0 +1,11 @@
+#lang rzk-1
+
+#def absorb (i j : II) : U := recOR((i ⊓ (i ⊔ j)) === i |-> Unit)
+#def absorb-dual (i j : II) : U := recOR((i ⊔ (i ⊓ j)) === i |-> Unit)
+#def distribute (i j k : II) : U :=
+  recOR((i ⊓ (j ⊔ k)) === ((i ⊓ j) ⊔ (i ⊓ k)) |-> Unit)
+#def directed (i j : 2) : U := recOR((i ⊓ (i ⊔ j)) === i |-> Unit)
+#def include (F : II → U) (s : 2) : U := F s
+#def mixed (i : II) (j : 2) : U := (t : 1 | i <= j) → Unit
+#def endpoint : U := recOR(0_I === 0_2 |-> Unit)
+#def upper : U := recOR(1_I === 1_2 |-> Unit)
