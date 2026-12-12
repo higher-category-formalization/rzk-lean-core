@@ -1,0 +1,3 @@
+#lang rzk-1
+#data circle := base | loop : base =_{circle} base
+  | surface : loop =_{base =_{circle} base} loop

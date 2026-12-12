@@ -1,0 +1,3 @@
+#lang rzk-1
+#data indexed : Unit → U := here : indexed unit
+  | along : here =_{indexed unit} here
