@@ -55,7 +55,37 @@ provenance of these inputs still need separate checks in #708.
   Modal matching is outside this pass (#702). The [guarded point replay](../realization/README.md#resolved-point-matches)
   checks an explicit family and method by their earlier instance keys.
   General body elaboration, anonymous methods, conversion, arbitrary
-  scrutinees and integrated indexed match certificates remain #705 and #708.
+  scrutinees and checking the implementations of point methods from
+  source remain #705 and #708.
+
+## Indexed point programs
+
+[PointReplay.run](../../RzkCore/PointReplay.lean) takes a closed ordinary
+history, a resolved point instance, a proposed eliminator and a match.
+It checks the ordinary certificates and installs the signature locally
+against the resulting names. This rechecks the height, positivity,
+parameter and index spines and the exact generated eliminator. The
+family and the selected method names must also be fresh. This local
+namespace test compares unqualified names, so it can reject imports
+from different modules with the same spelling.
+
+The result contains the ordinary history, the eliminator, the motive
+name, the method names in constructor order and the resulting dependent
+function. `Accepted.compute` identifies each lookup and proves the
+equation at that constructor, including the recursive hypothesis for
+each child. `Accepted.exact` identifies the reported methods with the
+heads in the arms. `Accepted.permute` proves that permuting complete
+arms preserves the ordered method list and the function. The
+[program tests](Matches.lean) exercise both induction and recursion on
+an indexed tree and inferred induction on an unindexed two-point type.
+
+The instance fixes small parameter types, a local scrutinee, a small
+motive and a lookup of intrinsically typed Lean implementations. These
+are explicit inputs to this judgment. The checker does not infer them
+from the source or turn them into ordinary declarations. Only the
+ordinary prefix projects to unconditional kernel derivations. General
+method bodies, cross-fragment conversion and authentication of the
+resolved instance remain open.
 
 ## Controls
 
