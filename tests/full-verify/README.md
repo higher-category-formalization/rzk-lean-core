@@ -17,10 +17,10 @@ open for comparison as the language grows.
 | Resolved judgment | Replay branch | Controls |
 | --- | --- | --- |
 | Ordinary contexts, scope, variables, stratified universes, Π, Σ, identity | `Rule.core` through `Verify.compile` at the instance valuation | Formation at the successor succeeds. A self-membership tree fails at its formation premise. The full Hurkens fixture runs on the two upstream baselines. |
-| Unit, ordinary let, Σ second-component conversion | `unitType`, `unit`, `letTerm`, `sndConvert` | Empty stack, missing extension and substitution in the typed body |
+| Unit, ordinary let, Σ second-component conversion | `unitType`, `unit`, `letTerm`, `fstBeta`, `sndConvert` | Empty stack, missing extension and substitution in the typed body and transport to a nonconstant identity fiber |
 | Directed cubes, guarded Π, one boundary, binary covered split, empty elimination | Shared shape, restriction and split plans plus `recBot` | Empty versus inhabited context, wrong face on a conversion dependency |
 | Subtyping and explicit coercion | `subRefl`, `subConv`, `forget`, `coerce` | Ordered premises and unchanged target checked separately |
-| Primitive comparisons and invariant conversion | `convType`, `convTerm`, `piCongr`, `familyCongr`, shared `ConversionRule.plan` | The two identity types form. Both endpoint proofs check. A valid forgetting map fails in the equality slot. |
+| Primitive comparisons and invariant conversion | `convType`, `convTerm`, `piCongr`, `familyCongr`, `refineType`, `refineTerm`, shared `ConversionRule.plan` | The two identity types form. Both endpoint proofs check. A valid forgetting map fails in the equality slot. |
 | Supplied instances, named references and assumptions | `replay`, `checkSchemaReferences`, `run`, `project` | Transitive reports through a conversion, valuation change, cycle, missing proof, unauthorized parameter and incorrect reference count |
 
 The caller supplies the resolved instances and signature environment.

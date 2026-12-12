@@ -18,6 +18,8 @@ namespace RzkCore.FullVerify
 
 inductive Rule where
   | core (rule : Verify.Rule)
+  | refineType (source : TopeCtx) (A B : Expr) (l : Level) (evidence : List TopeCert)
+  | refineTerm (source : TopeCtx) (a b A : Expr) (evidence : List TopeCert)
   | unitType
   | unit
   | recBot (A : Expr) (l : Level) (empty : TopeCert)
@@ -26,6 +28,7 @@ inductive Rule where
   | forget (A : Expr) (φ : Tope) (a : Expr) (l : Level)
   | coerce (A B c t : Expr) (l : Level)
   | letTerm (A B body arg : Expr) (l k : Level)
+  | fstBeta (A B a b : Expr)
   | sndConvert (B a b : Expr) (k : Level)
   | convType (A : Expr) (l : Level)
   | convTerm (a A : Expr)
@@ -34,6 +37,12 @@ inductive Rule where
 
 def Rule.plan (L : UniverseLimits) (Γ : Context) : Rule → Option (ConversionPlan L)
   | .core r => Verify.compile L Γ r
+  -- The indexed compiler starts at the premise context. Tree replay
+  -- starts at the goal, so retain the original face hypotheses.
+  | .refineType source A B l evidence =>
+      ConversionRule.plan L {Γ with topes := source} (.refineType A B l Γ.topes evidence)
+  | .refineTerm source a b A evidence =>
+      ConversionRule.plan L {Γ with topes := source} (.refineTerm a b A Γ.topes evidence)
   | .unitType =>
       if h : L.checkLevel .zero then
         some ⟨.isType Γ .unitType .zero, [.isContext Γ],
@@ -71,6 +80,12 @@ def Rule.plan (L : UniverseLimits) (Γ : Context) : Rule → Option (ConversionP
           [.isType Γ A l, .isType Δ B k, .hasType Δ body B, .hasType Γ arg A],
           fun ⟨_, _, hb, hx, _⟩ => .piBetaRhs hb hx h⟩
       else none
+  -- The second projection needs the primitive comparison of the first
+  -- component, before the lifted equality of elements is formed.
+  | .fstBeta A B a b =>
+      some ⟨.convTerm Γ (.fst (.pair a b)) a A,
+        [.hasType Γ (.pair a b) (.sigma A B), .hasType Γ a A],
+        fun ⟨hp, ha, _⟩ => .sigmaFstBeta hp ha⟩
   | .sndConvert B a b k =>
       let src := B.substTerm Γ.cubes (.single a)
       let dst := B.substTerm Γ.cubes (.single (.fst (.pair a b)))

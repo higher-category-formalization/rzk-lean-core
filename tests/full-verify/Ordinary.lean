@@ -56,6 +56,29 @@ example : check (.convType Γ (.pi T T) (.pi T T)) funEq = true := rfl
 example : check (.typeEq Γ (.pi T T) (.pi T T) .zero)
     (conversion (.typeStep (.pi T T) (.pi T T) .zero) [piTy, piTy, funEq]) = true := rfl
 
+-- In a nonconstant fiber, refl t must be transported from Id T t t
+-- before the second projection computes at Id T (fst p) (fst p).
+private def B := Expr.id T (.var 0) (.var 0)
+private def b := Expr.refl t
+private def p := Expr.pair t b
+private def x := Expr.fst p
+private def fiber := Expr.id T x x
+private def family := Proof.node (.core (.id T (.var 0) (.var 0) .zero)) [W, var0, var0]
+private def second := Proof.node (.core (.refl T t .zero)) [U, u]
+private def pair := Proof.node (.core (.pair T B t b .zero .zero)) [U, family, u, second]
+private def first := Proof.node (.core (.fst T B p)) [pair]
+private def formed := Proof.node (.core (.id T x x .zero)) [U, first, first]
+private def beta := Proof.node (.fstBeta T B t b) [pair, u]
+private def changeFiber (e : Proof) :=
+  Proof.node (.familyCongr T B x t .zero .zero) [U, family, first, u, e]
+private def moved (e : Proof) := Proof.node (.sndConvert B t b .zero) [second, formed, changeFiber e]
+private def projection (z : Proof) := conversion (.sigmaSndBeta T B t b) [pair, z]
+private def computes := Judgment.termEq Γ (.snd p) b fiber
+#guard check (.convTerm Γ x t T) beta
+#guard check computes (projection (moved beta))
+#guard !check computes (projection second)
+#guard !check computes (projection (moved (conversion (.sigmaFstBeta T B t b) [pair, u])))
+
 private def absurd := Proof.node (.recBot T .zero (.assume 0)) [U]
 example : check (.hasType (Γ.withFace .bot) .recBot T) absurd = true := rfl
 example : check (.hasType (Γ.withFace .top) .recBot T) absurd = false := rfl
@@ -115,6 +138,22 @@ example : run [] assuming = none := rfl
 example : (run [hyp] assuming).map (List.map (·.reportedAssumptions)) =
     some [[hyp], [hyp], [], []] := rfl
 example : check hyp.use.expected (.ref (.external hyp)) = false := rfl
+
+-- Non-identity refinements change the faces while keeping the original
+-- comparison as the exact (possibly imported) premise.
+private def liftedType := Proof.node (.refineType [] T T .zero []) [eqT]
+#guard check (.typeEq (Γ.withFace .top) T T .zero) liftedType
+#guard !check (.typeEq (Γ.withFace .top) T T .zero)
+  (.node (.refineType [.bot] T T .zero [.assume 0]) [eqT])
+private def underTop := decl "source" (.termEq (Γ.withFace .top) t t T)
+private def underBoth := decl "target" (.termEq ((Γ.withFace .top).withFace .bot) t t T)
+private def liftTerm (es : List TopeCert) :=
+  run [] [submit underTop (conversion (.termRefl t T) [u]),
+    submit underBoth (.node (.refineTerm [.top] t t T es) [ref underTop])]
+#guard (liftTerm [.assume 1]).map (List.map (·.footprint.conversionDeps.declarations)) =
+  some [[useOf underTop], []]
+#guard (liftTerm [.assume 0]).isNone
+#guard (liftTerm []).isNone
 
 -- Named schema bindings are reported even when the resolved judgment has
 -- an independent closed proof. Extra or missing references fail.
