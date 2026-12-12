@@ -998,6 +998,20 @@
       ]
     },
     {
+      "id": "full-verify/Ordered",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/Ordered.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
       "id": "full-verify/Projections",
       "checker": "lean",
       "mode": "bounded",
