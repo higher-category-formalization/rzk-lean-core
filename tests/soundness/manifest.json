@@ -1079,6 +1079,20 @@
       ]
     },
     {
+      "id": "full-verify/ModalEta",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/ModalEta.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
       "id": "full-verify/Eta",
       "checker": "lean",
       "mode": "bounded",
@@ -1377,6 +1391,21 @@
     {"local": "../dependent-sigma/release-mismatch.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnify", "line": 3, "column": 50, "contains": "cannot unify expected type\n  P\nwith actual type\n  Q"}},
     {"local": "../dependent-sigma/eta-common.rzk", "expected": {"outcome": "accept"}},
     {"local": "../dependent-sigma/eta-mixed.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 4, "column": 54, "contains": "cannot unify term\n  q\nwith term\n  p"}},
+    {"local": "../modal/eta-id.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/eta-id-other.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 4, "column": 46, "contains": "cannot unify term\n  v\nwith term\n  w"}},
+    {"local": "../modal/eta-id-typed.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/eta-op.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/eta-op-other.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 4, "column": 46, "contains": "cannot unify term\n  v\nwith term\n  w"}},
+    {"local": "../modal/eta-op-typed.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/eta-sharp.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/eta-sharp-other.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 4, "column": 44, "contains": "cannot unify term\n  v\nwith term\n  w"}},
+    {"local": "../modal/eta-sharp-typed.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/eta-flat.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 4, "column": 44, "contains": "cannot unify term\n  let mod ♭ a : D := v in mod ♭ a\nwith term\n  v"}},
+    {"local": "../modal/eta-flat-other.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 4, "column": 44, "contains": "cannot unify term\n  let mod ♭ a : D := v in mod ♭ a\nwith term\n  w"}},
+    {"local": "../modal/eta-flat-typed.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/eta-locked.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/eta-locked-other.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 4, "column": 48, "contains": "cannot unify term\n  v\nwith term\n  w"}},
+    {"local": "../modal/eta-locked-typed.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/idx-flat.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/idx-flat-motive.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 8, "column": 9, "contains": "cannot unify term\n  i\nwith term\n  north"}},
     {"local": "../modal/idx-flat-branch.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 9, "column": 20, "contains": "cannot unify term\n  north\nwith term\n  stop"}},

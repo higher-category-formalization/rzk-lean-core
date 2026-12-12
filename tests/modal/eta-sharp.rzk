@@ -1,0 +1,4 @@
+#lang rzk-1
+
+#def eta-sharp (D :_b U) (v w :_b (_# D))
+  : (let mod _# a := v in mod _# a) = v := refl

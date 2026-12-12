@@ -1,0 +1,4 @@
+#lang rzk-1
+
+#def eta-locked-other (D :_b U) (v w :_b (_# D))
+  : (let _op mod _# a := v in mod _# a) = w := refl

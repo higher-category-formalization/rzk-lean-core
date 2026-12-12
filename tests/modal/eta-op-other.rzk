@@ -1,0 +1,4 @@
+#lang rzk-1
+
+#def eta-op-other (D :_b U) (v w :_b (_op D))
+  : (let mod _op a := v in mod _op a) = w := refl
