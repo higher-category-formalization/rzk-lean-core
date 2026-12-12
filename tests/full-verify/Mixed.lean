@@ -66,8 +66,7 @@ private def localSplit : Split := {bad with
 #guard diagnostic {localSplit with boundary := none} = some (.split .overlap)
 #guard diagnostic {localSplit with premise := p, agreement := .boundary (.fst (.fst (.rows [0,1])))} = some (.split .overlap)
 
--- A sharp probe may still have multiple Boolean factors at *one*
--- auxiliary vertex. A directed point is a bit on a singleton probe.
+-- Totality applies to directed coordinates only, even under sharp.
 private def ord (k : Kind) (i j : Nat) :=
   Formula.atom ⟨.le, k, .var i, .var j⟩
 private def total (k : Kind) : Split :=
@@ -79,8 +78,36 @@ example (c : Guard.Cert) : (verify 2 {total .aux with cover := c}).isOk = false 
   cases e : (verify 2 {total .aux with cover := c}).isOk with
   | false => rfl
   | true =>
-    have h := ((verify_sound e).auxiliary rfl).coverage V rfl
+    have v : Vertex (total .aux).cubes V := by
+      constructor
+      · intro i j hi
+        cases i with
+        | zero => contradiction
+        | succ i => cases i <;> contradiction
+      · intro i k hi
+        cases i with
+        | zero => simp [total] at hi
+        | succ i => cases i <;> simp [total] at hi
+    have h := (verify_sound e).vertex.coverage V v rfl
     cases h
+
+private def ends (k : Kind) (m : Mode) : Split :=
+  ⟨[], [(m,k)], .sharp, .top, .unitType, arm (endpoint k 0 false),
+    arm (endpoint k 0 true), .rows [0], .same, none⟩
+#guard diagnostic (ends .two .id) = some (.split .coverage)
+#guard diagnostic (ends .aux .id) = some (.split .coverage)
+#guard diagnostic (ends .two .flat) = none
+#guard diagnostic (ends .aux .flat) = none
+#guard diagnostic {ends .two .id with
+  left := arm (.atom ⟨.eq,.aux,.bot .aux,x⟩)
+  right := arm (.atom ⟨.eq,.aux,.top .aux,x⟩)} = some (.split .coverage)
+private def discrete := Formula.either (endpoint .two 0 false) (endpoint .two 0 true)
+#guard diagnostic {ends .two .id with
+  mode := .id, left := arm (.sharp discrete)
+  cover := .inl (.rows [0])} = some (.split .coverage)
+#guard diagnostic {ends .two .id with
+  left := ⟨.top, discrete, .unit, .rows [0]⟩
+  cover := .inl (.rows [0])} = some (.split .left)
 
 private def joinOK := {bad with mode := .sharp, left := arm p, cover := .inl .same}
 #guard diagnostic joinOK = none
@@ -97,6 +124,15 @@ private def sharpBoundary := {localSplit with
 #guard diagnostic {sharpBoundary with premise := p} = some (.split .overlap)
 #guard diagnostic {sharpBoundary with agreement := .boundary (.fst (.fst .same))} = none
 
+-- Even a proof assembled by hand cannot use a tag instead of an equation.
+example : ¬Valid 2 {sharpBoundary with premise := p, agreement := .same} := by
+  intro ok
+  rcases ok.vertexOverlap (V := V) rfl with same|⟨b,present,_,_,_,h⟩
+  · cases same
+  · cases Option.some.inj present
+    rcases h with l|r <;> contradiction
+
+#print axioms Valid.vertexOverlap
 #print axioms verify
 #print axioms certified
 #print axioms test_bit

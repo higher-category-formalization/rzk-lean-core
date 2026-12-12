@@ -277,14 +277,11 @@ def Split.forms (s : Split) :=
 
 def Split.access (s : Split) := s.forms.all (Formula.access (Layer.lock (layer s.cubes) s.mode))
 
-/-- Extra test for auxiliary coordinates. A vertex of an auxiliary
-interval need not be a single Boolean bit. In a product of Boolean
-lattices, a vertex has one bit per factor. A comparison is componentwise,
-but a disjunction at that vertex still needs a *single* alternative.
-
-Test explicit sharp at one such vertex by retaining all its components.
-The ordinary locked test is also required, with its original modalities.
-This additional test is conservative for contexts mixing the two sorts. -/
+/-- Even one vertex can have many Boolean factors. A directed
+coordinate need only be comparable with the others, not equal to an
+endpoint. An auxiliary coordinate need not even be comparable.
+At a single vertex explicit sharp keeps every factor together.
+The ordinary locked test is also required with the original modalities. -/
 def Formula.atVertex : Formula → Guard
   | .top => .top
   | .bot => .bot
@@ -292,8 +289,6 @@ def Formula.atVertex : Formula → Guard
   | .both p q => .both p.atVertex q.atVertex
   | .either p q => .either p.atVertex q.atVertex
   | .sharp p => p.atVertex
-
-def Split.hasAux (s : Split) := s.cubes.any fun c => c.2 == .aux
 
 def Across (p q : Guard) := ∀ V, p.holds V → q.holds V
 
@@ -303,48 +298,85 @@ private theorem across {p q c} (ok : Guard.replay false p q c) : Across p q :=
 def Split.onOverlap (s : Split) : Guard :=
   .both (.both s.premise.atVertex s.left.face.atVertex) s.right.face.atVertex
 
+def ordered (i j : Nat) : Formula := .atom ⟨.le, .two, .var i, .var j⟩
+def endpoint (k : Kind) (i : Nat) (b : Bool) : Formula :=
+  .atom ⟨.eq, k, .var i, if b then .top k else .bot k⟩
+
+/-- Directed coordinates form a chain in the product order. Flat binders
+of either sort additionally satisfy the endpoint axiom (Rzk Eval.discreteAxiomOf).
+These two restrictions are distinct. -/
+structure Vertex (cs : Cubes) (V : List Row) : Prop where
+  chain : ∀ i j, (cs.map Prod.snd)[i]? = some .two → (cs.map Prod.snd)[j]? = some .two →
+    (ordered i j).atVertex.holds V ∨ (ordered j i).atVertex.holds V
+  flat : ∀ i k, cs[i]? = some (.flat,k) →
+    (endpoint k i false).atVertex.holds V ∨ (endpoint k i true).atVertex.holds V
+
+def VertexCover (cs : Cubes) (p : Guard) (l r : Formula) : Prop :=
+  ∀ V, Vertex cs V → p.holds V → (Guard.either l.atVertex r.atVertex).holds V
+
+private def coverAtVertex (cs : Cubes) (p : Guard) (l r : Formula) (c : Guard.Cert) :
+    Except Locked.Error (PLift (VertexCover cs p l r)) := do
+  if ok : Guard.replay false p (.either l.atVertex r.atVertex) c then
+    return ⟨fun V _ => across ok V⟩
+  match el : l, er : r with
+  | .atom ⟨.le, .two, .var i, .var j⟩, .atom ⟨.le, .two, .var k, .var n⟩ =>
+    if h : j = k ∧ i = n ∧ (cs.map Prod.snd)[i]? = some .two ∧
+        (cs.map Prod.snd)[j]? = some .two then
+      return ⟨by
+        rw [el, er]
+        obtain ⟨rfl,rfl,hi,hj⟩ := h
+        exact fun V v _ => Bool.or_eq_true_iff.mpr (v.chain i j hi hj)⟩
+    else throw (.split .coverage)
+  | .atom ⟨.eq, k, .var i, .bot k₀⟩, .atom ⟨.eq, k₁, .var j, .top k₂⟩ =>
+    if h : k = k₀ ∧ k = k₁ ∧ k = k₂ ∧ i = j ∧ cs[i]? = some (.flat,k) then
+      return ⟨by
+        rw [el, er]
+        obtain ⟨rfl,rfl,rfl,rfl,hi⟩ := h
+        exact fun V v _ => Bool.or_eq_true_iff.mpr (v.flat i k hi)⟩
+    else throw (.split .coverage)
+  | _, _ => throw (.split .coverage)
+
 structure Uniform (s : Split) : Prop where
-  coverage : Across s.premise.atVertex (.either s.left.face.atVertex s.right.face.atVertex)
+  coverage : VertexCover s.cubes s.premise.atVertex s.left.face s.right.face
   left : Across (.both s.premise.atVertex s.left.face.atVertex) s.left.domain.atVertex
   right : Across (.both s.premise.atVertex s.right.face.atVertex) s.right.domain.atVertex
-  agreement : s.agreement = .same ∨ ∃ b, s.boundary = some b ∧
+  agreement : s.left.term = s.right.term ∨ ∃ b, s.boundary = some b ∧
     Across s.onOverlap (.either b.first.atVertex b.second.atVertex)
 
 private def uniform (s : Split) : Except Locked.Error (PLift (Uniform s)) := do
   let p := s.premise.atVertex
   let l := s.left.face.atVertex
   let r := s.right.face.atVertex
-  if cover : Guard.replay false p (.either l r) s.cover then
-    if left : Guard.replay false (.both p l) s.left.domain.atVertex s.left.available then
-      if right : Guard.replay false (.both p r) s.right.domain.atVertex s.right.available then
-        match a : s.agreement with
-        | .same => return ⟨across cover, across left, across right, .inl a⟩
-        | .boundary cert =>
-          match eq : s.boundary with
-          | none => throw (.split .overlap)
-          | some b =>
-            if ok : Guard.replay false s.onOverlap (.either b.first.atVertex b.second.atVertex) cert then
-              return ⟨across cover, across left, across right, .inr ⟨b, eq, across ok⟩⟩
-            else throw (.split .overlap)
-      else throw (.split .right)
-    else throw (.split .left)
-  else throw (.split .coverage)
+  let cover ← coverAtVertex s.cubes p s.left.face s.right.face s.cover
+  if left : Guard.replay false (.both p l) s.left.domain.atVertex s.left.available then
+    if right : Guard.replay false (.both p r) s.right.domain.atVertex s.right.available then
+      match s.agreement with
+      | .same =>
+        if a : s.left.term = s.right.term then
+          return ⟨cover.down, across left, across right, .inl a⟩
+        else throw (.split .overlap)
+      | .boundary cert =>
+        match eq : s.boundary with
+        | none => throw (.split .overlap)
+        | some b =>
+          if ok : Guard.replay false s.onOverlap (.either b.first.atVertex b.second.atVertex) cert then
+            return ⟨cover.down, across left, across right, .inr ⟨b, eq, across ok⟩⟩
+          else throw (.split .overlap)
+    else throw (.split .right)
+  else throw (.split .left)
 
 structure Valid (h : Nat) (s : Split) : Prop where
   accessible : ∀ p ∈ s.forms, p.access (Layer.lock (layer s.cubes) s.mode) = true
   typed : ∀ p ∈ s.forms, p.typed (s.cubes.map Prod.snd)
   checked : ∃ Γ, Locked.SplitAt h s.lower Γ
-  auxiliary : s.hasAux → Uniform s
+  vertex : Uniform s
 
 def verify (h : Nat) (s : Split) : Except Locked.Error (PLift (Valid h s)) := do
   if a : s.access then
     let checked ← Locked.splitAt h s.lower
     have all := List.all_eq_true.mp a
-    if aux : s.hasAux then
-      let u ← uniform s
-      return ⟨all, fun p hp => Formula.scoped (all p hp), checked.down, fun _ => u.down⟩
-    else
-      return ⟨all, fun p hp => Formula.scoped (all p hp), checked.down, fun e => (aux e).elim⟩
+    let u ← uniform s
+    return ⟨all, fun p hp => Formula.scoped (all p hp), checked.down, u.down⟩
   else throw .context
 
 theorem verify_sound {h s} (ok : (verify h s).isOk) : Valid h s := by
@@ -378,5 +410,20 @@ theorem Valid.overlap {h s} (ok : Valid h s) {V : List Row} (i : Guard.Inside s.
        (s.right.face.exact V).trans r⟩)
     rw [← b.first.exact, ← b.second.exact]
     exact Bool.or_eq_true_iff.mp p
+
+/-- Factorwise agreement at a single vertex uses the same scoped
+boundary as the locked judgment, including the two actual terms. -/
+theorem Valid.vertexOverlap {h s} (ok : Valid h s) {V : List Row} (p : s.onOverlap.holds V) :
+    s.left.term = s.right.term ∨ ∃ b, s.boundary = some b ∧ b.stage = s.mode ∧
+      s.left.term = b.lhs ∧ s.right.term = b.rhs ∧
+      (b.first.atVertex.holds V ∨ b.second.atVertex.holds V) := by
+  obtain ⟨_, a⟩ := ok.checked
+  rcases a.valid.overlap with same|⟨b, e, valid, left, right, _⟩
+  · exact .inl same
+  obtain ⟨b, present, rfl⟩ := Option.map_eq_some_iff.mp e
+  rcases ok.vertex.agreement with same|⟨b', eq, g⟩
+  · exact .inl same
+  cases Option.some.inj (present.symm.trans eq)
+  exact .inr ⟨b, present, valid.scope.2.symm, left, right, Bool.or_eq_true_iff.mp (g V p)⟩
 
 end RzkCore.FullVerify.Mixed

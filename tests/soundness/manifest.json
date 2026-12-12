@@ -538,6 +538,92 @@
         702,
         705
       ]
+    },
+    {
+      "id": "sharp-directed-endpoints",
+      "checker": "postfix",
+      "mode": "off",
+      "source": {
+        "local": "cases/sharp-directed-endpoints.rzk"
+      },
+      "expected": {
+        "outcome": "reject",
+        "code": "TypeErrorTopeNotSatisfied",
+        "line": 3
+      },
+      "issues": [
+        695,
+        702,
+        705
+      ]
+    },
+    {
+      "id": "sharp-flat-endpoints",
+      "checker": "postfix",
+      "mode": "off",
+      "source": {
+        "local": "cases/sharp-flat-endpoints.rzk"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        695,
+        702,
+        705
+      ]
+    },
+    {
+      "id": "sharp-explicit-endpoints",
+      "checker": "postfix",
+      "mode": "off",
+      "source": {
+        "local": "cases/sharp-explicit-endpoints.rzk"
+      },
+      "expected": {
+        "outcome": "reject",
+        "code": "TypeErrorTopeNotSatisfied",
+        "line": 3
+      },
+      "issues": [
+        695,
+        702,
+        705
+      ]
+    },
+    {
+      "id": "sharp-included-endpoints",
+      "checker": "postfix",
+      "mode": "off",
+      "source": {
+        "local": "cases/sharp-included-endpoints.rzk"
+      },
+      "expected": {
+        "outcome": "reject",
+        "code": "TypeErrorTopeNotSatisfied",
+        "line": 3
+      },
+      "issues": [
+        695,
+        702,
+        705
+      ]
+    },
+    {
+      "id": "sharp-flat-aux-endpoints",
+      "checker": "postfix",
+      "mode": "off",
+      "source": {
+        "local": "cases/sharp-flat-aux-endpoints.rzk"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        695,
+        702,
+        705
+      ]
     }
   ]
 }
