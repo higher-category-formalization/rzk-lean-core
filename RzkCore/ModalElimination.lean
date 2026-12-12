@@ -41,10 +41,25 @@ theorem Atom.bit_inv (v : Row) (a : Atom) : a.inv.bit v = a.bit v := by
     simp only [inv, bit, Point.bit_flip]
     cases x.bit v <;> cases y.bit v <;> rfl
 
-/-- Access in exactly one interval sort. No implicit back-coercion. -/
-def project (Ξ : Layer MixedInterval.Kind) (k : MixedInterval.Kind) : Layer Cube :=
-  fun i => (Ξ i).bind fun a =>
-    if a.payload = k then some ⟨a.binder, a.locks, .interval⟩ else none
+/-- Polarity is a lock, not a Boolean negation available at will.
+A negative coordinate is unflip (mod op i). -/
+def Point.visible (Ξ : Layer MixedInterval.Kind) (k : MixedInterval.Kind) : Point → Bool
+  | .zero | .one => true
+  | .coord i false => decide (read Ξ i = some k)
+  | .coord i true => decide (read (lock Ξ .op) i = some k)
+
+theorem Point.visible_flip (Ξ : Layer MixedInterval.Kind) (k : MixedInterval.Kind)
+    (x : Point) : x.flip.visible Ξ k = x.visible (lock Ξ .op) k := by
+  cases x with
+  | coord i b => cases b <;> simp [flip, visible, lock_comp, Mode.comp]
+  | _ => rfl
+
+def Atom.visible (Ξ : Layer MixedInterval.Kind) (k : MixedInterval.Kind) : Atom → Bool
+  | .le x y | .eq x y => x.visible Ξ k && y.visible Ξ k
+
+theorem Atom.visible_inv (Ξ : Layer MixedInterval.Kind) (k : MixedInterval.Kind)
+    (a : Atom) : a.inv.visible Ξ k = a.visible (lock Ξ .op) k := by
+  cases a <;> simp [inv, visible, Point.visible_flip, Bool.and_comm]
 
 inductive Guard where
   | top | bot | atom (k : MixedInterval.Kind) (a : Atom)
@@ -56,7 +71,7 @@ namespace Guard
 
 def check (Ξ : Layer MixedInterval.Kind) : Guard → Bool
   | .top | .bot => true
-  | .atom k a => a.check (project Ξ k)
+  | .atom k a => a.visible Ξ k
   | .both p q | .either p q => p.check Ξ && q.check Ξ
   | .sharp p => p.check (lock Ξ .sharp)
 
@@ -71,8 +86,10 @@ def inv : Guard → Guard
 theorem inv_inv (p : Guard) : p.inv.inv = p := by
   induction p <;> simp [inv, *, Atom.inv_inv]
 
-theorem inv_check (Ξ : Layer MixedInterval.Kind) (p : Guard) : p.inv.check Ξ = p.check Ξ := by
-  induction p generalizing Ξ <;> simp [inv, check, *, Atom.inv_check]
+theorem inv_check (Ξ : Layer MixedInterval.Kind) (p : Guard) :
+    p.inv.check Ξ = p.check (lock Ξ .op) := by
+  induction p generalizing Ξ <;>
+    simp [inv, check, *, Atom.visible_inv, lock_comp, Mode.comp]
 
 def bit (v : Row) : Guard → Bool
   | .top => true
@@ -150,7 +167,7 @@ theorem Guard.holds_replace (p : Guard) (V : List Row) (σ : Coordinates) :
 
 /-- All future locks, as in term substitution. -/
 def Accessible (Ξ Δ : Layer MixedInterval.Kind) (σ : Coordinates) : Prop :=
-  ∀ m k i, read (project (lock Ξ m) k) i = some .interval → (σ i).check (project (lock Δ m) k)
+  ∀ m k i, read (lock Ξ m) i = some k → (σ i).visible (lock Δ m) k
 
 theorem Accessible.under {Ξ Δ σ} (h : Accessible Ξ Δ σ) (m : Mode) :
     Accessible (lock Ξ m) (lock Δ m) σ := by
@@ -159,17 +176,21 @@ theorem Accessible.under {Ξ Δ σ} (h : Accessible Ξ Δ σ) (m : Mode) :
   exact h _ k i
 
 theorem Point.replace_checked {Ξ Δ σ k} (h : Accessible Ξ Δ σ) {x : Point}
-    (hx : x.check (project Ξ k)) : (x.replace σ).check (project Δ k) := by
+    (hx : x.visible Ξ k) : (x.replace σ).visible Δ k := by
   cases x with
   | coord i b =>
-    have e := h .id k i
-    simp only [lock_id] at e
-    cases b <;> simp [replace, flip_check, e (of_decide_eq_true hx)]
+    cases b
+    · have e := h .id k i
+      simp only [lock_id] at e
+      exact e (of_decide_eq_true hx)
+    · change (σ i).flip.visible Δ k
+      rw [visible_flip]
+      exact h .op k i (of_decide_eq_true hx)
   | _ => rfl
 
 theorem Atom.replace_checked {Ξ Δ σ k} (h : Accessible Ξ Δ σ) {a : Atom}
-    (ha : a.check (project Ξ k)) : (a.replace σ).check (project Δ k) := by
-  cases a <;> simp only [check, replace, Bool.and_eq_true] at *
+    (ha : a.visible Ξ k) : (a.replace σ).visible Δ k := by
+  cases a <;> simp only [visible, replace, Bool.and_eq_true] at *
   all_goals exact ⟨Point.replace_checked h ha.1, Point.replace_checked h ha.2⟩
 
 theorem Guard.replace_checked {Ξ Δ σ} (h : Accessible Ξ Δ σ) {p : Guard}
@@ -197,11 +218,13 @@ def vertices (p q : Guard) : List Nat → Bool
 
 theorem closed_bit {p : Guard} (h : p.check (fun _ => none)) (v w : Row) :
     p.bit v = p.bit w := by
-  have hp (k : MixedInterval.Kind) (x : Point) (hx : x.check (project (fun _ => none) k)) : x.bit v = x.bit w := by
-    cases x <;> first | rfl | contradiction
+  have hp (k : MixedInterval.Kind) (x : Point) (hx : x.visible (fun _ => none) k) : x.bit v = x.bit w := by
+    cases x with
+    | coord _ b => cases b <;> contradiction
+    | _ => rfl
   induction p with
   | atom k a =>
-    cases a <;> simp only [check, Atom.check, Bool.and_eq_true] at h
+    cases a <;> simp only [check, Atom.visible, Bool.and_eq_true] at h
     all_goals simp only [bit, Atom.bit, hp k _ h.1, hp k _ h.2]
   | both _ _ l r | either _ _ l r =>
     simp only [check, Bool.and_eq_true] at h
@@ -548,12 +571,14 @@ before reading any candidate match. Identity uses Patterns.compile. -/
 inductive Source (L : UniverseLimits) where
   | points (data : PointData.Checked L) (annotations : List (List Mode))
   | total {Γ J} (data : RealizedShape.Formation L Γ J .top)
+  | cubes {Γ J} (data : RealizedShape.Formation L Γ J .top)
+      (name : String) (modes : List Mode)
   | higher {env : PointData.Environment L} (sig : PathData.Signature)
       (ok : PathData.Checked env sig)
 
 inductive Error where
   | ordinary | recursive | paths | coproduct | unsupported | signature
-  | context | subject | motive | branches | fields | body | result | boxed
+  | layer | context | subject | motive | branches | fields | body | result | boxed
   deriving DecidableEq, Repr
 
 /-- Field types are opaque parameters of the fixed instance.
@@ -570,8 +595,11 @@ structure Layout where
 
 def fields (n : Nat) : List PointData.Field → List Mode → Except Error (List (Mode × Nat))
   | [], [] => .ok []
-  | .nat :: fs, m :: ms => return (m, n) :: (← fields n fs ms)
-  | .element i :: fs, m :: ms => return (m, i) :: (← fields n fs ms)
+  -- Decl.hs checkDataConFieldLayers rejects modal *type* fields.
+  -- Check before specialization. Flat would otherwise hide the lock.
+  | .nat :: fs, .id :: ms => return (.id, n) :: (← fields n fs ms)
+  | .element i :: fs, .id :: ms => return (.id, i) :: (← fields n fs ms)
+  | .nat :: _, _ :: _ | .element _ :: _, _ :: _ => .error .unsupported
   | .equal .. :: _, _ => .error .unsupported
   | .child .. :: _, _ => .error .recursive
   | _, _ => .error .signature
@@ -597,6 +625,8 @@ def derive (m : Mode) (d : Source L) : Except Error Layout := do
   match d with
   | .higher .. => throw .paths
   | .total _ => return ⟨[.flat], [⟨"point", [(.id, 0)]⟩]⟩
+  | .cubes _ name modes =>
+    return ⟨[.flat], [⟨name, modes.map (fun ν => (ν, 0))⟩]⟩
   | .points c modes =>
     let s := c.data
     if recursive s then throw .recursive
@@ -676,11 +706,38 @@ def buildMethod (Γ : Ctx) (m : Mode) (family slot : Nat) (B : Tm)
       else throw .motive
     else throw .fields
 
+/-- In the cube schemas the fixed J is private to domain positions.
+Only rigid applications, introductions and Π signatures are exposed
+in the first-order input. In particular one cannot pass J to a function
+on U or construct a term-level lambda computing a cube. -/
+def layered (i : Nat) : Tm → Bool
+  | .var j => i != j
+  | .univ _ | .unitType | .unit => true
+  | .pi _ A B => (decide (A = .var i) || layered i A) && layered (i+1) B
+  | .box _ A | .intro _ A => layered i A
+  | .app _ f a => layered i f && layered i a
+  | _ => false
+
+def prefixLayers (base : Nat) : Telescope → Bool
+  | [] => true
+  | (_, A) :: rest => layered (base + rest.length) A && prefixLayers base rest
+
+def cubeSource : Source L → Bool
+  | .total .. | .cubes .. => true
+  | _ => false
+
+def layers (src : Source L) (locals : Telescope) (s : Input) : Bool :=
+  let i := 2 + locals.length
+  !cubeSource src || (prefixLayers 2 locals && layered i s.subject &&
+    layered (i+1) s.motive.opened && layered i s.goal &&
+    s.arms.all (fun a => layered (i + a.modes.length) a.body))
+
 /-- The local telescope may refer to the generated opaque family
 and point constants. No proposed constructor type is trusted. -/
 structure Plan (src : Source L) (m : Mode) (locals : Telescope) (s : Input) where
   layout : Layout
   generated : derive m src = .ok layout
+  sorted : layers src locals s
   ctx : Ctx
   built : build (locals ++ bindings m layout) = some ctx
   subject : Has (lock ctx m) s.subject (.var (locals.length + layout.points.length))
@@ -695,6 +752,12 @@ structure Plan (src : Source L) (m : Mode) (locals : Telescope) (s : Input) wher
 
 def compile (src : Source L) (m : Mode) (locals : Telescope) (s : Input) :
     Except Error (Plan src m locals s) := do
+  if sorted : layers src locals s then
+    compileSorted src m locals s sorted
+  else throw .layer
+where
+  compileSorted (src : Source L) (m : Mode) (locals : Telescope) (s : Input)
+      (sorted : layers src locals s) : Except Error (Plan src m locals s) := do
   match g : derive m src with
   | .error e => throw e
   | .ok d =>
@@ -710,7 +773,7 @@ def compile (src : Source L) (m : Mode) (locals : Telescope) (s : Input) :
               let methods ← Patterns.gather (n := d.points.length) (F := fun i => Method Γ m f
                 (f - 1 - i.val) B d.points[i] s.arms)
                 (fun i => buildMethod Γ m f (f - 1 - i.val) B d.points[i] s.arms)
-              return ⟨d, g, Γ, b, infer_sound sub, infer_sound mot, out.1,
+              return ⟨d, g, sorted, Γ, b, infer_sound sub, infer_sound mot, out.1,
                 infer_sound out.2, cov, methods⟩
             else throw .branches
           else throw .result
@@ -734,11 +797,16 @@ def LetInput.inner (a : LetInput) (m : Mode) : Input :=
   let opened := a.motive.sub (openBox m)
   ⟨.var 0, .family (opened.ren (fun i => if i = 0 then 0 else i+1)), a.arms, opened⟩
 
+def letLayers (src : Source L) (locals : Telescope) (a : LetInput) : Bool :=
+  let i := 2 + locals.length
+  !cubeSource src || (layered i a.value && layered (i+1) a.motive && layered i a.goal)
+
 structure LetPlan (src : Source L) (m : Mode) (locals : Telescope) (a : LetInput) where
   layout : Layout
   generated : derive m src = .ok layout
   ctx : Ctx
   built : build (locals ++ bindings m layout) = some ctx
+  sorted : letLayers src locals a
   input : Has ctx a.value (.box m (.var (locals.length + layout.points.length)))
   motive : Has (extend ctx .id (.box m (.var (locals.length + layout.points.length))))
     a.motive (.univ 0)
@@ -759,7 +827,9 @@ def compileLet (src : Source L) (m : Mode) (locals : Telescope) (a : LetInput) :
         if mot : infer (extend Γ .id (.box m D)) a.motive = some (.univ 0) then
           if out : a.goal = a.motive.sub (single a.value) ∧ infer Γ a.goal = some (.univ 0) then
             let body ← compile src m ((m, D) :: locals) (a.inner m)
-            return ⟨d, g, Γ, b, infer_sound v, infer_sound mot, body, out.1, infer_sound out.2⟩
+            if sorted : letLayers src locals a then
+              return ⟨d, g, Γ, b, sorted, infer_sound v, infer_sound mot, body, out.1, infer_sound out.2⟩
+            else throw .layer
           else throw .result
         else throw .motive
       else throw .boxed

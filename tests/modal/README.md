@@ -91,8 +91,10 @@ pass derives a local presentation with opaque slots for the parameters
 (newest first, at the matching modality), a crisp natural number type,
 the specialized family D and the point constructors in declaration order.
 The last constructor is nearest. A point field can be a parameter element
-or a natural number. The generated telescope must itself check. As a result
-a parameter trapped by an additional field lock is unavailable.
+or a natural number. These are type fields. The declaration check in
+`Decl.hs` 754–780 excludes every nonidentity mode on them before
+specialization, even if flat matching would erase that distinction.
+The generated telescope must itself check.
 
 * Identity uses the ordinary pattern compiler. The other modes reject
   recursive and path signatures. Sharp requires exactly one constructor.
@@ -105,9 +107,15 @@ a parameter trapped by an additional field lock is unavailable.
   is weakened under the subject binder. A successful plan stores the
   resulting typing derivations, exact goal and branch permutation.
 * For total Shape, a checked `RealizedShape.Formation` at TOP supplies
-  the one-point schema. Present its fixed crisp field carrier as an opaque
-  small parameter in this local telescope. This is a specialization for
-  typing methods. There is no general translation of cubes to types.
+  the one-point schema. The separate cube schema permits a telescope
+  of independent fields of this same cube with their original modes.
+  Both have precisely one constructor. Its slot precedes D and then J.
+  In this first-order encoding the private J slot can appear only as
+  the domain of a Π. Check every supplied local signature, subject,
+  motive, result and method under its own binder depth. Method inputs
+  admit rigid applications, boxes, introductions, Π and constants.
+  Passing J to an ordinary type consumer or returning a cube as the
+  result type is rejected. There is no general cube-to-type coercion.
   [The consumer](https://github.com/higher-category-formalization/rzk-shott/blob/76c5b0cbd3e708e7d65eddeaaaee31a09c0332ae/src/simplicial-hott/02-simplicial-type-theory.rzk.md#L645-L652)
   is replayed as a neutral let with a nested match. The let binds q at flat,
   the match subject is q under flat and the method must return
@@ -120,7 +128,9 @@ a parameter trapped by an additional field lock is unavailable.
 Work at a fixed base telescope with two sorted coordinate kinds, signed
 endpoints and projections, equality, order, top, bottom, intersection,
 union and vertex sharp. Polarity records the orientation of resolved
-coordinates under duality. Lattice expressions and opaque sieves are
+coordinates under duality. A negative variable is read under an
+additional opposite lock, as in unflip (mod op i). Inverting a guard
+preserves access after this lock change. Lattice expressions and opaque sieves are
 outside this certificate format. Testing all Boolean row lists overapproximates
 the legal probes, so a failed certificate alone never proves non-inclusion.
 The generic two-vertex edge in Cases is a concrete failure.

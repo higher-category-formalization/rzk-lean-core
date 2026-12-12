@@ -38,7 +38,21 @@ example : Guard.Entails edge .id outer (.sharp union) :=
 example : Guard.recompute crisp .id union outer rows = true := rfl
 example : Guard.recompute crisp .flat lo lo rows = false := rfl
 example : Guard.recompute crisp .op lo lo.inv .same = true := rfl
-example : Guard.recompute edge .op lo lo.inv .same = false := rfl
+example : Guard.recompute edge .op lo lo.inv .same = true := rfl
+example : Guard.recompute edge .op lo lo rows = false := rfl
+private def line (m : Mode) : Layer MixedInterval.Kind
+  | 0 => some ⟨m, .id, .two⟩
+  | _ => none
+private def flipped := Guard.atom .two (.eq x.flip .one)
+private def normal := Guard.atom .two (.eq x .zero)
+private def arms : Split :=
+  ⟨⟨.top,.top,.unit,.snd .same⟩, ⟨flipped,flipped,.unit,.snd .same⟩, .inl .same, .same⟩
+example : Cases.check none empty (line .flat) .id .top .unitType arms = none := rfl
+example : Cases.check none empty (line .op) .id .top .unitType arms = none := rfl
+example : Cases.check none empty (line .id) .id .top .unitType arms = some .coverage := rfl
+example : Guard.verify (line .id) .id normal flipped rows = false := rfl
+example : Guard.verify (line .flat) .id normal flipped rows = true := rfl
+example : Guard.verify (line .op) .id flipped flipped .same = true := rfl
 example : Guard.recompute edge .id lo (.atom .two (.eq x .zero)) rows = false := rfl
 example : Guard.recompute edge .id lo (.atom .aux (.eq y .zero)) (.rows [0,1]) = false := rfl
 example : Guard.recompute edge .id lo lo (.rows []) = false := rfl
@@ -123,6 +137,8 @@ example : Cases.check (some rule) ctx edge .id .top A common = none := rfl
 example : Cases.check (some {rule with first := .sharp hi}) ctx edge .id .top A common =
     some .overlap := rfl
 
+#print axioms Point.visible_flip
+#print axioms Atom.visible_inv
 #print axioms Point.bit_flip
 #print axioms Atom.bit_inv
 #print axioms Guard.inv_inv

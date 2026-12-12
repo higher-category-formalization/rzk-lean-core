@@ -41,19 +41,21 @@ example : diagnostic (compile (.points natData [[], [.id]]) .flat [(.flat, q 2)]
     some .recursive := rfl
 example : diagnostic (derive .op (.points pairData [[.id]])) = some .signature := rfl
 
--- The second field of mk becomes accessible without a lock at op · op.
-private def pairInput (m : Mode) (modes : List Mode) (t : Tm) :=
-  diagnostic (compile (.points pairData [[.id, .op]]) m [(m, q 1)]
-    ⟨q 0, .constant (q 3), [⟨"mk", modes, t⟩], q 3⟩)
-example : pairInput .op [.op, .id] (q 0) = none := rfl
-example : pairInput .op [.op, .id] (q 1) = some .body := rfl
-example : pairInput .op [.op, .op] (q 0) = some .fields := rfl
-example : pairInput .flat [.flat, .flat] (q 1) = none := rfl
-example : pairInput .sharp [.sharp, .sharp] (q 0) = some .body := rfl
+-- Decl.hs forbids modal type fields even when flat would mask them.
+example : diagnostic (derive .op (.points pairData [[.id,.op]])) = some .unsupported := rfl
+example : diagnostic (derive .op (.points pairData [[.id,.id]])) = none := rfl
 
 -- A sharp parameter, a term at Box A, and a branch that reboxes.
 private def boxData := (PointData.check L ⟨idOf "Box", 1, false,
     [⟨"box", [.element 0], ⟨[0], none⟩⟩]⟩ []).get (by rfl)
+private def onElement (ν : Mode) :=
+  diagnostic (compile (.points boxData [[ν]]) .flat [(.flat, q 1)]
+    ⟨q 0, .constant (q 3), [⟨"box", [.flat], q 0⟩], q 3⟩)
+example : onElement .id = none := rfl
+example : onElement .op = some .unsupported := rfl
+example : onElement .flat = some .unsupported := rfl
+example : onElement .sharp = some .unsupported := rfl
+
 private def boxInput (ν : Mode) :=
   diagnostic (compile (.points boxData [[.id]]) .sharp [(.sharp, q 1)]
     ⟨q 0, .constant (.box .sharp (q 3)), [⟨"box", [.sharp], .intro ν (q 0)⟩],
@@ -67,6 +69,26 @@ example : boxInput .flat = some .body := rfl
 private def G : RzkCore.Context := ⟨[], [], []⟩
 private theorem total : RealizedShape.Formation L G .interval .top :=
   RealizedShape.formation (.boundedContext rfl .nil) rfl
+-- Real cube fields plain : 2 and op :_op 2. Only op can be
+-- used by the plain consumer f after an opposite match.
+private def cubeInput (m : Mode) (modes : List Mode) (t : Tm) :=
+  diagnostic (compile (.cubes total "mk" [.id, .op]) m
+    [(.id, .pi .id (q 3) .unitType), (m, q 1)]
+    ⟨q 1, .constant .unitType, [⟨"mk", modes, .app .id (q 2) t⟩], .unitType⟩)
+example : cubeInput .op [.op, .id] (q 0) = none := rfl
+example : cubeInput .op [.op, .id] (q 1) = some .body := rfl
+example : cubeInput .op [.op, .op] (q 0) = some .fields := rfl
+example : cubeInput .flat [.flat, .flat] (q 1) = none := rfl
+example : cubeInput .sharp [.sharp, .sharp] (q 0) = some .body := rfl
+
+private def takeType (arg : Tm) := diagnostic (compile (.total total) .flat
+  [(.id, .pi .id (.univ 0) .unitType), (.flat, q 1)]
+  ⟨q 1, .constant .unitType, [⟨"point", [.flat], .app .id (q 1) arg⟩], .unitType⟩)
+example : takeType .unitType = none := rfl
+example : takeType (q 5) = some .layer := rfl
+example : diagnostic (compile (.total total) .flat [(.flat, q 1)]
+    ⟨q 0, .constant (q 3), [⟨"point", [.flat], q 0⟩], q 3⟩) = some .layer := rfl
+
 private def locals : Telescope :=
   [(.id, .box .flat (q 3)),
    (.id, .pi .flat (q 3) (.app .id (q 1) (.intro .flat (.app .id (q 2) (q 0))))),
