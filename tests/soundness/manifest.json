@@ -377,6 +377,20 @@
         544,
         702
       ]
+    },
+    {
+      "id": "ordinary-compositional-replay",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/Ordinary.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
     }
   ]
 }
