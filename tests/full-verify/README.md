@@ -219,8 +219,8 @@ Use `Mixed.verify` for the combined checks.
 
 [Ordered.run](../../RzkCore/OrderedReplay.lean) accepts a closed ordinary
 history and a sequence of declarations, modal uses, ordinary matches,
-mixed splits and bounded comparisons. Each installed block occupies
-slot zero and shifts the older blocks one place. Uses preserve the
+mixed splits and bounded comparisons. Each new point block occupies
+point slot zero and shifts the older point blocks one place. Uses preserve the
 prefix. Ordinary matches check the full signature and canonical
 eliminator of the selected block. A matching source name alone cannot
 justify a different constructor order. Both kinds of use at one slot
@@ -231,7 +231,7 @@ reports at each declaration's bounds. An ordinary result records its
 entry, motive, selected method symbols in constructor order and typed
 evaluation function. `Accepted.compute` relates each constructor to its
 selected method with recursive results supplied for its children.
-Erasing ordinary matches gives a `Locked.Checked` derivation.
+Erasing ordinary matches and cube commands gives a `Locked.Checked` derivation.
 `modalDependencies` identifies the resulting lookup list including
 repetitions. Each mixed split still satisfies `Mixed.Valid`.
 
@@ -243,6 +243,30 @@ check. Generated names follow the corrected Rzk revision `575d5954`.
 
 The typed parameters, scrutinee, motive and method implementations remain
 inputs local to the ordinary match. Its result adds no axiom to the
-history. The block format still requires ordinary field annotations.
+history. The point block format requires ordinary field annotations.
 Indexed modal motives, general path entries, raw source translation and
 a semantic model for these commands remain separate obligations.
+
+## Modal directed cube fields
+
+[CubeFieldReplay](../../RzkCore/CubeFieldReplay.lean) checks a closed,
+nonrecursive family with one constructor and one or more directed
+interval fields. The declaration fixes their modalities. These are
+cube fields in the sense of `checkDataConFieldLayers` in Rzk 575d5954.
+The existing layered match checker keeps the cube private to domain
+positions. `Locked.boundPlan` audits the generated methods and motive
+at the supplied height. Arbitrary shape guards and indexed motives
+are outside this fragment.
+
+Cube slots count backwards through cube declarations. Point slots are
+unchanged. The two lists share the ordinary and generated namespace.
+An ordinary match's local symbols must also avoid earlier cube names.
+`Ordered.cubeDependencies` records every cube use with its slot, source
+and mode before projection to the point checker.
+
+[CubeFields.lean](CubeFields.lean) checks the same two fields under
+opposite and flat matches. With an opposite match only the opposite
+field is accessible to a plain consumer. Both fields are usable under
+flat. The paired fixtures in [modal](../modal/) check these uses and
+name collisions. Both Rzk pins reserve `rec-b-CubePair`. Only the
+corrected revision reserves `rec-sharp-CubePair`, as does this checker.

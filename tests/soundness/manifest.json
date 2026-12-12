@@ -956,6 +956,20 @@
       ]
     },
     {
+      "id": "full-verify/CubeFields",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/CubeFields.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
       "id": "full-verify/FaceBranches",
       "checker": "lean",
       "mode": "bounded",
@@ -1162,6 +1176,12 @@
     {"local": "../conversion/projection-first-other.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 3, "column": 41, "contains": "cannot unify term\n  f\nwith term\n  g"}},
     {"local": "../conversion/projection-neutral.rzk", "expected": {"outcome": "accept"}},
     {"local": "../conversion/projection-second-other.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 4, "column": 57, "contains": "cannot unify term\n  f\nwith term\n  g"}},
+    {"local": "../modal/match-cubes-flat.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/match-cubes-op-inaccessible.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnaccessibleVar", "line": 5, "column": 47, "contains": "variable plain is inaccessible in the current modal context\n  declared modality: ᵒᵖ\n  current locks:      _id"}},
+    {"local": "../modal/match-cubes-op.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/match-generated-collision.rzk", "expected": {"outcome": "reject", "code": "TypeErrorDuplicateTopLevel", "line": 3, "column": 1, "contains": "duplicate top-level definition\n  rec-b-CubePair"}},
+    {"local": "../modal/match-generated-sharp-collision.rzk", "expected": {"outcome": "accept"}, "postfix": {"outcome": "reject", "code": "TypeErrorDuplicateTopLevel", "line": 3, "column": 1, "contains": "duplicate top-level definition\n  rec-sharp-CubePair"}},
+    {"local": "../modal/match-generated-unrelated.rzk", "expected": {"outcome": "accept"}},
     {"local": "../patterns/arity.rzk", "expected": {"outcome": "reject", "code": "TypeErrorMatchBranchArity", "line": 11, "column": 3}},
     {"local": "../patterns/duplicate.rzk", "expected": {"outcome": "reject", "code": "TypeErrorMatchDuplicateBranch", "line": 11, "column": 3}},
     {"local": "../patterns/foreign.rzk", "expected": {"outcome": "reject", "code": "TypeErrorMatchUnknownBranch", "line": 11, "column": 3}},

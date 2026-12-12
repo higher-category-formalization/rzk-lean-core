@@ -1,0 +1,5 @@
+#lang rzk-1
+#data CubePair := cube-pair (plain : 2) (opposite :_op 2)
+
+#define consume (f : (i : 2) -> Unit) (x :_op CubePair) : Unit
+  := match _op x (cube-pair plain opposite => f plain)

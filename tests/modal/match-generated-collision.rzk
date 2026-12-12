@@ -1,0 +1,6 @@
+#lang rzk-1
+#define rec-b-CubePair : Unit := unit
+#data CubePair := cube-pair (plain : 2) (opposite :_op 2)
+
+#define consume (f :_b (i : 2) -> (j : 2) -> Unit) (x :_b CubePair) : _b Unit
+  := match _b x (cube-pair plain opposite => mod _b (f plain opposite))
