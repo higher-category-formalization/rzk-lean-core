@@ -1,0 +1,4 @@
+#lang rzk-1
+
+#def absurd-nested : (t : 1 | _# (_# BOT)) -> _# Unit
+  := \ _ -> mod _# recBOT

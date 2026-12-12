@@ -1,0 +1,4 @@
+#lang rzk-1
+
+#def absurd-live-hidden : (t : 1 | (_# (0_2 === 1_2) /\ TOP)) -> Unit
+  := \ _ -> recBOT

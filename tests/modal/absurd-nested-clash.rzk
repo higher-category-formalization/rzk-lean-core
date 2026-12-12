@@ -1,0 +1,4 @@
+#lang rzk-1
+
+#def absurd-nested-clash : (t : 1 | _# (_# (0_2 === 1_2))) -> _# Unit
+  := \ _ -> mod _# recBOT

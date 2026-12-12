@@ -1,0 +1,4 @@
+#lang rzk-1
+
+#def absurd-both : (t : 1 | (TOP /\ BOT)) -> _b Unit
+  := \ _ -> mod _b recBOT

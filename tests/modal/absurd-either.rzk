@@ -1,0 +1,4 @@
+#lang rzk-1
+
+#def absurd-either : (t : 1 | (BOT \/ TOP)) -> _op Unit
+  := \ _ -> mod _op recBOT

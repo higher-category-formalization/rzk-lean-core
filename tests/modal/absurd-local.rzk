@@ -1,0 +1,4 @@
+#lang rzk-1
+
+#def absurd-local : _# ((t : 1 | _# BOT) -> Unit)
+  := mod _# (\ _ -> recBOT)

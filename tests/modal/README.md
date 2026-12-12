@@ -358,3 +358,27 @@ The admission check is vacuous if the **premise** is
 The Lean checker accepts a structural proof of this contradiction
 after forgetting local sharp assumptions. It still checks the original
 guard, term and coverage certificates.
+
+### Empty elimination under locks
+
+A plain contradiction before the lock persists under
+[opposite](absurd-op.rzk), [flat](absurd-flat.rzk) and
+[sharp](absurd-sharp.rzk). A *sharp* contradiction needs an
+appropriate lock. Compare [sharp then flat](absurd-sharp-sharp-flat.rzk)
+with [flat then sharp](absurd-sharp-flat.rzk). A sharp assumption
+[introduced inside the lock](absurd-local.rzk) is still hidden.
+
+[ModalBottom.lean](../full-verify/ModalBottom.lean) checks a separate
+elimination judgment for a supplied target. The target and its
+telescope must pass the usual scope, formation and height checks.
+Either conjunct can supply a contradiction. For a disjunction,
+[both cases must close](absurd-clash.rzk). A [live alternative](absurd-either.rzk)
+prevents elimination. Structural search recognizes bottom and direct
+endpoint clashes in either interval. It does not combine hypotheses
+into new equations.
+
+The pointwise contradiction theorem uses the distinct endpoints of
+a mixed interval model. The Boolean probe theorem requires a nonempty
+probe because an endpoint comparison holds vacuously on the empty
+probe. This fragment provides no unrestricted term of the target
+type or interpretation of the modal term layer.
