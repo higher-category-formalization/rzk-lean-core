@@ -85,10 +85,30 @@ to any classification domain containing all those names. A selected
 presentation must constrain the actual represented data, including
 the names admitted for its types.
 
-These results supply ordinal coordinates for existing displays and a
-size obstruction for literal decoding in the raw presentation. The
-construction of the code presheaves, their Reedy fibrancy and the
-nested decoding laws remain open. The fibrancy step needs the
+## Classifying maps with selected coordinates
+
+Fix cardinals `κ ≤ μ` in the universe of the cells. Each fiber of size
+strictly below `κ` can be labeled by an initial segment of the ordinal
+of `μ`. A table records the cuts and the graphs of restriction in both
+directions. Realizability asks for a small Reedy display and charts
+giving exactly this table. It keeps the witnesses in a proposition.
+
+`ordinalCodes κ μ` evaluates the presheaf of realizable tables on
+representable bisimplices. A charted display gives a map into these
+codes by restriction. Reading at the identity pairs recovers the
+original table, and pullback acts by precomposition. Conversely,
+a map into the codes gives a table realizable on each bisimplex.
+The locality lemmas test the Reedy condition and the strict fiber
+bound on a given projection by its pullbacks to those bisimplices.
+
+For an existing cartesian extension over a mono, the extended charts
+recover the old classifying map exactly. Run
+`lake env lean tests/OrdinalCodes.lean` from `Bridge` to check this
+on the inclusion of one endpoint into the discrete two-point space.
+
+Assembling the local realizations into one display, proving fibrancy
+of the codes and constructing the nested decoding laws remain open.
+The fibrancy step needs the
 extension of a small Reedy fibration across an acyclic cofibration
 with its prescribed cartesian restriction. Shulman's proof uses a
 matching-object induction and the universe of small Kan fibrations.
