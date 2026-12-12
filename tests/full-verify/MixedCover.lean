@@ -116,7 +116,7 @@ private def high := [triple {a with term := large} {b with agreement := via x}
 -- separately to justify the actual branches, including non-head arms.
 private def L : UniverseLimits := ⟨0, fun _ => 0, 3⟩
 private def stream (q : Cover) : List (Ordered.Command L) :=
-  [.split good.lower, .cover q, .cover good]
+  [.split ⟨good.lower, .points a.point b.point⟩, .cover q, .cover good]
 private def wrong := triple a {b with term := y} c
 #guard (Ordered.run [] (stream good)).toOption.map
   (fun (_, rs) => Ordered.lookups (stream good) rs) = some []

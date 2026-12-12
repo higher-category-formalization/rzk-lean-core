@@ -6,6 +6,7 @@ import RzkCore.PathFamily
 import RzkCore.OrderedShape
 import RzkCore.ModalApplication
 import RzkCore.MixedCover
+import RzkCore.MixedAdmission
 
 /-!
 # Ordinary and modal matches in one declaration prefix
@@ -136,7 +137,7 @@ inductive Command (L : UniverseLimits) where
   | usePath (u : Paths.Use)
   | «match» {d : Checked L} {P : Parameters d} (slot : Nat) (w : Patterns.Prefix P)
       (entry : Elimination) (s : Patterns.Match)
-  | split (s : Mixed.Split)
+  | split (s : Mixed.SourceSplit)
   | consume (a : Modal.Conversion.Application)
   | ascribe (a : Modal.Conversion.Ascription)
   | splitConv (s : Mixed.ConvertedSplit)
@@ -151,7 +152,7 @@ def Command.erase : Command L → Option Mixed.Command
   | .match .. | .declareCubes _ | .useCubes _ | .declareIndexed _ | .useIndexed _ => none
   | .splitConv s => some (.split s.lower)
   | .cover s => some (.split s.lower)
-  | .split s => some (.split s)
+  | .split s => some (.split s.raw)
   | .compare tel t r A => some (.compare tel t r A)
 
 /-- The result of each ordinary match stays indexed by its own motive.
@@ -238,7 +239,7 @@ inductive CheckedAt : Locked.Prefix L → Extra L →
   | «match» {p} {x : Extra L} {i d} {P : Parameters d} {w : Patterns.Prefix P} {e s r cs rs} :
       Accepted p i w e s r → x.separate ((r.motive :: r.methods).map DeclarationId.name) →
       CheckedAt p x cs rs → CheckedAt p x (.match i w e s :: cs) (r, rs)
-  | split {p} {x : Extra L} {s cs rs} : Mixed.Valid L.height s → CheckedAt p x cs rs →
+  | split {p} {x : Extra L} {s cs rs} : Mixed.SourceSplit.Valid L.height s → CheckedAt p x cs rs →
       CheckedAt p x (.split s :: cs) rs
   | consume {p} {x : Extra L} {a : Modal.Conversion.Application} {cs rs} :
       a.Valid L.height → CheckedAt p x cs rs → CheckedAt p x (.consume a :: cs) rs
@@ -447,13 +448,7 @@ theorem CheckedAt.project {x} (ok : CheckedAt p x cs rs) :
   | declareIndexed _ _ _ ih | useIndexed _ _ ih
   | declareShape _ _ _ ih | useShape _ _ ih
   | declarePaths _ _ _ ih | declarePath _ _ _ ih | usePath _ _ ih => exact ih
-  | split h _ ih =>
-    obtain ⟨_, valid⟩ := h.checked
-    exact .split valid ih
-  | splitConv h _ ih =>
-    obtain ⟨_, valid⟩ := h.guards.checked
-    exact .split valid ih
-  | cover h _ ih =>
+  | split h _ ih | splitConv h _ ih | cover h _ ih =>
     obtain ⟨_, valid⟩ := h.guards.checked
     exact .split valid ih
   | consume _ _ ih | ascribe _ _ ih | convert _ _ ih => exact ih
@@ -461,10 +456,10 @@ theorem CheckedAt.project {x} (ok : CheckedAt p x cs rs) :
     obtain ⟨_, context, cmp, left, right, bound⟩ := Locked.compare_sound h
     exact .compare context cmp left right bound ih
 
-/-- The locked projection keeps the guard check of a converted split.
-The source commands retain the actual arms and conversion evidence. -/
+/-- The locked projection keeps the guard checks. The source commands
+retain admission of the original faces and any conversion evidence. -/
 def Command.localValid : Command L → Prop
-  | .split s => Mixed.Valid L.height s
+  | .split s => Mixed.SourceSplit.Valid L.height s
   | .splitConv s => Mixed.ConvertedSplit.Valid L.height s
   | .cover s => Mixed.Cover.Valid L.height s
   | .consume a => a.Valid L.height
@@ -493,22 +488,22 @@ theorem CheckedAt.conversions {x} (ok : CheckedAt p x cs rs)
     ∃ Γ, Locked.ContextAt L.height tel Γ ∧ Modal.Conversion.Bounded L.height Γ t r A trace :=
   ok.localValid _ mem
 
-theorem CheckedAt.splits {x} (ok : CheckedAt p x cs rs) (a : Mixed.Split)
-    (mem : Command.split a ∈ cs) : Mixed.Valid L.height a := ok.localValid _ mem
+theorem CheckedAt.splits {x} (ok : CheckedAt p x cs rs) (a : Mixed.SourceSplit)
+    (mem : Command.split a ∈ cs) : Mixed.SourceSplit.Valid L.height a := ok.localValid _ mem
 
 theorem WithCubes.project {cubes} (ok : WithCubes p cubes cs rs) :
     Locked.Checked p ((cs.filterMap Command.erase).map Mixed.Command.lower)
       ((lookups cs rs).filterMap Lookup.modalFamily) := CheckedAt.project ok
 
-theorem WithCubes.splits {cubes} (ok : WithCubes p cubes cs rs) (a : Mixed.Split)
-    (mem : Command.split a ∈ cs) : Mixed.Valid L.height a := CheckedAt.splits ok a mem
+theorem WithCubes.splits {cubes} (ok : WithCubes p cubes cs rs) (a : Mixed.SourceSplit)
+    (mem : Command.split a ∈ cs) : Mixed.SourceSplit.Valid L.height a := CheckedAt.splits ok a mem
 
 theorem OrderedAt.project (ok : OrderedAt p cs rs) :
     Locked.Checked p ((cs.filterMap Command.erase).map Mixed.Command.lower)
       ((lookups cs rs).filterMap Lookup.modalFamily) := WithCubes.project ok
 
-theorem OrderedAt.splits (ok : OrderedAt p cs rs) (a : Mixed.Split)
-    (mem : Command.split a ∈ cs) : Mixed.Valid L.height a := WithCubes.splits ok a mem
+theorem OrderedAt.splits (ok : OrderedAt p cs rs) (a : Mixed.SourceSplit)
+    (mem : Command.split a ∈ cs) : Mixed.SourceSplit.Valid L.height a := WithCubes.splits ok a mem
 
 def executeAt (p : Locked.Prefix L) (x : Extra L) :
     (cs : List (Command L)) → Except Error {rs // CheckedAt p x cs rs}
@@ -588,7 +583,7 @@ def executeAt (p : Locked.Prefix L) (x : Extra L) :
       return ⟨(a.val, tail.val), .match a.property sep tail.property⟩
     else throw .collision
   | .split s :: cs => do
-    let a ← (Mixed.verify L.height s).mapError Error.locked
+    let a ← (Mixed.SourceSplit.verify L.height s).mapError Error.locked
     let tail ← executeAt p x cs
     return ⟨tail.val, .split a.down tail.property⟩
   | .consume a :: cs => do

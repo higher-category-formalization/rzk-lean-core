@@ -119,8 +119,8 @@
       "theorem": "FullVerify.Mixed.Cover.verify_sound",
       "lean": "full-verify/MixedCover",
       "rzk": {"pin": "postfix", "mode": "off", "accept": "modal/multi-three", "reject": "modal/multi-wrong-last"},
-      "resolved": "Ordinary finite covers and empty elimination. Mixed covers check nonempty finite lists with a common source and whole-context agreement.",
-      "gap": "Overlap-only modal conversion and general face-dependent branch terms.",
+      "resolved": "Ordinary finite covers and empty elimination. Mixed covers check nonempty finite lists with a common source and whole-context agreement. Binary ordered splits also require both faces to meet the premise or a checked contradiction in the premise.",
+      "gap": "General contradiction search, overlap-only modal conversion and general face-dependent branch terms.",
       "model": "Ordinary gluing and empty-locus elimination on displays."
     },
     {

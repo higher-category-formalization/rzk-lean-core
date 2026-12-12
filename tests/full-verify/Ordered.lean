@@ -125,10 +125,56 @@ private def ends (m : Modal.Mode) : Mixed.Split :=
   ⟨[], [(m, .aux)], .sharp, .top, .unitType, armAt (Mixed.endpoint .aux 0 false),
     armAt (Mixed.endpoint .aux 0 true), .rows [0], .same, none⟩
 private def mixed (m : Modal.Mode) (A : Modal.Tm) : List (Command L) :=
-  [.declare block, ordinary 0, .split (ends m), .compare [] .unit .unit A, .use (modal 0)]
+  [.declare block, ordinary 0, .split ⟨ends m, .points [] [true]⟩,
+    .compare [] .unit .unit A, .use (modal 0)]
 #guard diag (mixed .flat .unitType) = none
 #guard diag (mixed .id .unitType) = some (.locked (.split .coverage))
 #guard diag (mixed .flat (.univ 0)) = some (.locked .comparison)
+
+-- Binary source admission is stricter than raw guard validity.
+private def site (p l r : Mixed.Formula) (cover : Modal.Guard.Cert) : Mixed.Split :=
+  ⟨[], [(.id, .two)], .id, p, .unitType, armAt l, armAt r, cover, .same, none⟩
+private def checkSite (a : Mixed.Split) (w : Mixed.GuardAdmission) :=
+  diag [.split ⟨a, w⟩]
+private def dead := site .top .bot .top (.inr .same)
+#guard (Mixed.verify L.height dead).isOk
+#guard checkSite dead (.points [] []) = some (.locked (.split .left))
+#guard checkSite dead (.impossible .same) = some (.locked .context)
+#guard checkSite (site .top .top .top (.inr .same)) (.points [] []) = none
+
+-- Each proposed right point meets only one of the two requirements.
+-- In particular [] is one all-false row, not an empty probe.
+private def i0 := Mixed.endpoint .two 0 false
+private def i1 := Mixed.endpoint .two 0 true
+private def disjoint := site i0 i0 i1 (.inl .same)
+#guard (Mixed.verify L.height disjoint).isOk
+#guard checkSite disjoint (.points [] []) = some (.locked (.split .right))
+#guard checkSite disjoint (.points [] [true]) = some (.locked (.split .right))
+#guard checkSite (site i0 i0 .top (.inl .same)) (.points [] []) = none
+private def alternatives := site (.either i0 i1) i0 i1 .same
+#guard checkSite alternatives (.points [] [true]) = none
+#guard checkSite alternatives (.points [] []) = some (.locked (.split .right))
+
+-- Ambient contradiction exempts both faces, but does not excuse an
+-- invalid coverage proof or let a hidden sharp supply the contradiction.
+private def emptySite (p : Mixed.Formula) :=
+  site (.both p .top) .bot .top (.snd (.inr .same))
+#guard checkSite (emptySite .bot) (.impossible (.fst .same)) = none
+#guard checkSite (emptySite .bot) (.points [] []) = some (.locked (.split .left))
+#guard checkSite {emptySite .bot with cover := .same} (.impossible (.fst .same)) =
+  some (.locked (.split .coverage))
+#guard (Mixed.verify L.height (emptySite (.sharp .bot))).isOk
+#guard checkSite (emptySite (.sharp .bot)) (.impossible (.fst .same)) = some (.locked .context)
+
+example {a : Mixed.SourceSplit} {cs : List (Command L)} {ds rs}
+    (ok : run [] cs = .ok (ds, rs)) (mem : Command.split a ∈ cs) :
+    Mixed.Valid L.height a.raw ∧ a.admission.Valid a.raw := by
+  have checked := (run_sound ok).ordered.splits a mem
+  exact ⟨checked.guards, checked.admission⟩
+
+#print axioms Mixed.SourceSplit.Valid.admitted
+#print axioms Mixed.SourceSplit.verify
+#print axioms Mixed.SourceSplit.verify_sound
 
 -- Indexed recursion. The step uses its child's own induction hypothesis.
 private def atN (n : Index) : Target := ⟨[], some n⟩

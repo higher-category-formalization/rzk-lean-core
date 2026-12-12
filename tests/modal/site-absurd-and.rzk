@@ -1,0 +1,6 @@
+#lang rzk-1
+
+#def site-absurd-and (D :♭ U) (a :♭ D) (i : 2) (h : 1 | i === 0₂ ∧ ⊥)
+  : ♯ D := mod ♯ (recOR(
+    ⊥ |-> a,
+    i === 1₂ |-> a))
