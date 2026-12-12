@@ -219,3 +219,25 @@ Both pins call `checkTopeAgainstContext` on each branch. Under the premise
 covers the premise. Converted splits require a concrete Boolean point
 per face satisfying the premise. These points can differ. This is a
 sufficient check which excludes contradictory premises as well.
+
+### Reboxing under a lock
+
+The [Lean replays](../full-verify/ModalEta.lean) use the right-adjoint
+modes in `Context.hs` (fbd8b267 and 575d5954) and the eta cases in
+`rzk/test/typecheck/cases/happy-modal-basics.rzk`. They check a modal
+let with constant weakened motive whose body returns the newly bound
+content in a box of the same mode. Both endpoints must typecheck.
+The let uses the scrutinee under the outer lock. Its content is bound
+at the composite of the outer and inner modes, in that order.
+The other endpoint uses the same scrutinee in the original context.
+These are explicit typed equations. They do not identify the results
+of different normalization strategies.
+
+[Identity](eta-id.rzk), [opposite](eta-op.rzk), [sharp](eta-sharp.rzk)
+and [sharp through opposite](eta-locked.rzk) admit this comparison.
+The controls change only the right neutral or check the left term on
+its own. For [flat](eta-flat.rzk), the [reboxing](eta-flat-typed.rzk)
+typechecks but the neutral equation fails on both pins. A constructed
+flat box still computes by β. Substitution in the unbounded comparison
+can replace a variable by a constructor. Bounded replay rechecks its
+arguments even when they are discarded.

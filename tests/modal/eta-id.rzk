@@ -1,0 +1,4 @@
+#lang rzk-1
+
+#def eta-id (D :_b U) (v w :_b (_id D))
+  : (let mod _id a := v in mod _id a) = v := refl
