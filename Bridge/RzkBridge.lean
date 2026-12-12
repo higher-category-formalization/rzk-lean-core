@@ -2,3 +2,8 @@ import RzkBridge.Imports
 import RzkBridge.BisimplicialPullback
 import RzkBridge.SplitDisplays
 import RzkBridge.ReedyClassifiers
+import RzkBridge.OrdinalCharts
+import RzkBridge.ReedyLocality
+import RzkBridge.OrdinalTables
+import RzkBridge.BisimplexRestriction
+import RzkBridge.OrdinalCodes
