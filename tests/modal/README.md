@@ -196,3 +196,18 @@ ordinary variable and these two local equations.
 The proofs cover the resolved judgments above. General source elaboration,
 a unified verifier, recursive modal semantics and a stable display model
 remain separate obligations. The initial soundness theorem is unchanged.
+
+### Explicit type annotations and mixed splits
+
+At fbd8b267 and 575d5954, see `rzk/src/Rzk/TypeCheck/Judgements.hs`
+929–939 for recOR and 1904–1907 (release) or 1911–1914 (postfix) for
+TypeAsc. [conv-ascribe.rzk](conv-ascribe.rzk) separates a wrong index in
+the annotation from a wrong expected type at the consumer. In
+[conv-split.rzk](conv-split.rzk), a flat let and an application agree
+under sharp, and the two indices of the family compute to a common term.
+The controls change one arm, the expected index or the covering premise.
+[conv-split-domain.rzk](conv-split-domain.rzk) uses a nested one-arm
+recOR to require a domain on the right face. Reversing its inequality
+breaks availability. Rzk checks coherence on the overlap. The
+[Lean tests](../full-verify/ModalAscription.lean) use the stronger
+whole-context comparison for these branches.

@@ -1,0 +1,6 @@
+#lang rzk-1
+
+#def ascribe-index (D :♭ U) (P : ♭ D → U) (s t :♭ D)
+  (a : P (mod ♭ ((\ (x : D) → x) s))) (consume : P (mod ♭ t) → Unit)
+  : Unit :=
+  consume (a as P (mod ♭ (let mod ♭ x := mod ♭ s in x)))
