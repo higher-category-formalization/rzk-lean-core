@@ -17,8 +17,8 @@ signature. The reference is Rzk 0.11.4 at
   or recursive points. One path follows the point prefix. Fields are
   numbered in binder order. Map and point heads refer to earlier slots.
   Check generated names against each other and the supplied earlier
-  ordinary declarations and point families. There is no path installation
-  or global history check here.
+  ordinary declarations and point families. The [ordered checker](../full-verify/README.md#ordered-computation-witnesses)
+  uses this check at installation and verifies local witnesses separately.
 * Given this prefix and the ordinary recursor or inductor, requests
   check the normalized **path part** of a proposed type. The surrounding
   motive, point methods and tail are fixed by the signature and mode.

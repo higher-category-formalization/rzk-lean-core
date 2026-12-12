@@ -1,0 +1,5 @@
+#lang rzk-1
+#data Token := mint
+#data Rail := west | east | rec-Tokens : west =_{Rail} east
+#check rec-Tokens : west =_{Rail} east
+#check rec-Token Rail west mint : Rail

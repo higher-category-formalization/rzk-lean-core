@@ -1,0 +1,3 @@
+#lang rzk-1
+#data Mark := anchor | blue-line : anchor =_{Mark} anchor
+#data Mark-blue := pin | line : pin =_{Mark-blue} pin

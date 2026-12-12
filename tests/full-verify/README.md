@@ -99,9 +99,33 @@ It introduces neither an inhabitant of that type nor a reduction rule.
 The recursion test uses two free paths and two endpoint β steps.
 The induction test uses a free family and section, with an inner J
 for transport and an outer J for dependent action. Both reductions
-are tested at reflexivity and rejected on a free path. General
-installation of path declarations, typing a whole interpretation of
-the signature, and correspondence with source elaboration remain open.
+are tested at reflexivity and rejected on a free path.
+
+### Ordered computation witnesses
+
+[OrderedPaths](../../RzkCore/OrderedPaths.lean) installs the resolved
+one-path signature after checking the normalized ascriptions. Ordered
+slots count backwards through path declarations only. The ordinary
+history and all four declaration lists share reserved names. Both Rzk
+pins generate only ordinary eliminators when paths are present.
+
+A use checks the entire installed signature, the qualified computation
+name and the exact equation. It then checks the eight formation
+premises through `Rule.pathLaw` and the supplied term at the resulting
+identity type. Both trees use a local context with no external or
+earlier declaration references. The path lookup record retains slot,
+source, generated entry and mode in order. `CheckedAt.pathTerms`
+derives formation and typing for every use in the accepted stream.
+
+[PathWitness](PathWitness.lean) specializes the constructor path to
+reflexivity for recursion and dependent induction. The dependent test
+leaves the family and section arbitrary. Replacing J computation by a
+reflexive comparison preserves formation but fails the witness check.
+The paired [Rzk cases](../paths/install-ordered.rzk) use the actual
+opaque computation constants. Replacing the induction computation by
+reflexivity fails on the generic path. An arbitrary path witness,
+a single interpretation of all heads across uses, multiple paths per
+block and source elaboration remain outside the ordered fragment.
 
 ## Finite modal commands
 
@@ -297,7 +321,7 @@ remain open.
 from Rzk 575d5954, including a motive depending on both binders.
 [OrderedIndexed.lean](OrderedIndexed.lean) checks slot shifts, namespace
 collisions and interleaved lookups. Indexed slots count only indexed
-declarations. All three lists reserve names together, including generated
+declarations. All declaration lists reserve names together, including generated
 eliminators. `Ordered.indexedDependencies` retains slot, family, mode and
 index argument for each use in order.
 

@@ -1,0 +1,7 @@
+#lang rzk-1
+#data Mark := anchor | blue-line : anchor =_{Mark} anchor
+#data Mark-blue := pin | seam : pin =_{Mark-blue} pin
+#compute-whnf compute-ind-Mark-blue-line
+#compute-whnf compute-ind-Mark-blue-seam
+#compute-whnf compute-rec-Mark-blue-line
+#compute-whnf compute-rec-Mark-blue-seam
