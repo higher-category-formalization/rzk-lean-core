@@ -613,10 +613,7 @@ def constructors (n : Nat) : List PointData.Point → List (List Mode) →
 
 variable {L : UniverseLimits}
 
-def recursive (s : PointData.Signature) :=
-  s.points.any fun p => p.fields.any fun f => match f with
-    | .child _ => true
-    | _ => false
+def recursive (s : PointData.Signature) := s.recursive
 
 /-- Reject recursion before inspecting branches. Indexed motives and
 equality fields have no encoding in this modal telescope yet. -/
