@@ -45,6 +45,7 @@ inductive Rule where
   | facePairs (request : FaceStep) (admission : Admission) (extra : Nat)
   | boundaries (request : BoundaryStep) (extra : Nat)
   | restrictedCase (request : RestrictedCase)
+  | boundaryChange (request : BoundaryChange)
   | commonCase (request : CommonCase)
 
 def Rule.planAt (L : UniverseLimits) (prior : List CheckedDeclaration) (Γ : Context) :
@@ -130,6 +131,7 @@ def Rule.planAt (L : UniverseLimits) (prior : List CheckedDeclaration) (Γ : Con
   | .facePairs q admission extra => q.plan admission extra L Γ .pairwise
   | .boundaries q extra => q.plan extra L Γ
   | .restrictedCase q => q.plan L Γ
+  | .boundaryChange q => q.plan L Γ
   | .commonCase q => q.plan L Γ
   | .pathLaw q => do
       let r ← q.prepare L prior Γ

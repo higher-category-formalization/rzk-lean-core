@@ -229,6 +229,80 @@ private def events := [submit leftLaw same, submit rightLaw sameB,
 
 end Restricted
 
+namespace Change
+
+-- A variable with independently specified values at both endpoints
+-- can be used at a type prescribing only the left endpoint.
+private def ambient := Γ.withTerm (R right b)
+private def src := Faces.more ⟨left, a'⟩ (.last ⟨right, b'⟩)
+private def dst := Faces.last ⟨left, a'⟩
+private def rev := Faces.more ⟨right, b'⟩ (.last ⟨left, a'⟩)
+private def weak := Expr.restrict A' left a'
+private def reordered := Expr.restrict A' (.disj right left) (.recOr right b' left a')
+private def atLeft := FaceCell.keep (.points [⟨[.zero, .zero], [.eqRefl, .eqRefl]⟩])
+private def atRight := FaceCell.keep (.points [⟨[.one, .zero], [.eqRefl, .eqRefl]⟩])
+private def other := TopeCert.zeroNeOne (.eqTrans i (.eqSymm (.assume 0)) (.assume 1))
+private def compareLeft := conversion (.termRefl a' A') [ha']
+private def compareRight := conversion (.termRefl b' A') [hb']
+private def apart := conversion (.equalityOnEmpty A' a' b' empty) [ha', hb']
+private def apartRev := conversion (.equalityOnEmpty A' b' a' other) [hb', ha']
+private def source := [form hc 3, ha', apart, hb']
+private def lose : BoundaryChange :=
+  ⟨src, dst, A', .zero, .disjIntroL (.assume 0), [[atLeft], [.prune other]], .weaken s⟩
+private def forget := Judgment.hasType ambient (s.cast shifted A') weak
+private def useWeak (q : BoundaryChange) (cell := compareLeft) :=
+  Proof.node (.boundaryChange q) (hs :: (source ++ [ha', cell]))
+#guard check forget (useWeak lose)
+#guard !check forget (useWeak {lose with coversTarget := .disjIntroR (.assume 0)})
+#guard !check forget (useWeak lose compareRight)
+#guard !check (.typeEq ambient shifted weak .zero)
+  (.node (.boundaryChange {lose with action := .invariant (.assume 0)})
+    (source ++ [ha', compareLeft]))
+
+-- Both systems are independently well formed. Replacing just the
+-- target value invalidates the retained equation at the left face.
+private def mismatch := {lose with target := .last ⟨left, b'⟩}
+private def wrong := Judgment.hasType ambient (s.cast shifted A') (.restrict A' left b')
+#guard check (.isType ambient (.restrict A' left b') .zero)
+  (.node (.boundaries ⟨mismatch.target, A', .zero, .form⟩ 0) [form hc 3, hb'])
+#guard !check wrong
+  (.node (.boundaryChange mismatch) (hs :: (source ++ [hb', apart])))
+
+-- A reordering gives two different expressions with identical coverage.
+private def swap (φ ψ : Tope) := TopeCert.disjElim φ ψ (.assume 0)
+  (.disjIntroR (.assume 0)) (.disjIntroL (.assume 0))
+private def permute : BoundaryChange :=
+  ⟨src, rev, A', .zero, swap right left, [[.prune empty, atLeft], [atRight, .prune other]],
+    .invariant (swap left right)⟩
+private def equivalent := Judgment.typeEq ambient shifted reordered .zero
+private def reorder (q := permute) (eq := compareLeft) :=
+  Proof.node (.boundaryChange q) (source ++ [hb', apartRev, ha', eq, compareRight])
+#guard check equivalent (reorder permute)
+#guard !check equivalent (reorder {permute with action := .invariant (.assume 0)})
+#guard !check equivalent (reorder {permute with coversTarget := .assume 0})
+#guard !check equivalent (reorder permute compareRight)
+#guard !check (.typeEq ambient reordered shifted .zero) (reorder permute)
+
+-- The two actions differ in dependency classification. A reference to
+-- a section is an ordinary premise, the named corner law a conversion.
+private def named := decl "section-arg" (.hasType ambient s shifted)
+private def law := decl "left-law" (.termEq ((ambient.withFace left).withFace left) a' a' A')
+private def history := [submit named hs, submit law compareLeft,
+  submit (decl "weak" forget) (.node (.boundaryChange lose)
+    (ref named :: (source ++ [ha', ref law]))),
+  submit (decl "swap" equivalent) (reorder permute (ref law))]
+#guard (run [] history).map (fun ds => ds.map (fun d =>
+    (d.footprint.proofDeps.declarations, d.footprint.conversionDeps.declarations))) =
+  some [([], [useOf law]), ([useOf named], [useOf law]), ([], []), ([], [])]
+
+#print axioms Faces.System.compareBoundary
+#print axioms Faces.System.weakenSection
+#print axioms Faces.System.invariant
+#print axioms Alignment.check
+#print axioms BoundaryChange.plan
+
+end Change
+
 #print axioms Faces.System.formation
 #print axioms Faces.System.introduce
 #print axioms BoundaryStep.admitted
