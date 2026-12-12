@@ -1,0 +1,7 @@
+#lang rzk-1
+
+#def named-refl (A : U) (x : A) : x =_{A} x := refl
+
+#def named-hidden (D E :_b U) (a : D) (b :_b D) (c :_b E)
+  : _b (a =_{D} a) :=
+  mod _b (named-refl D a)
