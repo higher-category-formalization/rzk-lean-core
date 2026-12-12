@@ -24,8 +24,22 @@ Rzk's surface `U`. Lean's example forms the corresponding sum at the
 successor classifier of `U₀` within a height-two stack.
 
 Rzk v0.11.4 accepts `(fst p, snd p) ≡ p` by its typed pair η expansion.
-Lean's Σ rules here include the two β computations. Typed η and their
-integration into the certifying checker remain in the conversion work
-unit. [Rzk source profile](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/532#issuecomment-7626460266)
+Both source pins fbd8b267 and 575d5954 check this equation. The
+[neutral pair](eta-common.rzk) uses a constant family, so changing just
+[the second projection](eta-mixed.rzk) preserves typing but breaks
+conversion. The [Lean replay](../full-verify/Eta.lean) uses a dependent
+family as well. The checker reconstructs the left side from the same
+neutral on the right and requires formation of both the domain and
+the family, then typing of the pair. An unrelated projection fails
+even when the result is well typed. An incorrect dependent fiber fails
+at typing. Repeated uses under conversion retain all three references
+in order.
+
+The semantic proof uses the additional member law in
+[ProductComparison](../../Semantics/ProductComparison.lean). Projection
+β by itself allows two distinct members with identical projections.
+This is ordinary Σ only. No projection through a modal lock is added.
+
+[Rzk source profile](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/532#issuecomment-7626460266)
 · [Pinned Rzk η expansion](https://github.com/rzk-lang/rzk/blob/fbd8b2676c1aeabdad4ec3fc4df8b0948218584a/rzk/src/Rzk/TypeCheck/Eval.hs#L1019-L1061)
 · [Conversion work unit](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/680)

@@ -1,0 +1,4 @@
+#lang rzk-1
+
+#def eta-neutral (A B : U) (p q : Sigma (x : A), B)
+  : ((first p, second q) as Sigma (x : A), B) = p := refl

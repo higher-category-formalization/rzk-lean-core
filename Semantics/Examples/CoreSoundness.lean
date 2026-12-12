@@ -252,6 +252,7 @@ private def presentation (L : UniverseLimits) : Presentation (interp L) (evaluat
   coercion _ _ _ _ := rfl
 
 private theorem comparison (L : UniverseLimits) : ProductComparison (evaluation L) where
+  sigma := by intros; rfl
   pi := by intros; rfl
   shape := by intros; rfl
   point := by intros; rfl

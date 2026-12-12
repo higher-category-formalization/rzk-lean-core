@@ -54,7 +54,13 @@ proves `IsSoundModel I` given the following additional data.
   to be equal. The model must also
   interpret the newest cube variable and cube weakening correctly under
   every sorted extension of a satisfying assignment. These laws give the
-  two η steps. β alone would allow an extra tag ignored by application.
+  ordinary and shape product η steps. β alone would allow an extra tag
+  ignored by application. For [Hub #705](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/705),
+  the additional `ProductComparison.sigma` law requires reconstruction
+  from both projections for each member of a bounded dependent sum
+  over an admissible family. The two projection β laws constrain
+  constructed pairs but leave open the possibility of extra members
+  with the same projections. The new hypothesis rules these out.
   An identity proof between applications cannot be passed as a judgmental
   equality. The original FunExt assumption remains a separate obligation.
 * `Presentation` realizes evaluation in the given split category. A trace

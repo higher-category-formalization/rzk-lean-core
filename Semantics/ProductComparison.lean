@@ -5,9 +5,10 @@ import RzkCore.ProductComparison
 # Model hypotheses for product comparisons
 
 The value algebra allows products with unobservable data. The extra
-hypothesis below separates members by application. It speaks only
+hypotheses below separate functions by application and reconstruct
+dependent pairs from their projections. They speak only
 about the operations, the current bounds and two binder equations.
-It says nothing about identity types or propositional function extensionality.
+They say nothing about identity types or propositional function extensionality.
 -/
 
 namespace Semantics.Initial
@@ -20,6 +21,10 @@ variable {D : Operations} {L : UniverseLimits}
 laws apply only to members of a common product over an admissible family.
 The cube equations are the counterparts of ordinary newest and weakening. -/
 structure ProductComparison (E : Evaluation D L) : Prop where
+  /-- Reconstruction only for members of a formed dependent sum.
+  The two projection beta laws alone do not imply this equation. -/
+  sigma {i k A B p} : i < L.height → k < L.height → D.Code i A → D.Family A B k →
+    D.mem p (D.sigma A B) → D.pair (D.fst p) (D.snd p) = p
   pi {i k A B f g} : i < L.height → k < L.height → D.Code i A → D.Family A B k →
     D.mem f (D.pi A B) → D.mem g (D.pi A B) →
     (∀ x, D.mem x A → D.app f x = D.app g x) → f = g
