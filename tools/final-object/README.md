@@ -72,9 +72,74 @@ The request SHA-256 was `2131d1d4cd8681a851d1cf7d218a6a8dcc5d57acaf38cc10dcd3ce8
   the transitive support of the root.
 * `accepts_sound` identifies the actual audited root and all prior judgments
   and ledgers. `exact_replay` proves uniqueness at fixed inputs. The
-  recording verifier authenticates footprints only. BR-1 (#697) must still
-  check the derivations, including conversions and all required η laws.
+  recording verifier authenticates footprints only. The additional pass
+  below checks derivations, including conversions and typed η laws.
   The BR-3a consumer (#707) needs the interpretation and transport.
 * The driver exercises a swapped module, missing direct and conversion
   dependencies, a missing declaration, a changed level, low height, a
   different goal, a removed FunExt binder and altered profile flags.
+
+## Check every declaration
+
+[Hub #697](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/697)
+adds [indexed proof replay](../../RzkCore/Verify.lean). Continue from the
+same scratch directory and files above. The request and proof can be
+provided by an untrusted exporter. Keep the independent capture and
+reviewed plan fixed.
+
+```sh
+lake --wfail build
+lake env lean -DwarningAsError=true tests/source-replay/Verified.lean
+python -B tools/final-object/certify.py "$scratch/request.json" "$scratch/proof.json"
+lake env lean -DwarningAsError=true --run tools/final-object/Replay.lean \
+  "$scratch/f.json" "$scratch/plan.json" "$scratch/request.json" \
+  "$scratch/proof.json" --controls
+```
+
+With the request digest above, the observed proof SHA-256 is
+`76ecad0f6a0939bff0e726b7e13cc912b60bca219085ee1204684d4d6937d613`.
+The run reconstructs 37 derivations from 60,535 rows. The root has
+seven written references and 19 consultations. All 36 prior keys occur
+in its transitive closure. The external assumption list is empty.
+FunExt is still the first argument of the reconstructed function.
+
+The optional controls change a child, a level, a boundary datum, coverage
+evidence, an imported assertion, the conversion ledger and the FunExt
+binder. They also swap two proof roots without changing the source input.
+Each failure must occur at the expected check. The smaller Lean test
+covers backward indexing, scope, lifting and exact judgment comparison.
+
+### Certificate and trust boundary
+
+1. `certify.py` searches for a derivation of each expanded judgment. It
+   shares syntax and subproofs, guesses classifiers, exposes type aliases
+   and uses typed β, comparison of functions at fresh variables, and
+   comparison through explicit restriction forgets. A failed search is
+   inconclusive. The script adds no assumptions to the verifier.
+2. `Replay.lean` decodes a syntax table, contexts, proof rows and one root
+   per declaration in source order. Indices are zero-based. A proof row
+   contains an operation, context index, operands and an ordered list of
+   previous row numbers. Shape lambdas here use the full interval. A
+   universe index n denotes n successors of level parameter 0. The JSON
+   reader and this compact encoding are outside the theorem. The theorem
+   takes the decoded Lean objects as inputs.
+3. The kernel reconstructs the conclusion and all ordered premises of
+   every row at the same bounds. A reference to a closed derivation uses
+   checked reindexing and weakening. There is no operation that assumes a
+   global judgment. `Verify.checker` exposes single-goal verification.
+   `Verify.declarationVerifier` requires agreement with the exact expanded
+   judgment, using a table of already derived facts.
+4. `Verify.run_sound` proves agreement with the independent #699 pass and
+   a checked history at parameter value 0 and height 3. The two named
+   dependency lists come from source elaboration. The proof program works
+   on the expanded terms. Its internal indices identify subproofs, so they
+   need no global name resolution. `Verified.support` proves derivability
+   of every referenced judgment and absence of reported external
+   assumptions. `Verified.prepared` hands the same goal to a consumer of
+   the independently prepared input at `Verify.limits`.
+
+The 37-entry result is an execution of the proved-sound checker. The
+repository does not store a kernel-normalized proof of this particular
+execution. The independent plan still trusts the elaboration decisions
+listed above. No total elaborator, concrete Reedy interpretation, FunExt
+witness or analytic transport follows from this check.

@@ -59,14 +59,16 @@ inductive ConversionRule where
   | refineType (A B : Expr) (level : Level) (topes : TopeCtx) (assumptions : List TopeCert)
   | refineTerm (a b A : Expr) (topes : TopeCtx) (assumptions : List TopeCert)
 
-private def Premises (limits : UniverseLimits) : List Judgment → Prop
+/-- Every premise, in order, must be established at the same bounds. -/
+def ConversionPlan.Premises (limits : UniverseLimits) : List Judgment → Prop
   | [] => True
-  | j :: remaining => Derivable limits j ∧ Premises limits remaining
+  | j :: remaining => Derivable limits j ∧ ConversionPlan.Premises limits remaining
 
-private structure ConversionPlan (limits : UniverseLimits) where
+/-- One proof-producing step, shared by tree and indexed replay. -/
+structure ConversionPlan (limits : UniverseLimits) where
   goal : Judgment
   premises : List Judgment
-  derive : Premises limits premises → Derivable limits goal
+  derive : ConversionPlan.Premises limits premises → Derivable limits goal
 
 private def assumeEach (Ξ : CubeCtx) (Ψ : TopeCtx) :
     (Φ : TopeCtx) → List TopeCert → Option (PLift (∀ φ ∈ Φ, TopeEntails Ξ Ψ φ))
@@ -89,7 +91,9 @@ private def refinePlan (limits : UniverseLimits) (original : Judgment)
       fun ⟨h, _⟩ => h.refineTopes sorted checked.down⟩
   else none
 
-private def compileRule (limits : UniverseLimits) (ctx : Context) : ConversionRule → Option (ConversionPlan limits)
+/-- Compile conversion data to a conclusion and the exact ordered premises.
+The plan carries a derivation conditional only on those premises. -/
+def ConversionRule.plan (limits : UniverseLimits) (ctx : Context) : ConversionRule → Option (ConversionPlan limits)
   | .typeRefl A l =>
       if h : A.checkScope ctx.cubes ctx.types.length = true then
         some ⟨.typeEq ctx A A l, [.isType ctx A l], fun ⟨hA, _⟩ => .typeEqRefl hA h⟩
@@ -341,7 +345,7 @@ def ConversionTraceList.ofList {Cert : Type} : List (ConversionTrace Cert) → C
 
 private structure SupportedPremises (limits : UniverseLimits) (goals : List Judgment) where
   dependencies : DeclarationDependencies
-  sound : ReplaySupport limits dependencies → Premises limits goals
+  sound : ReplaySupport limits dependencies → ConversionPlan.Premises limits goals
 
 private def checkPremiseDependencies (limits : UniverseLimits) (earlier : List CheckedDeclaration)
     (dependencies : DeclarationDependencies) : Bool :=
@@ -369,7 +373,7 @@ private def verifyTrace {Cert : Type} (checker : ConversionPremiseChecker Cert)
       guard goal.isInvariantComparison
       CertificateReference.checkAt limits earlier goal (.earlier reference)
   | .step ctx rule children =>
-      let plan ← compileRule limits ctx rule
+      let plan ← ConversionRule.plan limits ctx rule
       if exactGoal : plan.goal = goal then
         let supplied ← verifyChildren checker limits earlier plan.premises children
         return ⟨supplied.dependencies, fun evidence => exactGoal ▸ plan.derive (supplied.sound evidence)⟩
