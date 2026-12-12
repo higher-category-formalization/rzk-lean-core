@@ -207,6 +207,26 @@
       ]
     },
     {
+      "id": "ill-modal-sharp-disjunction-conversion",
+      "checker": "postfix",
+      "mode": "off",
+      "source": {
+        "path": "rzk/test/typecheck/cases/ill-modal-sharp-disjunction-conversion.rzk",
+        "sha256": "8b02362ea1192bf743f3d0725b38862fefa2ae248f73125df190ff5ee1abf8b4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "code": "TypeErrorUnifyTerms",
+        "line": 9,
+        "contains": "cannot unify term"
+      },
+      "issues": [
+        530,
+        544,
+        702
+      ]
+    },
+    {
       "id": "happy-match-modal",
       "checker": "postfix",
       "mode": "off",
@@ -331,25 +351,31 @@
       "id": "modal-match-replay",
       "checker": "lean",
       "mode": "bounded",
-      "expected": {
-        "outcome": "pending"
+      "source": {
+        "local": "../modal/Match.lean"
       },
-      "reason": "The core has modality hooks. Modal locks and matching still lack typing rules.",
+      "expected": {
+        "outcome": "accept"
+      },
       "issues": [
-        530
+        530,
+        702
       ]
     },
     {
       "id": "modal-disjunction-replay",
       "checker": "lean",
       "mode": "bounded",
-      "expected": {
-        "outcome": "pending"
+      "source": {
+        "local": "../modal/Cases.lean"
       },
-      "reason": "The type-level recOR rule and modal context interaction are pending.",
+      "expected": {
+        "outcome": "accept"
+      },
       "issues": [
         530,
-        544
+        544,
+        702
       ]
     }
   ]

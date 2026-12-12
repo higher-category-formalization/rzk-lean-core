@@ -15,7 +15,7 @@ under `rzk/src/Rzk/TypeCheck/`.
   same lock. To invert a directed atom, check access to the face and each
   coordinate under opposite, exchange endpoints, flip variable polarity
   and reverse both comparisons (including equality, as in `Eval.hs` 1633–1655). Double opposite restores all three layers.
-  General modal tope entailment remains Hub #702.
+  See the locked case analysis below for the supported guard fragment.
 * `Judgements.hs` 1829–1866 checks a modal let. Its scrutinee has type
   `box m A` under lock e. Its motive B is a type in a context extended
   by the box at mode e. A named family C is represented by B(z) = C z.
@@ -73,3 +73,96 @@ Run `rzk typecheck` separately on each fixture. The eight positive
 commands include dependent induction and both computation witnesses.
 `trapped.rzk` and `order.rzk` should fail at variable access and
 `binder.rzk` should fail on the changed function domain mode.
+
+## Locked case analysis
+
+[ModalElimination](../../RzkCore/ModalElimination.lean) uses the corrected
+[match rules](https://github.com/rzk-lang/rzk/blob/575d5954fec92e539f05511b2c7c1c9c3bc1ddf1/docs/docs/en/reference/match.rzk.md)
+and [disjunction controls](https://github.com/rzk-lang/rzk/pull/378).
+Run `lake env lean -DwarningAsError=true` on [Match.lean](Match.lean)
+and [Cases.lean](Cases.lean) after the build. The [manifest](../soundness/manifest.json)
+runs both files and checks the pinned upstream cases separately.
+
+### Methods and motives
+
+The caller fixes the resolved declaration kind, original field annotations
+and source identities. For a checked ordinary point signature the modal
+pass derives a local presentation with opaque slots for the parameters
+(newest first, at the matching modality), a crisp natural number type,
+the specialized family D and the point constructors in declaration order.
+The last constructor is nearest. A point field can be a parameter element
+or a natural number. These are type fields. The declaration check in
+`Decl.hs` 754–780 excludes every nonidentity mode on them before
+specialization, even if flat matching would erase that distinction.
+The generated telescope must itself check.
+
+* Identity uses the ordinary pattern compiler. The other modes reject
+  recursive and path signatures. Sharp requires exactly one constructor.
+  Indexed families and equality fields report unsupported in this pass.
+* Check the subject at D under μ. Check the motive at level zero over
+  a fresh variable at μ. Generate one method per constructor in order.
+  Its body is abstracted over fields at μ·ν. Its type instantiates the
+  motive at the constructor applied at each original ν. Verify both the
+  dependent type and the entire annotated abstraction. A constant target
+  is weakened under the subject binder. A successful plan stores the
+  resulting typing derivations, exact goal and branch permutation.
+* For total Shape, a checked `RealizedShape.Formation` at TOP supplies
+  the one-point schema. The separate cube schema permits a telescope
+  of independent fields of this same cube with their original modes.
+  Both have precisely one constructor. Its slot precedes D and then J.
+  In this first-order encoding the private J slot can appear only as
+  the domain of a Π. Check every supplied local signature, subject,
+  motive, result and method under its own binder depth. Method inputs
+  admit rigid applications, boxes, introductions, Π and constants.
+  Passing J to an ordinary type consumer or returning a cube as the
+  result type is rejected. There is no general cube-to-type coercion.
+  [The consumer](https://github.com/higher-category-formalization/rzk-shott/blob/76c5b0cbd3e708e7d65eddeaaaee31a09c0332ae/src/simplicial-hott/02-simplicial-type-theory.rzk.md#L645-L652)
+  is replayed as a neutral let with a nested match. The let binds q at flat,
+  the match subject is q under flat and the method must return
+  B (mod flat (point x)) for x at flat. The outer result must be B t.
+  For the Rzk control put line 574 and lines 645–652 of that pinned file
+  after `#lang rzk-1` and run `rzk typecheck --rstt-safe=off`.
+
+### Guards and boundaries
+
+Work at a fixed base telescope with two sorted coordinate kinds, signed
+endpoints and projections, equality, order, top, bottom, intersection,
+union and vertex sharp. Polarity records the orientation of resolved
+coordinates under duality. A negative variable is read under an
+additional opposite lock, as in unflip (mod op i). Inverting a guard
+preserves access after this lock change. Lattice expressions and opaque sieves are
+outside this certificate format. Testing all Boolean row lists overapproximates
+the legal probes, so a failed certificate alone never proves non-inclusion.
+The generic two-vertex edge in Cases is a concrete failure.
+
+Atoms hold at every row. A union needs one side on the whole probe.
+Sharp checks its contents separately at each row. A rows certificate
+exhausts its named coordinates by substituting both endpoints, then checks
+that no free coordinates remain. This proves a pointwise implication.
+Only a vertex-determined conclusion or a sharp lock allows this proof
+to finish the goal. Other certificates split an actual union, select
+an alternative, introduce a pair or project a conjunct.
+
+`Guard.recompute` starts from the original premise at the accumulated
+lock, inverts opposite atoms, discards premises at flat and checks
+access again. Sharp tests singleton probes of the original coordinates.
+The transposed conclusion is bracketed. Introducing fresh coordinates
+requires a fresh base. The all-future-lock condition governs coordinate
+replacement. The judgment is stable even when the certificate needs new
+coordinate numbers.
+
+`Cases.check` takes the already local premise, term and cube contexts
+and optional local boundary as inputs. These are fixed by the caller.
+The split cannot declare equations. A boundary means its two ambient
+terms agree at the given type on each of the two specified faces at
+this stage. Each branch is an ambient typed term restricted to a domain.
+The checker verifies domain availability under its own face, coverage,
+and identity or boundary conversion under **both** faces. The gluing
+theorem assumes the local equations hold and proves agreement in any
+such interpretation. Reusing a boundary at another stage fails.
+The restricted z in the pinned conversion example is represented by an
+ordinary variable and these two local equations.
+
+The proofs cover the resolved judgments above. General source elaboration,
+a unified verifier, recursive modal semantics and a stable display model
+remain separate obligations. The initial soundness theorem is unchanged.

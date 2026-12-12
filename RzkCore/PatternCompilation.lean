@@ -299,19 +299,19 @@ def select (w : Prefix P) (s : Match) (k : Tag d) : Except Error (Selection w s 
       else .error ⟨a.site, .arity⟩
     else .error ⟨a.site, .foreign⟩
 
-private def failed {α : Type} : Except Error α → Bool
+private def failed {ε α : Type} : Except ε α → Bool
   | .error _ => true
   | .ok _ => false
 
-private def success {α : Type} (r : Except Error α) (h : ¬failed r = true) : α :=
+private def success {ε α : Type} (r : Except ε α) (h : ¬failed r = true) : α :=
   match r with
   | .ok a => a
   | .error _ => False.elim (h rfl)
 
 /-- Check all branches before returning a total family of methods,
 including when there are no constructors. -/
-def gather {n} {F : Fin n → Type} (f : ∀ i, Except Error (F i)) :
-    Except Error (∀ i, F i) :=
+def gather {ε : Type} {n} {F : Fin n → Type} (f : ∀ i, Except ε (F i)) :
+    Except ε (∀ i, F i) :=
   match h : (List.finRange n).find? (fun i => failed (f i)) with
   | none => .ok fun i => success (f i) (List.find?_eq_none.mp h i (List.mem_finRange i))
   | some i =>
