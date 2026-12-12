@@ -146,6 +146,89 @@ private def history (d : DeclarationInstance) := [
     ([], []), ([], [])]
 #guard (run [] (history corner)).isNone
 
+namespace Restricted
+
+-- A source guard must meet the ambient site. Only a branch crossed
+-- with a prescription may be pruned, using their precise intersection.
+private def site := Γ.withFace (.disj left right)
+private def points := Admission.points [
+  ⟨[.zero, .zero], [.eqRefl, .disjIntroL .eqRefl]⟩,
+  ⟨[.one, .zero], [.eqRefl, .disjIntroR .eqRefl]⟩]
+private def keepLeft := FaceCell.keep (.points [
+  ⟨[.zero, .zero], [.eqRefl, .eqRefl, .disjIntroL .eqRefl]⟩])
+private def keepRight := FaceCell.keep (.points [
+  ⟨[.one, .zero], [.eqRefl, .eqRefl, .disjIntroR .eqRefl]⟩])
+private def dropRight := FaceCell.prune empty
+private def dropLeft := FaceCell.prune (.zeroNeOne (.eqTrans i (.eqSymm (.assume 0)) (.assume 1)))
+private def rows := [[keepLeft, dropRight], [dropLeft, keepRight]]
+private def arms := faces right b
+private def request : RestrictedCase := ⟨arms, arms, A, .zero, .assume 0, points, rows⟩
+private def sectionGoal := Judgment.hasType site (boundary right b) (R right b)
+private def sameB := conversion (.termRefl b A) [hb]
+private def inputs := [hA, ha, vacuous, hb, ha, vacuous, hb]
+private def proof (r : RestrictedCase) (cs := [same, sameB]) :=
+  Proof.node (.restrictedCase r) (inputs ++ cs)
+
+#guard check sectionGoal (proof request)
+#guard !check sectionGoal (proof request [same])
+#guard !check sectionGoal (proof request [same, same])
+#guard !check sectionGoal (proof request [sameB, same])
+#guard !check sectionGoal (proof {request with cells := [[keepLeft, dropRight], []]})
+#guard !check sectionGoal (proof {request with cells := rows ++ [[]]})
+#guard !check sectionGoal (proof {request with cells := [[keepLeft, dropLeft], [dropLeft, keepRight]]})
+#guard !check sectionGoal (proof {request with cells := [[keepLeft, dropRight], [dropLeft, dropRight]]}
+  [same])
+#guard !check sectionGoal (proof {request with cells := [[keepLeft, dropRight], [dropLeft, keepLeft]]})
+#guard !check sectionGoal (proof {request with coverage := .disjIntroL (.assume 0)})
+#guard !check sectionGoal (proof {request with admission := .points []})
+
+-- The branch and boundary lists can be different lengths. There is
+-- no ambient cover obligation for a singleton boundary at the left.
+private def single := Faces.last ⟨left, a⟩
+private def one := {request with boundary := single, cells := [[keepLeft], [dropLeft]]}
+private def oneGoal := Judgment.hasType site (boundary right b) (.restrict A left a)
+#guard check oneGoal (.node (.restrictedCase one) [hA, ha, vacuous, hb, ha, same])
+#guard !check oneGoal (.node (.restrictedCase {one with cells := [[dropRight], [dropLeft]]})
+  [hA, ha, vacuous, hb, ha])
+
+-- At the left endpoint an entire boundary row may be vacuous.
+-- The original prescription is still present in the conclusion.
+private def off := Faces.last ⟨right, b⟩
+private def here := Γ.withFace left
+private def localOnly : RestrictedCase :=
+  ⟨single, off, A, .zero, .assume 0, .points [⟨[.zero, .zero], [.eqRefl, .eqRefl]⟩], [[dropRight]]⟩
+private def localGoal := Judgment.hasType here a (.restrict A right b)
+#guard check localGoal (.node (.restrictedCase localOnly) [hA, ha, hb])
+#guard !check localGoal (.node (.restrictedCase {localOnly with cells := [[]]}) [hA, ha, hb])
+#guard !check localGoal (.node (.restrictedCase {localOnly with cells := [[dropLeft]]}) [hA, ha, hb])
+
+-- A syntactically identical value computes using just the union.
+-- Even a beta-equivalent second arm fails this particular shortcut.
+private def common (v : Expr) (hv eq : Proof) :=
+  let q : CommonCase := ⟨faces right v, A, .zero, a, .assume 0, points⟩
+  Proof.node (.commonCase q) [hA, ha, ha, eq, hv]
+#guard check (.termEq site (boundary right a) a A) (common a ha same)
+#guard check (.hasType site (boundary right idA) A)
+  (.node (.facePairs ⟨faces right idA, A, .zero, .assume 0, none⟩ points 0) premises)
+#guard !check (.termEq site (boundary right idA) a A) (common idA applied agree)
+
+private def leftLaw := decl "left-cell" (.termEq ((site.withFace left).withFace left) a a A)
+private def rightLaw := decl "right-cell" (.termEq ((site.withFace right).withFace right) b b A)
+private def events := [submit leftLaw same, submit rightLaw sameB,
+  submit (decl "restricted-case" sectionGoal) (proof request [ref leftLaw, ref rightLaw])]
+#guard (run [] events).bind (fun ds => ds.head?.map fun d =>
+    (d.footprint.proofDeps.declarations, d.footprint.conversionDeps.declarations)) =
+  some ([], [useOf leftLaw, useOf rightLaw])
+
+#print axioms FaceCell.collect
+#print axioms Faces.System.overlap
+#print axioms Faces.System.restricted
+#print axioms Faces.System.common
+#print axioms RestrictedCase.plan
+#print axioms CommonCase.plan
+
+end Restricted
+
 #print axioms Faces.System.formation
 #print axioms Faces.System.introduce
 #print axioms BoundaryStep.admitted

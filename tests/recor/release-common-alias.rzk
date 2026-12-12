@@ -1,0 +1,9 @@
+#lang rzk-1
+
+#def endo (A : U) : U := A → A
+
+#def alias-identity (A : U) : endo A := \ x → x
+
+#def under-cover (A : U) (i : 2 | i === 0₂ ∨ i === 1₂)
+  : recOR(i === 0₂ |-> (A → A), i === 1₂ |-> endo A) :=
+  \ x → x
