@@ -37,6 +37,8 @@ inductive ConversionRule where
       (forward backward : TopeCert)
   | lamCongr (A B a b : Expr) (dom cod : Level)
   | appCongr (A B f g arg : Expr)
+  | piEta (A B f g : Expr) (dom cod : Level)
+  | shapeEta (J : Cube) (guard : Tope) (A f g : Expr) (level : Level)
   | castCongr (A B a b : Expr) (level : Level)
   | cover (A a b : Expr) (left right : Tope) (coverage : TopeCert)
   | piBeta (A B body arg : Expr) (dom cod : Level)
@@ -174,6 +176,18 @@ private def compileRule (limits : UniverseLimits) (ctx : Context) : ConversionRu
       some ⟨.termEq ctx (.app f arg) (.app g arg) (B.substTerm ctx.cubes (TermSubst.single arg)),
         [.termEq ctx f g (.pi A B), .hasType ctx arg A],
         fun ⟨e, harg, _⟩ => .appCongr e harg⟩
+  | .piEta A B f g l k =>
+      some ⟨.termEq ctx f g (.pi A B),
+        [.isType ctx A l, .isType (ctx.withTerm A) B k,
+         .hasType ctx f (.pi A B), .hasType ctx g (.pi A B),
+         .termEq (ctx.withTerm A) f.atTermVar g.atTermVar B],
+        fun ⟨hA, hB, hf, hg, e, _⟩ => .piEta hA hB hf hg e⟩
+  | .shapeEta J φ A f g l =>
+      some ⟨.termEq ctx f g (.shapePi J φ A),
+        [.isType (ctx.withCubeGuard J φ) A l,
+         .hasType ctx f (.shapePi J φ A), .hasType ctx g (.shapePi J φ A),
+         .termEq (ctx.withCubeGuard J φ) (f.atCubeVar J ctx.cubes) (g.atCubeVar J ctx.cubes) A],
+        fun ⟨hA, hf, hg, e, _⟩ => .shapeEta hA hf hg e⟩
   | .castCongr A B a b l =>
       some ⟨.termEq ctx (a.cast A B) (b.cast A B) B, [.typeEq ctx A B l, .termEq ctx a b A],
         fun ⟨eqType, eqTerms, _⟩ => .castCongr eqType eqTerms⟩

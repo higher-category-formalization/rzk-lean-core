@@ -1,4 +1,4 @@
-import RzkCore.TermSubstitution
+import RzkCore.ProductComparison
 import RzkCore.UniverseBounds
 
 /-!
@@ -456,6 +456,24 @@ inductive Derivable (limits : UniverseLimits) : Judgment → Prop where
       Derivable limits (.hasType ctx a A) →
       Derivable limits (.termEq ctx (.app f a) (.app g a)
         (B.substTerm ctx.cubes (TermSubst.single a)))
+  /-- Judgmental comparison at the generic member of a dependent function's domain.
+  An identity proof or pointwise homotopy cannot supply this premise. -/
+  | piEta {ctx : Context} {A B f g : Expr} {l k : Level} :
+      Derivable limits (.isType ctx A l) →
+      Derivable limits (.isType (ctx.withTerm A) B k) →
+      Derivable limits (.hasType ctx f (.pi A B)) →
+      Derivable limits (.hasType ctx g (.pi A B)) →
+      Derivable limits (.termEq (ctx.withTerm A) f.atTermVar g.atTermVar B) →
+      Derivable limits (.termEq ctx f g (.pi A B))
+  /-- Compare in the entire guarded extension. The family and both applications
+  are in the extended cube context, even when the guard has no global point. -/
+  | shapeEta {ctx : Context} {J : Cube} {φ : Tope} {A f g : Expr} {l : Level} :
+      Derivable limits (.isType (ctx.withCubeGuard J φ) A l) →
+      Derivable limits (.hasType ctx f (.shapePi J φ A)) →
+      Derivable limits (.hasType ctx g (.shapePi J φ A)) →
+      Derivable limits (.termEq (ctx.withCubeGuard J φ)
+        (f.atCubeVar J ctx.cubes) (g.atCubeVar J ctx.cubes) A) →
+      Derivable limits (.termEq ctx f g (.shapePi J φ A))
   | castCongr {ctx : Context} {A B a b : Expr} {l : Level} :
       Derivable limits (.typeEq ctx A B l) → Derivable limits (.termEq ctx a b A) →
       Derivable limits (.termEq ctx

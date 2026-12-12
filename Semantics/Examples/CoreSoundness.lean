@@ -251,8 +251,14 @@ private def presentation (L : UniverseLimits) : Presentation (interp L) (evaluat
   preserve _ _ _ _ := rfl
   coercion _ _ _ _ := rfl
 
+private theorem comparison (L : UniverseLimits) : ProductComparison (evaluation L) where
+  pi := by intros; rfl
+  shape := by intros; rfl
+  point := by intros; rfl
+  weaken := by intros; rfl
+
 theorem allRules (L : UniverseLimits) : IsSoundModel (interp L) :=
-  (presentation L).sound (laws L.height)
+  (presentation L).sound (laws L.height) (comparison L)
 
 private def L : UniverseLimits := ⟨0, fun _ => 0, 2⟩
 private theorem low : L.Allows .zero := ⟨trivial, by decide⟩
@@ -336,7 +342,7 @@ example : ∃ (m : model.TyHom (Γ := ()) () ())
     (interp L).TermDenotes Γ ((presentation L).ctx Γ) () (.var 0) s ∧
     (interp L).TermDenotes Γ ((presentation L).ctx Γ) () forgotten (comp.mapSection m s) ∧
     (interp L).TermDenotes Γ ((presentation L).ctx Γ) () .unit (comp.mapSection m s) :=
-  (presentation L).boundary (laws _) underlying boundaryValue variableSection onFace
+  (presentation L).boundary (laws _) (comparison _) underlying boundaryValue variableSection onFace
 
 private def change (Δ : Context) (σ : Expr → Expr) : (presentation L).Change Δ Γ σ where
   map := ()
@@ -361,13 +367,13 @@ private def replace := TermSubst.single .unit
 
 example : (presentation L).Pulled (change (Γ.substCube atZero) (Expr.substCube atZero))
     forgotten .unit .unitType :=
-  (presentation L).pullCube (σ := atZero) _ (laws _) equation
+  (presentation L).pullCube (σ := atZero) _ (laws _) (comparison _) equation
 
 example : (presentation L).Pulled (change (Γ.retype []) (Expr.substTerm Γ.cubes replace))
     forgotten .unit .unitType := by
   have h : Derivable L (.hasType ambient .unit restricted) :=
     .restrictSelf (.unitForm ambientOK low) (.unitIntro ambientOK low) rfl
-  exact (presentation L).pullTerm (Δ := []) (τ := replace) _ (laws _) equation
+  exact (presentation L).pullTerm (Δ := []) (τ := replace) _ (laws _) (comparison _) equation
     (CheckedTermSubst.single h rfl)
 
 /-- Removing only non-variable evaluation invalidates the application. -/

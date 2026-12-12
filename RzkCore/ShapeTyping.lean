@@ -475,6 +475,22 @@ theorem Derivable.reindexCube {limits : UniverseLimits} {j : Judgment} (h : Deri
       simp only [Judgment.reindexCube]
       erw [Expr.substTerm_single_substCube map.cubes B a]
       exact .appCongr (ihEq map) (iha map)
+  | @piEta ctx A B f g l k _ _ _ _ _ ihA ihB ihf ihg ihEq =>
+      change ShapeContextMap Δ ctx at map
+      let under := map.withTerm A
+      apply Derivable.piEta (ihA map) (ihB under) (ihf map) (ihg map)
+      have e := ihEq under
+      simp only [Judgment.reindexCube, under, ShapeContextMap.withTerm] at e
+      erw [Expr.atTermVar_substCube f map.cubes, Expr.atTermVar_substCube g map.cubes] at e
+      exact e
+  | @shapeEta ctx J φ A f g l hA _ _ _ ihA ihf ihg ihEq =>
+      change ShapeContextMap Δ ctx at map
+      let under := map.withGuard J φ hA.guardScope
+      apply Derivable.shapeEta (ihA under) (ihf map) (ihg map)
+      have e := ihEq under
+      simp only [Judgment.reindexCube, under, ShapeContextMap.withGuard] at e
+      erw [Expr.atCubeVar_substCube f J map.cubes, Expr.atCubeVar_substCube g J map.cubes] at e
+      exact e
   | castCongr _ _ ihType ihTerm => exact .castCongr (ihType map) (ihTerm map)
   | termCover _ _ hLeft hRight hcover iha ihb ihLeft ihRight =>
       exact .termCover (iha map) (ihb map)

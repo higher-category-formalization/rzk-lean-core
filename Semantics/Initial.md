@@ -6,6 +6,9 @@ originally covered the 68 constructors of [Derivable](../RzkCore/Judgment.lean) 
 [Hub #815](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/815)
 adds a 69th rule. Unchanged-term transport at stable type heads uses equality
 of the type traces at each assignment, with no additional model hypothesis.
+[Hub #816](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/816)
+adds two typed product comparisons. The resulting 71-rule theorem has the
+extra `ProductComparison` hypothesis below.
 
 For any fixed `L : UniverseLimits`, `M : CCTTWithShapes` and
 `I : PartialInterpretation M L`, [Presentation.sound](CoreSoundness.lean)
@@ -35,6 +38,17 @@ proves `IsSoundModel I` given the following additional data.
   assignment splits a disjunction and excludes bottom. The equations include
   weakening, single and two-variable path substitution, cube instantiation
   including the guard, and identity-on-values for the canonical cast.
+* [ProductComparison](ProductComparison.lean) asks for joint injectivity of
+  application on members of a common bounded product with an admissible
+  family. Ordinary arguments range over all members of the domain. Shape
+  arguments range over all points of the indicated cube satisfying the
+  actual guard. An empty guard forces any two members of that product
+  to be equal. The model must also
+  interpret the newest cube variable and cube weakening correctly under
+  every sorted extension of a satisfying assignment. These laws give the
+  two η steps. β alone would allow an extra tag ignored by application.
+  An identity proof between applications cannot be passed as a judgmental
+  equality. The original FunExt assumption remains a separate obligation.
 * `Presentation` realizes evaluation in the given split category. A trace
   is a function on satisfying assignments. The context interpreter must
   succeed on scoped contexts with the right telescope depth. Types factor
@@ -69,7 +83,21 @@ types and pulling back values on structurally scoped expressions only.
 The proof establishes this scope by induction. In particular two substitutions
 out of the empty telescope may disagree on the unused index zero. `pullTerm` and `pullCube` then identify the
 actual common section for a conversion after substitution using naturality.
-The original and substituted equations use one interpretation.
+The same comparison holds for typed equality, including η, via
+`pullTermEq` and `pullCubeEq`. The original and substituted equations use
+one interpretation.
+
+[ProductSections](ProductSections.lean) proves the corresponding equality
+test on ordinary sections and on guarded bisimplicial sections. Quantify
+over arguments **after arbitrary base change**. For ordinary functions
+choose the projection and generic member. Their pair is the identity, so
+the comparison recovers the two function bodies. For guarded products,
+take the projection from the pullback of the domain and use its other
+projection as argument. This recovers evaluation on the entire guarded
+context. [Two parallel arrows](../tests/conversion-certificate/GenericEdge.lean)
+demonstrate the failure of a test using only vertices. To consume these
+section theorems in a model one must still identify its evaluations with
+the applications in the tests and justify the range of test assignments.
 
 [Examples](Examples/CoreSoundness.lean) inhabit the full contract at all
 heights with terminal ordinary fibers and the horizontal interval at degree
