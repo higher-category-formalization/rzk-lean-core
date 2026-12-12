@@ -116,7 +116,8 @@ corners with identical value x preserves their union. Omitting the
 upper right corner drops the prescription z. Comparisons inside
 function types force the checker to compare the restrictions themselves.
 The Lean plan implements the local comparison at a fixed underlying
-type. General lifting through function types and neutral families,
+type. The next section checks explicit transformations of functions and pairs.
+General comparison of neutral families,
 as well as elaborating the source terms, remain separate obligations.
 
 | Comparison | Accepted | Rejected at line 5 |
@@ -126,3 +127,37 @@ as well as elaborating the source terms, remain separate obligations.
 | Argument of a family | [Regroup and reorder](compare-invariant.rzk) | [Drop z](compare-invariant-wrong.rzk) gives TypeErrorTopeNotSatisfied |
 | Equality in U | [Regroup and reorder](compare-equality.rzk) | [Drop z](compare-equality-wrong.rzk) gives TypeErrorTopeNotSatisfied |
 | Value at a retained corner | [Keep x](compare-weaken.rzk) | [Replace x by z](compare-disagree.rzk) gives TypeErrorUnifyTerms |
+
+## Explicit transformations through Π and Σ
+
+[AdaptReplay](../../RzkCore/AdaptReplay.lean) checks a tree describing
+how a given term at S produces a term at T. Each leaf keeps the same
+type, casts by type equality, forgets a restriction or uses the finite
+directed comparison above. The checker builds the actual term. Its
+conclusion is a typing judgment for that term, without extending the
+kernel's subtype or conversion relations.
+
+- For functions, bind the **target** argument and transform it to the
+  source domain. Weaken the original function under this binder, apply
+  it to the transformed argument and transform the result. The source
+  result family is instantiated at the argument actually passed.
+- For pairs, transform the first projection. The old second projection
+  uses the original first projection in its type. The target family
+  uses the transformed first component.
+
+Each product node asks for formation of the target domain and family,
+then checks the two subtrees in order. The input term is checked once.
+A leaf with an invariant type-equality premise cannot use one-way
+coverage in its place. [Variance](../full-verify/Variance.lean) checks
+both directions with two endpoint prescriptions versus one, including
+a named corner equation under the new binder. The Rzk controls above
+test variance under a function in both positions. These local explicit
+terms do not certify the release unifier's inference or prove that
+erasing casts preserves semantics. Modal binders and general neutral
+family conversion remain separate obligations.
+
+[Dependent controls](../full-verify/AdaptDependent.lean) use a free function
+returning a dependent pair. Replacing either endpoint of the target
+identity family by an ambient variable preserves formation and breaks
+the required comparison. Run both files with
+`lake env lean -DwarningAsError=true` after `lake --wfail build`.
