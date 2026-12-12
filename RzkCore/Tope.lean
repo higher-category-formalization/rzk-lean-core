@@ -16,10 +16,11 @@ into reflexive product and projection equalities. The executable verifier
 checks the sort of every formula before applying a rule, including the
 formulas of local disjunction branches.
 
-The v0.11.4 solver also handles unit-cube uniqueness, product eta
-comparisons, the auxiliary interval and its lattice, and modal context
-shifts. The certificate calculus here covers the directed interval, unit
-and products with the rules enumerated below. Projection congruence is an
+For the unit cube any two sorted terms are equal. For products the two
+projections compute on pairs and pairing both projections recovers the
+product term. These are explicit certificates, with reversed equations
+available via symmetry. The auxiliary interval, its lattice and modal
+context shifts of v0.11.4 remain outside this calculus. Projection congruence is an
 explicit declarative rule. The release solver misses it for equality
 between product variables, as shown by `tests/tope/projection-release-gap.rzk`.
 -/
@@ -103,6 +104,14 @@ inductive TopeEntails : CubeCtx → TopeCtx → Tope → Prop where
       TopeEntails Ξ Φ (.eq r s) → TopeEntails Ξ Φ (.eq (.fst r) (.fst s))
   | eqSnd {Ξ : CubeCtx} {Φ : TopeCtx} {r s : CubeTerm} :
       TopeEntails Ξ Φ (.eq r s) → TopeEntails Ξ Φ (.eq (.snd r) (.snd s))
+  | unitUnique {Ξ : CubeCtx} {Φ : TopeCtx} {r s : CubeTerm} :
+      CubeTyping Ξ r .unit → CubeTyping Ξ s .unit → TopeEntails Ξ Φ (.eq r s)
+  | fstBeta {Ξ : CubeCtx} {Φ : TopeCtx} {r s : CubeTerm} {I J : Cube} :
+      CubeTyping Ξ r I → CubeTyping Ξ s J → TopeEntails Ξ Φ (.eq (.fst (.pair r s)) r)
+  | sndBeta {Ξ : CubeCtx} {Φ : TopeCtx} {r s : CubeTerm} {I J : Cube} :
+      CubeTyping Ξ r I → CubeTyping Ξ s J → TopeEntails Ξ Φ (.eq (.snd (.pair r s)) s)
+  | prodEta {Ξ : CubeCtx} {Φ : TopeCtx} {p : CubeTerm} {I J : Cube} :
+      CubeTyping Ξ p (.prod I J) → TopeEntails Ξ Φ (.eq (.pair (.fst p) (.snd p)) p)
 
 /-- Apply a well-typed cube substitution `σ : CubeSubst Ξ' Ξ` to a tope formula. -/
 def Tope.subst {Ξ' Ξ : CubeCtx} (σ : CubeSubst Ξ' Ξ) : Tope → Tope
@@ -206,6 +215,10 @@ theorem TopeEntails.subst {Ξ' Ξ : CubeCtx} (σ : CubeSubst Ξ' Ξ)
   | eqPair _ _ ih₁ ih₂ => exact .eqPair ih₁ ih₂
   | eqFst _ ih => exact .eqFst ih
   | eqSnd _ ih => exact .eqSnd ih
+  | unitUnique hr hs => exact .unitUnique (hr.subst σ) (hs.subst σ)
+  | fstBeta hr hs => exact .fstBeta (hr.subst σ) (hs.subst σ)
+  | sndBeta hr hs => exact .sndBeta (hr.subst σ) (hs.subst σ)
+  | prodEta hp => exact .prodEta (hp.subst σ)
 
 /-- Explicit proof certificates covering all rules of `TopeEntails`, including interval endpoints. -/
 inductive TopeCert where
@@ -232,6 +245,10 @@ inductive TopeCert where
   | eqPair (c₁ c₂ : TopeCert)
   | eqFst (c : TopeCert)
   | eqSnd (c : TopeCert)
+  | unitUnique
+  | fstBeta
+  | sndBeta
+  | prodEta
   deriving Repr, DecidableEq
 
 /-- Check the goal of each node, including the goals that introduce branch assumptions. -/
@@ -294,15 +311,30 @@ private def verifyTopeCertNode (Ξ : CubeCtx) (Φ : TopeCtx) (cert : TopeCert) (
     | .eqFst _, _ => false
     | .eqSnd c, .eq (.snd r) (.snd s) => verifyTopeCertNode Ξ Φ c (.eq r s)
     | .eqSnd _, _ => false
+    | .unitUnique, .eq r s => checkCubeTyping Ξ r .unit && checkCubeTyping Ξ s .unit
+    | .unitUnique, _ => false
+    -- The node's scope check types the entire pair, including the discarded component.
+    | .fstBeta, .eq (.fst (.pair r _)) t => decide (r = t)
+    | .fstBeta, _ => false
+    | .sndBeta, .eq (.snd (.pair _ s)) t => decide (s = t)
+    | .sndBeta, _ => false
+    | .prodEta, .eq r p => decide (r = .pair (.fst p) (.snd p))
+    | .prodEta, _ => false
 
 /-- Check all initial assumptions and every certificate goal in its local context. -/
 def verifyTopeCert (Ξ : CubeCtx) (Φ : TopeCtx) (cert : TopeCert) (goal : Tope) : Bool :=
   Φ.all (Tope.checkScope Ξ) && verifyTopeCertNode Ξ Φ cert goal
 
+private theorem eqLeftTyped {Ξ : CubeCtx} {r s : CubeTerm}
+    (h : (Tope.eq r s).checkScope Ξ = true) : ∃ I, CubeTyping Ξ r I := by
+  cases hr : inferCubeType Ξ r with
+  | none => simp [Tope.checkScope, hr] at h
+  | some I => exact ⟨I, inferCubeType_sound hr⟩
+
 private theorem verifyTopeCertNode_sound {Ξ : CubeCtx} {Φ : TopeCtx} {c : TopeCert} {ψ : Tope}
     (h : verifyTopeCertNode Ξ Φ c ψ = true) : TopeEntails Ξ Φ ψ := by
   induction c generalizing Φ ψ <;> rw [verifyTopeCertNode.eq_def] at h <;>
-    simp only [Bool.and_eq_true] at h <;> replace h := h.2
+    simp only [Bool.and_eq_true] at h <;> obtain ⟨scope, h⟩ := h
   case assume idx =>
       cases hget : Φ[idx]? with
       | none => simp [hget] at h
@@ -394,6 +426,37 @@ private theorem verifyTopeCertNode_sound {Ξ : CubeCtx} {Φ : TopeCtx} {c : Tope
           cases a <;> cases b <;> simp at h
           exact .eqSnd (ih h)
       | _ => simp at h
+  case unitUnique =>
+      cases ψ <;> simp at h
+      exact .unitUnique (checkCubeTyping_sound h.1) (checkCubeTyping_sound h.2)
+  case fstBeta =>
+      cases ψ with
+      | eq r t =>
+          cases r <;> simp at h
+          rename_i p
+          cases p <;> simp at h
+          subst t
+          obtain ⟨_, ht⟩ := eqLeftTyped scope
+          cases ht with | fst hp =>
+            cases hp with | pair hr hs => exact .fstBeta hr hs
+      | _ => simp at h
+  case sndBeta =>
+      cases ψ with
+      | eq r t =>
+          cases r <;> simp at h
+          rename_i p
+          cases p <;> simp at h
+          subst t
+          obtain ⟨_, ht⟩ := eqLeftTyped scope
+          cases ht with | snd hp =>
+            cases hp with | pair hr hs => exact .sndBeta hr hs
+      | _ => simp at h
+  case prodEta =>
+      cases ψ <;> simp at h
+      subst h
+      obtain ⟨_, ht⟩ := eqLeftTyped scope
+      cases ht with | pair hf _ =>
+        cases hf with | fst hp => exact .prodEta hp
 
 /-- An accepted certificate yields an entailment of its checked goal. -/
 theorem verifyTopeCert_sound {Ξ : CubeCtx} {Φ : TopeCtx} {c : TopeCert} {ψ : Tope}
@@ -436,6 +499,10 @@ def TopeCert.subst {Ξ' Ξ : CubeCtx} (σ : CubeSubst Ξ' Ξ) : TopeCert → Top
   | .eqPair c d => .eqPair (c.subst σ) (d.subst σ)
   | .eqFst c => .eqFst (c.subst σ)
   | .eqSnd c => .eqSnd (c.subst σ)
+  | .unitUnique => .unitUnique
+  | .fstBeta => .fstBeta
+  | .sndBeta => .sndBeta
+  | .prodEta => .prodEta
 
 private theorem verifyTopeCertNode_subst {Ξ' Ξ : CubeCtx} (σ : CubeSubst Ξ' Ξ)
     {Φ : TopeCtx} {c : TopeCert} {ψ : Tope} (h : verifyTopeCertNode Ξ Φ c ψ = true) :
@@ -518,6 +585,21 @@ private theorem verifyTopeCertNode_subst {Ξ' Ξ : CubeCtx} (σ : CubeSubst Ξ' 
         cases r <;> cases s <;> simp [TopeCert.subst, Tope.subst, CubeTerm.subst] at h ⊢
         exact ih h
     | _ => simp at h
+  case unitUnique =>
+    cases ψ <;> simp [TopeCert.subst, Tope.subst] at h ⊢
+    exact ⟨checkCubeTyping_complete ((checkCubeTyping_sound h.1).subst σ),
+      checkCubeTyping_complete ((checkCubeTyping_sound h.2).subst σ)⟩
+  case fstBeta | sndBeta =>
+    cases ψ with
+    | eq r s =>
+        cases r <;> simp at h
+        rename_i p
+        cases p <;> simp [TopeCert.subst, Tope.subst, CubeTerm.subst] at h ⊢
+        exact congrArg (CubeTerm.subst σ) h
+    | _ => simp at h
+  case prodEta =>
+    cases ψ <;> simp [TopeCert.subst, Tope.subst] at h ⊢
+    exact congrArg (CubeTerm.subst σ) h
 
 /-- An accepted certificate stays accepted under well-typed cube substitution. -/
 theorem verifyTopeCert_subst {Ξ' Ξ : CubeCtx} (σ : CubeSubst Ξ' Ξ)
