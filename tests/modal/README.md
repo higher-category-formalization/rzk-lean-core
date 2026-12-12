@@ -436,3 +436,20 @@ in the locked context. Every nonempty probe satisfying the vertex
 conditions selects exactly one arm. Each arm has a singleton witness.
 An empty probe satisfies both endpoint comparisons, so uniqueness
 requires nonemptiness. The unrestricted guard checker is unchanged.
+
+### Second projection at a common type
+
+Given a pair `(x, b)` in a family `P`, the second projection
+synthesizes `P (first (x, b))`. The field has type `P x`.
+[ModalTransport.lean](../full-verify/ModalTransport.lean) checks
+the equation after an explicit comparison of those two fibers.
+The computation rule fixes the right endpoint to the stored field.
+Converting the type of an existing equation preserves both endpoints.
+See the [stored](fiber-stored.rzk) and [projected](fiber-projected.rzk)
+types, and the [reversed equation](fiber-reverse.rzk).
+
+Replacing the field by [another value in the same fiber](fiber-wrong-value.rzk)
+fails at reflexivity. Using [the wrong fiber](fiber-wrong-target.rzk)
+fails when checking the endpoint. Ordered replay checks the actual
+lock and audits all intermediate expressions for transitivity and
+type conversion. Raw comparison still requires exact synthesized types.
