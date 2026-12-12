@@ -31,8 +31,7 @@ revision. The committed standalone controls include both refined endpoints,
 specialization to zero, and a postcomposed boundary at a multi-face
 type. Lean checks the two-branch core with one expected type. Rzk also
 prunes vacuous restriction faces during branch checking and computes
-a common syntactic branch even before a guard is entailed. These source
-features remain for broader conversion replay. [Tagged recOR and restriction fixture](https://github.com/rzk-lang/rzk/blob/fbd8b2676c1aeabdad4ec3fc4df8b0948218584a/rzk/test/typecheck/cases/happy-tope-rec-and-restrict.rzk)
+a common syntactic branch even before a guard is entailed. The last section below gives local replay rules for both features. [Tagged recOR and restriction fixture](https://github.com/rzk-lang/rzk/blob/fbd8b2676c1aeabdad4ec3fc4df8b0948218584a/rzk/test/typecheck/cases/happy-tope-rec-and-restrict.rzk)
 · [Pinned branch checking](https://github.com/rzk-lang/rzk/blob/fbd8b2676c1aeabdad4ec3fc4df8b0948218584a/rzk/src/Rzk/TypeCheck/Judgements.hs#L923-L954)
 · [Pinned evaluation](https://github.com/rzk-lang/rzk/blob/fbd8b2676c1aeabdad4ec3fc4df8b0948218584a/rzk/src/Rzk/TypeCheck/Eval.hs#L1338-L1343)
 
@@ -52,8 +51,7 @@ pairwise comparisons. The theorem `Faces.coherent` recovers typed agreement
 of any two original branches under their guards. `Faces.derive` proves
 computation at any active branch after adding sorted face hypotheses.
 `FaceStep.plan` can request either typing or a specified computation. Empty
-elimination uses `Rule.recBot`. The source features concerning vacuous
-restriction faces and evaluation before a guard holds remain open.
+elimination uses `Rule.recBot`. See below for restricted expected types and common-value computation.
 
 Run both Lean files with `lake env lean -DwarningAsError=true` and check
 each Rzk file separately with `rzk typecheck --json`.
@@ -115,3 +113,56 @@ with compiled suffixes by applying typed equality on a cover.
 [FaceBranches](../full-verify/FaceBranches.lean) exercises both layouts
 on the same terms. Omitting the last comparison, borrowing a proof
 of emptiness from an extra hypothesis or reusing the wrong pair fails.
+
+## Checking recOR against a finite restriction
+
+[RestrictedReplay](../../RzkCore/RestrictedReplay.lean) checks two nonempty
+lists at the same underlying type. The branches have to meet the original
+site unless it is contradictory, and together they must cover it.
+The prescriptions may cover only a part of that site.
+
+For `Rule.restrictedCase`, give underlying type formation, the pairwise
+rows of the branches, the pairwise rows of the prescriptions and finally
+the equations for the retained intersections. The cells are ordered
+first by branch and then by prescription. Each occurrence needs a cell.
+
+- `keep` checks admission of the prescription in the branch context and
+  consumes an equation under the branch guard followed by the prescription.
+- `prune` verifies a contradiction under these same two guards. The checker
+  derives the missing equation from emptiness and both local typings.
+  It consumes no proof child for this cell.
+
+The resulting term has the original restriction on the whole union.
+The proof glues the local equations using the branch cover. Even a row
+with no remaining prescriptions still needs a well-typed branch.
+This is a resolved certificate for ordinary terms at one underlying type.
+It checks the supplied decisions. It does not infer them or implement
+the release elaborator's handling of holes or nested restrictions.
+
+## Common-value computation
+
+`Rule.commonCase` takes formation, typing of the proposed common value in
+the ambient context and the ordinary pairwise rows. It checks coverage,
+guard admission and exact equality of every resolved value with that
+value. The resulting typed equation follows by cover equality without
+selecting a guard. Equality of core syntax is a sufficient condition here.
+The theorem does not identify the core syntax test with Rzk's treatment
+of annotations or implement arbitrary weak head normalization.
+
+Run `lake env lean -DwarningAsError=true tests/full-verify/Boundaries.lean`.
+For the release controls run `rzk typecheck --rstt-safe=off` and
+`rzk typecheck --json` on each file separately.
+
+| Control | Expected on v0.11.4 |
+| --- | --- |
+| [Three disjoint branches](release-prune.rzk) | Each branch meets its own prescription |
+| [Wrong last value](release-prune-wrong.rzk) | TypeErrorUnifyTerms at line 6, with only the third prescription retained |
+| [Identical functions](release-common.rzk) | The expected type reduces enough to check the lambda |
+| [One alias](release-common-alias.rzk) | The alias admits the identity separately, but the lambda under the cover fails with TypeErrorUnexpectedLambda at line 9 |
+| [Joint cover](release-probe-cover.rzk) | Both endpoints together cover this site |
+| [Left](release-probe-left.rzk) and [right](release-probe-right.rzk) separately | TypeErrorTopeNotSatisfied at line 4 in each file |
+
+The pinned [branch checker](https://github.com/rzk-lang/rzk/blob/fbd8b2676c1aeabdad4ec3fc4df8b0948218584a/rzk/src/Rzk/TypeCheck/Judgements.hs#L924-L957)
+prunes faces under the local guard when [checking a restricted target](https://github.com/rzk-lang/rzk/blob/fbd8b2676c1aeabdad4ec3fc4df8b0948218584a/rzk/src/Rzk/TypeCheck/Judgements.hs#L987-L1005).
+The [evaluator](https://github.com/rzk-lang/rzk/blob/fbd8b2676c1aeabdad4ec3fc4df8b0948218584a/rzk/src/Rzk/TypeCheck/Eval.hs#L1338-L1343)
+tries a matching guard before the common-value shortcut.

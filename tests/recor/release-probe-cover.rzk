@@ -1,0 +1,4 @@
+#lang rzk-1
+
+#def probe (A : U) (i : 2 | i === 0₂ ∨ i === 1₂) : U :=
+  recOR(i === 0₂ |-> (A → A), i === 1₂ |-> (A → A))

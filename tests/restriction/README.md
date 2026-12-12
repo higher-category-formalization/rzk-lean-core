@@ -78,5 +78,5 @@ In the last file, checking a new argument at the restricted type
 [visits each prescription](https://github.com/rzk-lang/rzk/blob/fbd8b2676c1aeabdad4ec3fc4df8b0948218584a/rzk/src/Rzk/TypeCheck/Judgements.hs#L988-L1005).
 The left endpoint is [disjoint from the local context](https://github.com/rzk-lang/rzk/blob/fbd8b2676c1aeabdad4ec3fc4df8b0948218584a/rzk/src/Rzk/TypeCheck/Eval.hs#L966-L978).
 Computing the boundary of the already typed variable in the first file
-does not require that argument check. Elaboration of nested restrictions
-and pruning faces when checking a recOR branch remain separate obligations.
+does not require that argument check. See [recOR](../recor/README.md) for checked pruning under a branch guard.
+Elaboration of nested restrictions remains open.
