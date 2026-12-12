@@ -2,7 +2,7 @@ import RzkCore.Verify
 import RzkCore.PathReplay
 import RzkCore.ShapeReplay
 import RzkCore.BinderReplay
-import RzkCore.RestrictedReplay
+import RzkCore.AdaptReplay
 
 /-!
 # Compositional certificates for the ordinary fragment
@@ -46,6 +46,7 @@ inductive Rule where
   | boundaries (request : BoundaryStep) (extra : Nat)
   | restrictedCase (request : RestrictedCase)
   | boundaryChange (request : BoundaryChange)
+  | adapt (v S T : Expr) (request : Adapt)
   | commonCase (request : CommonCase)
 
 def Rule.planAt (L : UniverseLimits) (prior : List CheckedDeclaration) (Γ : Context) :
@@ -132,6 +133,7 @@ def Rule.planAt (L : UniverseLimits) (prior : List CheckedDeclaration) (Γ : Con
   | .boundaries q extra => q.plan extra L Γ
   | .restrictedCase q => q.plan L Γ
   | .boundaryChange q => q.plan L Γ
+  | .adapt v S T q => q.plan L Γ v S T
   | .commonCase q => q.plan L Γ
   | .pathLaw q => do
       let r ← q.prepare L prior Γ
