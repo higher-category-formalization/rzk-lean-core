@@ -37,6 +37,36 @@ elaborator consultations remain a separate input of BR-1.
 allowlist, `project` needs the judgments of the allowed assumptions at
 their own bounds. Permission alone cannot derive a postulate.
 
+## Specialized path computation types
+
+```sh
+lake env lean -DwarningAsError=true tests/full-verify/Path.lean
+lake env lean -DwarningAsError=true tests/full-verify/PathDependent.lean
+```
+
+For the [one-path fragment](../paths/README.md), `Rule.pathLaw` checks
+a local resolved signature against earlier ordinary declarations and
+validates the exact normalized computation request. A finite table
+interprets the fields, maps, points and point methods. Only their
+occurrences in the specialized judgments are checked.
+`PathStep.Ready.independent` proves that changing the default value
+outside the table cannot change any realized input.
+
+The eight subtrees establish formation of the carrier, the two endpoints,
+the constructor path, the J motive under two binders, its reflexivity
+case, the branch at the point images and the equality of its type with
+the instantiated motive. The final subtree contributes to the conversion
+ledger, including repeated references in the two endpoint comparisons.
+The conclusion is formation of the computation type at level zero.
+It introduces neither an inhabitant of that type nor a reduction rule.
+
+The recursion test uses two free paths and two endpoint β steps.
+The induction test uses a free family and section, with an inner J
+for transport and an outer J for dependent action. Both reductions
+are tested at reflexivity and rejected on a free path. General
+installation of path declarations, typing a whole interpretation of
+the signature, and correspondence with source elaboration remain open.
+
 ## Finite modal commands
 
 ```sh
