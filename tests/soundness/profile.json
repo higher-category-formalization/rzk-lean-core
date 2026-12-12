@@ -64,7 +64,7 @@
       "theorem": "Derivable.sigmaPairSndBeta",
       "lean": "full-verify/Eta",
       "rzk": {"pin": "postfix", "mode": "off", "accept": "dependent-sigma/eta-common", "reject": "dependent-sigma/eta-mixed"},
-      "resolved": "Pairs, dependent projection fibers, ordinary sum η, congruence and Unit. Under locks, both projections require an ordinary Σ binder. Typed η traces check ordinary Σ and Unit.",
+      "resolved": "Pairs, dependent projection fibers, ordinary sum η, congruence and Unit. Under locks, both projections require an ordinary Σ binder. Typed η traces check ordinary Σ and Unit. Dependent second projection computes at a common ascribed type after explicit fiber conversion.",
       "gap": "Unrestricted projections across modal locks are excluded.",
       "model": "Ordinary sums require projection laws and member reconstruction."
     },

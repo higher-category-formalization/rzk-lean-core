@@ -1079,6 +1079,20 @@
       ]
     },
     {
+      "id": "full-verify/ModalTransport",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/ModalTransport.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
       "id": "full-verify/ModalDiscrete",
       "checker": "lean",
       "mode": "bounded",
@@ -1705,6 +1719,15 @@
     {"local": "../modal/discrete-wrong-right.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnify", "line": 6, "column": 12, "contains": "cannot unify expected type\n  D\nwith actual type\n  E\nfor term\n  c"}},
     {"local": "../modal/discrete-same-end.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 6, "column": 12, "contains": "cannot unify term\n  a\nwith term\n  b"}},
     {"local": "../modal/discrete-other-slot.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 6, "column": 12, "contains": "cannot unify term\n  a\nwith term\n  b"}},
+    {"local": "../modal/fiber-stored.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/fiber-projected.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/fiber-reverse.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/fiber-wrong-value.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 5, "column": 10, "contains": "cannot unify term\n  u\nwith term\n  v"}},
+    {"local": "../modal/fiber-wrong-target.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 4, "column": 8, "contains": "cannot unify term\n  b\nwith term\n  a"}},
+    {"local": "../modal/fiber-wrong-first.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 4, "column": 16, "contains": "cannot unify term\n  b\nwith term\n  a"}},
+    {"local": "../modal/fiber-hidden.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnaccessibleVar", "line": 4, "column": 16, "contains": "variable u is inaccessible in the current modal context\n  declared modality: _id\n  current locks:      ♭"}},
+    {"local": "../modal/fiber-other-pair.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 5, "column": 10, "contains": "cannot unify term\n  u\nwith term\n  v"}},
+    {"local": "../modal/fiber-nested.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/idx-flat.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/idx-flat-motive.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 8, "column": 9, "contains": "cannot unify term\n  i\nwith term\n  north"}},
     {"local": "../modal/idx-flat-branch.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 9, "column": 20, "contains": "cannot unify term\n  north\nwith term\n  stop"}},

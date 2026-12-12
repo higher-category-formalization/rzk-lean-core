@@ -1,0 +1,5 @@
+#lang rzk-1
+
+#def fiber-hidden (D :♭ U) (P :♭ D → U) (a b :♭ D) (u : P a) (v :♭ P a) (w :♭ P b)
+  : ♭ (second ((a, u) as (Sigma (x : D), P x)) =_{P a} u) :=
+  mod ♭ (refl)
