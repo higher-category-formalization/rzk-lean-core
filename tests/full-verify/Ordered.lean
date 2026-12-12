@@ -115,6 +115,10 @@ private def cubeS : CubeFields.Block := ⟨name "S", "mkS", [.op]⟩
 #guard diag [.declare block, .declareCubes cubeS, ordinary 0 clash] = some .collision
 #guard diag [.declare block, .declareCubes cubeS, ordinary 0, .use (modal 0)] = none
 
+private def indexS : IndexedModal.Block := ⟨name "S", "mkS", [], .unitType, .unit⟩
+#guard diag [.declare block, .declareIndexed indexS, ordinary 0 clash] = some .collision
+#guard diag [.declare block, .declareIndexed indexS, ordinary 0, .use (modal 0)] = none
+
 -- Mixed source checks and bounded comparisons still apply between uses.
 private def armAt (φ : Mixed.Formula) : Mixed.Arm := ⟨φ, φ, .unit, .snd .same⟩
 private def ends (m : Modal.Mode) : Mixed.Split :=

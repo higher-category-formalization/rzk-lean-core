@@ -1,0 +1,9 @@
+#lang rzk-1
+#data Stop := north | south
+#data Arrival : Stop -> U := arrived : Arrival north
+
+#define copy-arrival (stop :_b Stop) (ticket :_b Arrival stop)
+  : _b (Arrival stop)
+  := match _b ticket into
+       (\ (i :_b Stop) (_ :_b Arrival north) -> _b (Arrival i))
+       (arrived => mod _b arrived)

@@ -231,7 +231,7 @@ reports at each declaration's bounds. An ordinary result records its
 entry, motive, selected method symbols in constructor order and typed
 evaluation function. `Accepted.compute` relates each constructor to its
 selected method with recursive results supplied for its children.
-Erasing ordinary matches and cube commands gives a `Locked.Checked` derivation.
+Erasing ordinary matches, cube commands and indexed commands gives a `Locked.Checked` derivation.
 `modalDependencies` identifies the resulting lookup list including
 repetitions. Each mixed split still satisfies `Mixed.Valid`.
 
@@ -244,7 +244,7 @@ check. Generated names follow the corrected Rzk revision `575d5954`.
 The typed parameters, scrutinee, motive and method implementations remain
 inputs local to the ordinary match. Its result adds no axiom to the
 history. The point block format requires ordinary field annotations.
-Indexed modal motives, general path entries, raw source translation and
+General indexed modal motives, path entries, raw source translation and
 a semantic model for these commands remain separate obligations.
 
 ## Modal directed cube fields
@@ -270,3 +270,39 @@ field is accessible to a plain consumer. Both fields are usable under
 flat. The paired fixtures in [modal](../modal/) check these uses and
 name collisions. Both Rzk pins reserve `rec-b-CubePair`. Only the
 corrected revision reserves `rec-sharp-CubePair`, as does this checker.
+
+## Modal induction at one index
+
+[IndexedModal](../../RzkCore/IndexedModal.lean) checks a family at
+fixed term parameters, with one small index type and one nullary
+constructor at a specified index. Installation checks the parameters
+and the constructor index before introducing the family. A use selects
+a declaration by reverse slot and exact source. Its mode determines the
+locks on the parameters, index and subject. The family application
+itself takes an ordinary argument. The explicit motive binds both the
+index and an element of its fiber.
+
+The checker specializes the motive twice. The single branch must inhabit
+the fiber at the constructor index and constructor. The claimed goal must
+use the supplied index and subject. Both specializations preserve typing
+by substitution and both are audited at the declared height. At the
+constructor, the checked method already inhabits the goal. The additional
+semantic computation theorem assumes a free one-point family and a local
+interpretation preserving the constructor and motive substitution. A
+general interpretation of locks and arbitrary parameter instantiation
+remain open.
+
+[IndexedModal.lean](IndexedModal.lean) tests the Tagged and Id patterns
+from Rzk 575d5954, including a motive depending on both binders.
+[OrderedIndexed.lean](OrderedIndexed.lean) checks slot shifts, namespace
+collisions and interleaved lookups. Indexed slots count only indexed
+declarations. All three lists reserve names together, including generated
+eliminators. `Ordered.indexedDependencies` retains slot, family, mode and
+index argument for each use in order.
+
+The [flat](../modal/idx-flat.rzk) and [sharp](../modal/idx-sharp.rzk)
+fixtures change the binder type, branch or goal independently. The Lean
+Route examples abstract the index type and origin as parameters, including
+the roles of Stop and north in the flat example. They do not import the
+Stop declaration. Both Rzk pins check flat. Only 575d5954 checks sharp,
+so failures on v0.11.4 for sharp do not count as targeted rejections.

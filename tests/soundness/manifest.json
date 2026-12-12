@@ -1026,6 +1026,34 @@
       ]
     },
     {
+      "id": "full-verify/IndexedModal",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/IndexedModal.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
+      "id": "full-verify/OrderedIndexed",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/OrderedIndexed.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
       "id": "full-verify/Projections",
       "checker": "lean",
       "mode": "bounded",
@@ -1176,6 +1204,14 @@
     {"local": "../conversion/projection-first-other.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 3, "column": 41, "contains": "cannot unify term\n  f\nwith term\n  g"}},
     {"local": "../conversion/projection-neutral.rzk", "expected": {"outcome": "accept"}},
     {"local": "../conversion/projection-second-other.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 4, "column": 57, "contains": "cannot unify term\n  f\nwith term\n  g"}},
+    {"local": "../modal/idx-flat.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/idx-flat-motive.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 8, "column": 9, "contains": "cannot unify term\n  i\nwith term\n  north"}},
+    {"local": "../modal/idx-flat-branch.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 9, "column": 20, "contains": "cannot unify term\n  north\nwith term\n  stop"}},
+    {"local": "../modal/idx-flat-target.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 7, "column": 6, "contains": "cannot unify term\n  south\nwith term\n  stop"}},
+    {"local": "../modal/idx-sharp.rzk", "expected": {"outcome": "reject", "code": "TypeErrorOther", "line": 7, "column": 6, "contains": "modal match is not supported for ♯: ♯ does not preserve coproducts or recursion"}, "postfix": {"outcome": "accept"}},
+    {"local": "../modal/idx-sharp-motive.rzk", "expected": {"outcome": "reject", "code": "TypeErrorOther", "line": 7, "column": 6, "contains": "modal match is not supported for ♯: ♯ does not preserve coproducts or recursion"}, "postfix": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 8, "column": 9, "contains": "cannot unify term\n  origin\nwith term\n  i"}},
+    {"local": "../modal/idx-sharp-branch.rzk", "expected": {"outcome": "reject", "code": "TypeErrorOther", "line": 7, "column": 6, "contains": "modal match is not supported for ♯: ♯ does not preserve coproducts or recursion"}, "postfix": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 9, "column": 17, "contains": "cannot unify term\n  origin\nwith term\n  end"}},
+    {"local": "../modal/idx-sharp-target.rzk", "expected": {"outcome": "reject", "code": "TypeErrorOther", "line": 7, "column": 6, "contains": "modal match is not supported for ♯: ♯ does not preserve coproducts or recursion"}, "postfix": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 7, "column": 6, "contains": "cannot unify term\n  origin\nwith term\n  end"}},
     {"local": "../modal/match-cubes-flat.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/match-cubes-op-inaccessible.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnaccessibleVar", "line": 5, "column": 47, "contains": "variable plain is inaccessible in the current modal context\n  declared modality: ᵒᵖ\n  current locks:      _id"}},
     {"local": "../modal/match-cubes-op.rzk", "expected": {"outcome": "accept"}},
