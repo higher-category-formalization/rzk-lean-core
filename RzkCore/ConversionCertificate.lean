@@ -36,6 +36,7 @@ inductive ConversionRule where
   | restrictCongr (A B a b : Expr) (left right : Tope) (level : Level)
       (forward backward : TopeCert)
   | lamCongr (A B a b : Expr) (dom cod : Level)
+  | pairCongr (A B a a' b b' : Expr)
   | fstCongr (A B p q : Expr)
   | sndCongr (A B p q : Expr) (level : Level)
   | appCongrAt (A B f g a b : Expr) (level : Level)
@@ -192,6 +193,14 @@ def ConversionRule.plan (limits : UniverseLimits) (ctx : Context) : ConversionRu
       some ⟨.termEq ctx (.lam A a) (.lam A b) (.pi A B),
         [.isType ctx A l, .isType (ctx.withTerm A) B k, .termEq (ctx.withTerm A) a b B],
         fun ⟨hA, hB, e, _⟩ => .lamCongr hA hB e⟩
+  | .pairCongr A B a a' b b' =>
+      let left := Expr.pair a b
+      let right := Expr.pair a' b'
+      let sum := Expr.sigma A B
+      some ⟨.termEq ctx left right sum,
+        [.hasType ctx left sum, .hasType ctx right sum, .termEq ctx a a' A,
+         .termEq ctx b b' (B.substTerm ctx.cubes (.single a))],
+        fun ⟨p, q, first, second, _⟩ => .pairCongr p q first second⟩
   | .fstCongr A B p q =>
       some ⟨.termEq ctx (.fst p) (.fst q) A, [.termEq ctx p q (.sigma A B)],
         fun ⟨pairs, _⟩ => .fstCongr pairs⟩

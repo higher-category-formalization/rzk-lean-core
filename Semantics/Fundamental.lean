@@ -371,6 +371,10 @@ theorem fundamental (E : Evaluation D L) (R : D.Laws L.height)
     · intro ρ s
       rw [E.lamVal, E.lamVal]
       exact R.lamExt fun _ hx => e.2 (E.extend s hx)
+  | pairCongr _ _ _ _ hp _ first second =>
+    refine ⟨hp, ?_⟩
+    intro ρ s
+    rw [E.pairVal, E.pairVal, first.2 s, second.2 s]
   | fstCongr _ e =>
     constructor
     · intro ρ s

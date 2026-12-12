@@ -37,6 +37,7 @@ private theorem Derivable.equalityFormation {limits : UniverseLimits} {j : Judgm
   case idCongr hA hB _ _ _ _ _ _ _ _ _ _ => exact ⟨hA, hB⟩
   case restrictCongr hA hB _ _ _ _ _ _ _ _ _ _ => exact ⟨hA, hB⟩
   case lamCongr hA hB _ _ _ ih => exact ⟨.piLam hA hB ih.1, .piLam hA hB ih.2⟩
+  case pairCongr hp hq _ _ _ _ _ _ => exact ⟨hp, hq⟩
   case fstCongr _ ih => exact ⟨.sigmaFst ih.1, .sigmaFst ih.2⟩
   case sndCongr _ fibers same ih _ =>
     refine ⟨.sigmaSnd ih.1, ?_⟩

@@ -1,0 +1,5 @@
+#lang rzk-1
+#def classified-second (f : Unit → (Sigma (A : U), A)) (x : Unit)
+  : second (f x) =_{first (f x)} second (f unit) := refl
+#def classified-pair (P : Unit → U) (s : (i : Unit) → P i) (x : Unit)
+  : (P x, s x) =_{Sigma (A : U), A} (P unit, s unit) := refl

@@ -344,6 +344,12 @@ private theorem Derivable.reindexTerms {limits : UniverseLimits} (action : TermA
   | lamCongr _ hB _ ihA ihB ihEq =>
       have under := action.liftTerm map (ihA map) hB.checkedContext.annotationScope
       exact .lamCongr (ihA map) (ihB under) (ihEq under)
+  | @pairCongr ctx A B a a' b b' _ _ _ _ ihp ihq iha ihb =>
+      change action.map ctx Δ τ at map
+      have seconds := ihb map
+      simp only [Judgment.substTerm, Judgment.context] at seconds
+      rw [Expr.substTerm_single_after B a ctx.cubes τ] at seconds
+      exact .pairCongr (ihp map) (ihq map) (iha map) seconds
   | fstCongr _ ih => exact .fstCongr (ih map)
   | @sndCongr ctx A B p q l _ _ same ih ihe =>
       change action.map ctx Δ τ at map
