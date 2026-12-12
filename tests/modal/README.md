@@ -276,3 +276,23 @@ mode, syntactically identical domain and one universe level for both
 bodies. They check the domain under its lock and the bodies in the
 extended context. This rule covers ordinary type binders. It does not
 transport a body across a converted domain.
+
+### Nonempty mixed covers
+
+[MixedCover](../../RzkCore/MixedCover.lean) checks a nonempty list of
+branches. Each supplies a Boolean point meeting the premise and face, a
+proof of availability on the entire face under that premise, and a typed
+comparison with the first term under the ambient lock. This gives pairwise
+agreement even away from overlaps. A shared type comparison changes the
+source to the declared target. The checker can reject terms that agree
+only on the overlap. It does not remove vacuous faces.
+
+The [three-way Rzk case](multi-three.rzk) uses one directed coordinate
+and two auxiliary ones under sharp. Changing the middle or last value,
+making a face empty or using the wrong result type fails. A pointwise
+[join](multi-uncovered.rzk) fails to cover the vertex. A nested
+[restriction](multi-domain.rzk) checks the order of the coordinates.
+The [Lean controls](../full-verify/MixedCover.lean) additionally distinguish
+a point from a domain proof, check the locked, vertex and local views and
+use a dependent family. Ordered projection keeps the coverage problem.
+The original ordered evidence retains every arm and its comparison.

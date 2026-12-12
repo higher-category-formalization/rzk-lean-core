@@ -115,12 +115,12 @@
     {
       "surface": "`recOR`, `recBOT` (v0.11.4; modal coverage corrected at `575d595`)",
       "productions": "RecOr RecBottom",
-      "rule": "Derivable.recOr",
-      "theorem": "FullVerify.Mixed.verify_sound",
-      "lean": "full-verify/FaceBranches",
-      "rzk": {"pin": "postfix", "mode": "off", "accept": "recor/release-three", "reject": "recor/release-three-overlap"},
-      "resolved": "Ordinary finite covers and empty elimination. Mixed splits check two arms.",
-      "gap": "General modal covers and overlap-only conversion.",
+      "rule": "FullVerify.Ordered.Command.cover",
+      "theorem": "FullVerify.Mixed.Cover.verify_sound",
+      "lean": "full-verify/MixedCover",
+      "rzk": {"pin": "postfix", "mode": "off", "accept": "modal/multi-three", "reject": "modal/multi-wrong-last"},
+      "resolved": "Ordinary finite covers and empty elimination. Mixed covers check nonempty finite lists with a common source and whole-context agreement.",
+      "gap": "Overlap-only modal conversion and general face-dependent branch terms.",
       "model": "Ordinary gluing and empty-locus elimination on displays."
     },
     {

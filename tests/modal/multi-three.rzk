@@ -1,0 +1,9 @@
+#lang rzk-1
+
+#def multi-three (D E :♭ U) (a b :♭ D)
+  (i : 2) (j k : II) (h : 1 | i === 1₂ ∨ (j === 1_I ∨ k === 1_I))
+  : ♯ (let mod ♭ X := mod ♭ D in X) :=
+  mod ♯ (recOR(
+    i === 1₂ |-> a,
+    j === 1_I |-> let mod ♭ y := mod ♭ a in y,
+    k === 1_I |-> (\ (x : D) → x) a))
