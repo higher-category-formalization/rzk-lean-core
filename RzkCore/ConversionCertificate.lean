@@ -43,6 +43,7 @@ inductive ConversionRule where
   | sndCongr (A B p q : Expr) (level : Level)
   | appCongrAt (A B f g a b : Expr) (level : Level)
   | appCongr (A B f g arg : Expr)
+  | sigmaEta (A B p : Expr) (dom cod : Level)
   | piEta (A B f g : Expr) (dom cod : Level)
   | shapeEta (J : Cube) (guard : Tope) (A f g : Expr) (level : Level)
   | shapeAppCongr (J : Cube) (guard : Tope) (A f g : Expr) (arg : CubeTerm) (onGuard : TopeCert)
@@ -240,6 +241,10 @@ def ConversionRule.plan (limits : UniverseLimits) (ctx : Context) : ConversionRu
       some ⟨.termEq ctx (.app f arg) (.app g arg) (B.substTerm ctx.cubes (TermSubst.single arg)),
         [.termEq ctx f g (.pi A B), .hasType ctx arg A],
         fun ⟨e, harg, _⟩ => .appCongr e harg⟩
+  | .sigmaEta A B p l k =>
+      some ⟨.termEq ctx (.pair (.fst p) (.snd p)) p (.sigma A B),
+        [.isType ctx A l, .isType (ctx.withTerm A) B k, .hasType ctx p (.sigma A B)],
+        fun ⟨hA, hB, hp, _⟩ => .sigmaEta hA hB hp⟩
   | .piEta A B f g l k =>
       some ⟨.termEq ctx f g (.pi A B),
         [.isType ctx A l, .isType (ctx.withTerm A) B k,

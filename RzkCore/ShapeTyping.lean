@@ -510,6 +510,9 @@ theorem Derivable.reindexCube {limits : UniverseLimits} {j : Judgment} (h : Deri
       simp only [Judgment.reindexCube]
       erw [Expr.substTerm_single_substCube map.cubes B a]
       exact .appCongr (ihEq map) (iha map)
+  | @sigmaEta ctx A B p l k _ _ _ ihA ihB ihp =>
+      change ShapeContextMap Δ ctx at map
+      exact .sigmaEta (ihA map) (ihB (map.withTerm A)) (ihp map)
   | @piEta ctx A B f g l k _ _ _ _ _ ihA ihB ihf ihg ihEq =>
       change ShapeContextMap Δ ctx at map
       let under := map.withTerm A

@@ -409,6 +409,17 @@ theorem fundamental (E : Evaluation D L) (R : D.Laws L.height)
     refine ⟨Typed.applyPi R e.1 ha, ?_⟩
     intro ρ s
     rw [E.appVal, E.appVal, e.2 s]
+  | @sigmaEta Γ A B p _ _ _ _ _ hA hB hp =>
+    have eta : E.Same Γ (.pair (.fst p) (.snd p)) p := by
+      intro ρ s
+      have member := hp s
+      rw [E.sigmaVal] at member
+      rw [E.pairVal, E.fstVal, E.sndVal]
+      exact C.sigma hA.1.2 hB.1.2 (hA.2 s) (hB.family s) member
+    refine ⟨?_, eta⟩
+    intro ρ s
+    rw [eta s]
+    exact hp s
   | @piEta Γ A B f g _ _ _ _ _ _ _ hA hB hf hg e =>
     refine ⟨hf, ?_⟩
     intro ρ s

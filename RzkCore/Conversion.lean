@@ -56,6 +56,7 @@ private theorem Derivable.equalityFormation {limits : UniverseLimits} {j : Judgm
       exact right
     · exact .transport right fibers allowed
   case appCongr _ ha ihEq _ => exact ⟨.piApp ihEq.1 ha, .piApp ihEq.2 ha⟩
+  case sigmaEta hA hB hp _ _ _ => exact ⟨.sigmaPair hA hB (.sigmaFst hp) (.sigmaSnd hp), hp⟩
   case piEta _ _ hf hg _ _ _ _ _ _ => exact ⟨hf, hg⟩
   case shapeEta _ hf hg _ _ _ _ _ => exact ⟨hf, hg⟩
   case shapeAppCongr sorted _ onGuard e =>

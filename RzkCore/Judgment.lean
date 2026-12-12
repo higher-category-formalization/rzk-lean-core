@@ -510,6 +510,13 @@ inductive Derivable (limits : UniverseLimits) : Judgment → Prop where
       Derivable limits (.hasType ctx a A) →
       Derivable limits (.termEq ctx (.app f a) (.app g a)
         (B.substTerm ctx.cubes (TermSubst.single a)))
+  /-- Typed ordinary sum η. The second projection inhabits the family
+  at the first projection of the very same term. -/
+  | sigmaEta {ctx : Context} {A B p : Expr} {l k : Level} :
+      Derivable limits (.isType ctx A l) →
+      Derivable limits (.isType (ctx.withTerm A) B k) →
+      Derivable limits (.hasType ctx p (.sigma A B)) →
+      Derivable limits (.termEq ctx (.pair (.fst p) (.snd p)) p (.sigma A B))
   /-- Judgmental comparison at the generic member of a dependent function's domain.
   An identity proof or pointwise homotopy cannot supply this premise. -/
   | piEta {ctx : Context} {A B f g : Expr} {l k : Level} :
