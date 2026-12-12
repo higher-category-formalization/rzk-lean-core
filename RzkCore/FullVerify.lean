@@ -43,7 +43,7 @@ inductive Rule where
   | binder (request : BinderStep)
   | faceList (request : FaceStep) (admission : Admission) (extra : Nat)
   | facePairs (request : FaceStep) (admission : Admission) (extra : Nat)
-  | boundaries (request : BoundaryStep) (admission : Admission) (extra : Nat)
+  | boundaries (request : BoundaryStep) (extra : Nat)
 
 def Rule.planAt (L : UniverseLimits) (prior : List CheckedDeclaration) (Γ : Context) :
     Rule → Option (ConversionPlan L)
@@ -126,7 +126,7 @@ def Rule.planAt (L : UniverseLimits) (prior : List CheckedDeclaration) (Γ : Con
   | .binder q => q.plan L Γ
   | .faceList q admission extra => q.plan admission extra L Γ
   | .facePairs q admission extra => q.plan admission extra L Γ .pairwise
-  | .boundaries q admission extra => q.plan admission extra L Γ
+  | .boundaries q extra => q.plan extra L Γ
   | .pathLaw q => do
       let r ← q.prepare L prior Γ
       return ⟨q.goal Γ, q.obligations Γ, fun kids => (q.derive r.down kids).2⟩

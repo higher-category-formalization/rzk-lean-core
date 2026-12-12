@@ -44,8 +44,12 @@ is a nested ordinary recOR. Its guards cover that union even when they
 do not cover the ambient context. The section still has to typecheck
 over the entire original context.
 
-`Rule.boundaries` checks [guard admission and pairwise agreement](../recor/README.md)
-at the supplied site. Each action ends with formation of the underlying
+`Rule.boundaries` checks [pairwise agreement](../recor/README.md)
+at the supplied site. Only `introduce` requires guard admission.
+[Type formation](https://github.com/rzk-lang/rzk/blob/fbd8b2676c1aeabdad4ec3fc4df8b0948218584a/rzk/src/Rzk/TypeCheck/Judgements.hs#L1909-L1916)
+checks each local typing and pairwise coherence even when one face
+is disjoint from the context. An existing variable of this type
+can still compute at another active face. Each action ends with formation of the underlying
 type followed by the pairwise rows. The required prefix depends on the action.
 
 | Action | Additional children before formation | Result |
@@ -64,6 +68,8 @@ and `rzk typecheck --json` separately on each file below with v0.11.4.
 
 | Source | Expected result |
 | --- | --- |
+| [Localized type and variable](release-localized.rzk) | Formation and the right endpoint of a variable pass with i = 1 already assumed |
+| [Localized fresh section](release-localized-fresh.rzk) | TypeErrorTopeContextDisjoint on line 4 despite both prescribed values being the section |
 | [Endpoints](release-endpoints.rzk) | The section, forgetting and right endpoint of an existing section pass |
 | [Wrong right endpoint](release-endpoints-wrong.rzk) | TypeErrorTopeNotSatisfied on line 4 when the constant left value replaces the section |
 | [Fresh application](release-endpoints-disjoint.rzk) | TypeErrorTopeContextDisjoint on line 11 when passing the section as a fresh argument under the right guard |

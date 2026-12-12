@@ -82,7 +82,7 @@ end Faces
 
 inductive BoundaryAction where
   | form
-  | introduce (sectionTerm : Expr)
+  | introduce (sectionTerm : Expr) (admission : Admission)
   | compute (sectionTerm : Expr) (arm : FaceArm) (active : TopeCert)
 
 structure BoundaryStep where
@@ -91,12 +91,14 @@ structure BoundaryStep where
   level : Level
   action : BoundaryAction
 
-def BoundaryStep.plan (q : BoundaryStep) (w : Admission) (extra : Nat)
+/-- Only checking a fresh section against a restricted type requires
+each face to meet the original context. Forming the type and computing
+a previously typed section allow disjoint sibling prescriptions. -/
+def BoundaryStep.plan (q : BoundaryStep) (extra : Nat)
     (L : UniverseLimits) (Γ : Context) : Option (ConversionPlan L) := do
   guard (extra ≤ Γ.topes.length)
   let site := {Γ with topes := Γ.topes.drop extra}
   let b := q.branches
-  let _ ← Admission.check site (b.arms.map FaceArm.face) w
   let R := b.restriction q.ty
   let premises := Judgment.isType site q.ty q.level :: b.pairwise site q.ty
   if sorted : Γ.topes.all (Tope.checkScope Γ.cubes) then
@@ -108,7 +110,8 @@ def BoundaryStep.plan (q : BoundaryStep) (w : Admission) (extra : Nat)
       | .form =>
         return ⟨.isType Γ R q.level, premises, fun p => by
           exact (system p).formation.refineTopes (Ψ := Γ.topes) sorted fun _ m => .assume (inc m)⟩
-      | .introduce t =>
+      | .introduce t w =>
+        let _ ← Admission.check site (b.arms.map FaceArm.face) w
         let laws := b.equations site q.ty t
         return ⟨.hasType Γ t R, .hasType site t q.ty :: (laws ++ premises),
           fun p => by
@@ -127,13 +130,14 @@ def BoundaryStep.plan (q : BoundaryStep) (w : Admission) (extra : Nat)
     else none
   else none
 
-theorem BoundaryStep.admitted {q : BoundaryStep} {w extra L Γ plan}
-    (ok : q.plan w extra L Γ = some plan) :
+theorem BoundaryStep.admitted {q : BoundaryStep} {t w extra L Γ plan}
+    (intro : q.action = .introduce t w) (ok : q.plan extra L Γ = some plan) :
     Admission.Valid {Γ with topes := Γ.topes.drop extra} (q.branches.arms.map FaceArm.face) := by
   cases h : Admission.check {Γ with topes := Γ.topes.drop extra}
       (q.branches.arms.map FaceArm.face) w with
   | some valid => exact valid.down
   | none =>
-    by_cases size : extra ≤ Γ.topes.length <;> simp [BoundaryStep.plan, guard, size, h] at ok
+    by_cases size : extra ≤ Γ.topes.length <;>
+      simp [BoundaryStep.plan, guard, size, intro, h] at ok
 
 end RzkCore.FullVerify

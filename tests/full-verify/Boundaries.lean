@@ -44,11 +44,11 @@ private def R (φ : Tope) (v : Expr) := Expr.restrict A (.disj left φ) (boundar
 private def admission := Admission.points
   [⟨[.zero, .zero], [.eqRefl]⟩, ⟨[.one, .one], [.eqRefl]⟩]
 private def step (φ : Tope) (v : Expr) (act : BoundaryAction) (cs : List Proof) (extra := 0) :=
-  Proof.node (.boundaries ⟨faces φ v, A, .zero, act⟩ admission extra) cs
+  Proof.node (.boundaries ⟨faces φ v, A, .zero, act⟩ extra) cs
 private def premises := [hA, ha, agree, applied]
 private def same := conversion (.termRefl a A) [ha]
 private def sectionProof (φ : Tope) (second : Proof := agree) :=
-  step φ idA (.introduce a) (ha :: same :: second :: premises)
+  step φ idA (.introduce a admission) (ha :: same :: second :: premises)
 private def compute (φ : Tope) (v : Expr) (cert : TopeCert) (extra := 1) :=
   step φ idA (.compute a ⟨φ, v⟩ cert) (sectionProof φ :: premises) extra
 private def result (g : Context) (φ : Tope) (v : Expr) :=
@@ -79,7 +79,38 @@ private def vacuous := conversion (.equalityOnEmpty A a b empty) [ha, hb]
 private def different := [hA, ha, vacuous, hb]
 #guard check (.isType Γ (R right b) .zero) (step right b .form different)
 #guard !check (.hasType Γ a (R right b))
-  (step right b (.introduce a) (ha :: same :: vacuous :: different))
+  (step right b (.introduce a admission) (ha :: same :: vacuous :: different))
+
+-- Formation and computation allow an empty sibling at the actual
+-- site (extra = 0). Extend the context by a section with distinct
+-- prescribed values and compute its right endpoint.
+private def atOne := Γ.withFace right
+private def formed := step right b .form different
+#guard check (.isType atOne (R right b) .zero) formed
+private def withSection := atOne.withTerm (R right b)
+private def hc := core (.extend (R right b) .zero) [ctx, formed]
+private def s := Expr.var 0
+private def hs := core (.var 0 (R right b)) [hc]
+private def a' := Expr.var 2
+private def b' := Expr.var 1
+private def A' := Expr.var 3
+private def ha' := core (.var 2 (.var 0)) [hc]
+private def hb' := core (.var 1 (.var 1)) [hc]
+private def fs := Faces.more ⟨left, a'⟩ (.last ⟨right, b'⟩)
+private def shifted := Expr.restrict A' (.disj left right) (.recOr left a' right b')
+private def atEndpoint (φ : Tope) (v : Expr) :=
+  Proof.node (.boundaries ⟨fs, A', .zero, .compute s ⟨φ, v⟩ (.assume 0)⟩ 0)
+    [hs, form hc 3, ha', conversion (.equalityOnEmpty A' a' b' empty) [ha', hb'], hb']
+#guard check (.termEq withSection (s.cast shifted A') b' A') (atEndpoint right b')
+#guard !check (.termEq withSection (s.cast shifted A') a' A') (atEndpoint left a')
+
+-- Even reflexive equations cannot justify introducing a fresh section
+-- when one prescription is disjoint. The same introduction works in Γ.
+private def alreadyRight := Admission.points
+  [⟨[.zero, .zero], [.eqRefl, .eqRefl]⟩, ⟨[.one, .one], [.eqRefl, .eqRefl]⟩]
+#guard check (.isType atOne (R right idA) .zero) (step right idA .form premises)
+#guard !check (.hasType atOne a (R right idA))
+  (step right idA (.introduce a alreadyRight) (ha :: same :: agree :: premises))
 
 -- Moving the second prescription to j = 1 keeps both witnesses live
 -- but creates a genuine corner at (0,1). Emptiness now fails there.
@@ -106,7 +137,7 @@ private def atRight := decl "compute" (result (Γ.withFace right) right idA)
 private def inputs := [hA, ha, ref corner, applied]
 private def history (d : DeclarationInstance) := [
   submit law agree, submit corner agree,
-  submit sectionDecl (step right idA (.introduce a) (ha :: same :: ref d :: inputs)),
+  submit sectionDecl (step right idA (.introduce a admission) (ha :: same :: ref d :: inputs)),
   submit atRight (step right idA (.compute a ⟨right, idA⟩ (.assume 0))
     (ref sectionDecl :: inputs) 1)]
 #guard (run [] (history law)).map (fun ds => ds.map (fun d =>
