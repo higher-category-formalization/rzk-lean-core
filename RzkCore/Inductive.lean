@@ -304,6 +304,9 @@ inductive Ascription where
   | eliminate (which : Mode) (proposed : Elimination)
   | compute (which : Mode) (name : String) (proposed : Equation)
 
+def Ascription.mode : Ascription → Mode
+  | .eliminate m _ | .compute m _ _ => m
+
 def Ascription.matches (s : Signature) : Ascription → Bool
   | .eliminate m e => decide (e = s.eliminator m)
   | .compute .. => false
@@ -324,7 +327,7 @@ def check (L : UniverseLimits) (s : Signature) (ascriptions : List Ascription) :
     Option (Checked L) :=
   if levels : 1 < L.height then
     if ok : ∀ p ∈ s.points, checkFields s p.result [] p.fields = true then
-      if ascriptions.all (Ascription.matches s) then
+      if (ascriptions.map Ascription.mode).Nodup ∧ ascriptions.all (Ascription.matches s) then
         some ⟨s, ⟨trivial, Nat.lt_trans (by decide : 0 < 1) levels⟩, ⟨trivial, levels⟩,
           fun p h => checkFields_sound (ok p h)⟩
       else none
@@ -332,16 +335,17 @@ def check (L : UniverseLimits) (s : Signature) (ascriptions : List Ascription) :
   else none
 
 theorem check_exact {L s ascriptions c} (h : check L s ascriptions = some c) :
-    c.data = s ∧ ∀ a ∈ ascriptions, ∃ m, a = .eliminate m (s.eliminator m) := by
+    c.data = s ∧ (ascriptions.map Ascription.mode).Nodup ∧
+      ∀ a ∈ ascriptions, ∃ m, a = .eliminate m (s.eliminator m) := by
   unfold check at h
   split at h <;> try contradiction
   split at h <;> try contradiction
   split at h <;> try contradiction
   next ok =>
     cases h
-    refine ⟨rfl, ?_⟩
+    refine ⟨rfl, ok.1, ?_⟩
     intro a ha
-    have good := List.all_eq_true.mp ok a ha
+    have good := List.all_eq_true.mp ok.2 a ha
     cases a with
     | eliminate m e =>
       have he : e = s.eliminator m := of_decide_eq_true good
@@ -530,6 +534,21 @@ structure Application (d : Checked L) (Γ : Type) where
   args : ∀ γ, Args (params γ) tag
   children : ∀ γ, Children (params γ) tag (args γ)
 
+/-- Arbitrary scrutinees can use different constructors in each fiber.
+Reindexing elimination does not require a uniform constructor section. -/
+theorem eliminate_subst {Γ Δ : Type} (params : Γ → Parameters d) (σ : Δ → Γ)
+    (C : ∀ γ, Motive (params γ)) (m : ∀ γ, Methods (params γ) (C γ))
+    (i : Γ → At d) (t : ∀ γ, Tree (params γ) (i γ)) (x : Δ) :
+    eliminate ((params ∘ σ) x) (C (σ x)) (m (σ x)) (i (σ x)) (t (σ x)) =
+      (fun γ => eliminate (params γ) (C γ) (m γ) (i γ) (t γ)) (σ x) := rfl
+
+theorem recurse_subst {Γ Δ : Type} (params : Γ → Parameters d) (σ : Δ → Γ)
+    (C : Γ → At d → Type) (m : ∀ γ, Methods (params γ) (fun i _ => C γ i))
+    (i : Γ → At d) (t : ∀ γ, Tree (params γ) (i γ)) (x : Δ) :
+    recurse ((params ∘ σ) x) (C (σ x)) (m (σ x)) (i (σ x)) (t (σ x)) =
+      (fun γ => recurse (params γ) (C γ) (m γ) (i γ) (t γ)) (σ x) :=
+  eliminate_subst params σ (fun γ i _ => C γ i) m i t x
+
 namespace Application
 
 variable {Γ Δ : Type} (a : Application d Γ) (σ : Δ → Γ)
@@ -548,16 +567,12 @@ def applyMethod (γ : Γ) :=
   m γ a.tag (a.args γ) (a.children γ)
     (fun i => eliminate (a.params γ) (C γ) (m γ) _ (a.children γ i))
 
-theorem eliminate_subst (i : Γ → At d) (t : ∀ γ, Tree (a.params γ) (i γ)) (x : Δ) :
-    eliminate ((a.subst σ).params x) (C (σ x)) (m (σ x)) (i (σ x)) (t (σ x)) =
-      (fun γ => eliminate (a.params γ) (C γ) (m γ) (i γ) (t γ)) (σ x) := rfl
-
 theorem compute_subst (x : Δ) :
     eliminate ((a.subst σ).params x) (C (σ x)) (m (σ x)) _ ((a.subst σ).construct x) =
       a.applyMethod C m (σ x) :=
   compute _ _ _ _ _ _
 
-theorem recurse_subst (D : ∀ _ : Γ, At d → Type)
+theorem compute_rec_subst (D : ∀ _ : Γ, At d → Type)
     (r : ∀ γ, Methods (a.params γ) (fun i _ => D γ i)) (x : Δ) :
     recurse ((a.subst σ).params x) (D (σ x)) (r (σ x)) _ ((a.subst σ).construct x) =
       a.applyMethod (fun γ i _ => D γ i) r (σ x) :=

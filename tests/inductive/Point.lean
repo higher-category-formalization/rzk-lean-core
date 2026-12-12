@@ -143,14 +143,43 @@ example : (env.install {nat with points := []} []).isSome = true := rfl
 example : (env.install nat [.eliminate .induction (nat.eliminator .recursion)]).isSome =
     false := rfl
 
-#print axioms Application.recurse_subst
+private def indNat : Ascription := .eliminate .induction (nat.eliminator .induction)
+private def recNat : Ascription := .eliminate .recursion (nat.eliminator .recursion)
+example : (env.install nat [indNat, recNat]).isSome = true := rfl
+example : (env.install nat [indNat, indNat]).isSome = false := rfl
+example : (env.install nat [recNat, indNat, recNat]).isSome = false := rfl
+
+-- Each fiber has a tree but neither tag works uniformly over Bool.
+private def choice : Signature := ⟨origin "choice", 2, false,
+  [⟨"left", [.element 0], ⟨[0,1], none⟩⟩, ⟨"right", [.element 1], ⟨[0,1], none⟩⟩]⟩
+private def D := (check limits choice []).get (by rfl)
+private def alt (b : Bool) : Parameters D := fun i => if (i.val == 0) == b then Unit else Empty
+private def value : ∀ b, Tree (alt b) ()
+  | true => Tree.node (P := alt true) ⟨0, by decide⟩ ⟨(), ()⟩ (fun i => nomatch i)
+  | false => Tree.node (P := alt false) ⟨1, by decide⟩ ⟨(), ()⟩ (fun i => nomatch i)
+private def tagOf (b : Bool) : Methods (alt b) (fun _ _ => Nat) := fun k _ _ _ => k.val
+example : ¬ ∃ a : Application D Bool, a.params = alt := by
+  rintro ⟨⟨ps, ⟨_|_|n,h⟩, args, _⟩, he⟩ <;> change ps = alt at he <;> subst ps
+  · exact Empty.elim ((args false).1 : Empty)
+  · exact Empty.elim ((args true).1 : Empty)
+  · change n + 2 < 2 at h
+    omega
+example (x : Bool) :
+    eliminate ((alt ∘ Bool.not) x) (fun _ _ => Nat) (tagOf (!x)) () (value (!x)) =
+      (fun b => eliminate (alt b) (fun _ _ => Nat) (tagOf b) () (value b)) (!x) :=
+  eliminate_subst alt Bool.not (fun _ _ _ => Nat) tagOf (fun _ => ()) value x
+example : recurse (alt false) (fun _ => Nat) (tagOf false) () (value false) = 1 := rfl
+example : recurse (alt true) (fun _ => Nat) (tagOf true) () (value true) = 0 := rfl
+
+#print axioms recurse_subst
+#print axioms Application.compute_rec_subst
 #print axioms Environment.installed
 #print axioms compute_branches
 #print axioms compute_rec
 #print axioms pack_unpack
 #print axioms unpack_pack
 #print axioms Application.construct_subst
-#print axioms Application.eliminate_subst
+#print axioms eliminate_subst
 #print axioms checkFields_sound
 #print axioms check_exact
 #print axioms method_ok

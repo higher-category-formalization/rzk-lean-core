@@ -2,6 +2,7 @@
 
 #data nat := zero | suc (n : nat)
   eliminate with ind-nat : (C : nat → U) → C zero → ((n : nat) → C n → C (suc n)) → (n : nat) → C n
+  eliminate with rec-nat : (C : U) → C → ((n : nat) → C → C) → (n : nat) → C
 #check ind-nat : (C : nat → U) → C zero → ((n : nat) → C n → C (suc n)) → (n : nat) → C n
 #data vec (A : U) : nat → U :=
   nil : vec A zero
