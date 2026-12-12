@@ -1,0 +1,5 @@
+#lang rzk-1
+
+#def identity-j-result (D :♭ U) (a b :♭ D) (p :♭ a =_{D} b)
+  : ♭ (a =_{D} b) :=
+  mod ♭ (idJ (D, a, \ x q → q =_{a =_{D} x} q, refl, b, p))

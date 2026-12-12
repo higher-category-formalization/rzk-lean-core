@@ -1,0 +1,5 @@
+#lang rzk-1
+
+#def identity-j-accessible (D :♭ U) (a b :♭ D) (p :♭ a =_{D} b)
+  : ♭ (D) :=
+  mod ♭ (idJ (D, a, \ x q → D, a, b, p))

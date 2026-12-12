@@ -1,0 +1,5 @@
+#lang rzk-1
+
+#def identity-j-wrong-path (D :♭ U) (a b :♭ D) (p :♭ a =_{D} b)
+  : ♭ (p =_{a =_{D} b} p) :=
+  mod ♭ (idJ (D, a, \ x q → q =_{a =_{D} x} q, refl, b, refl_{a : D}))

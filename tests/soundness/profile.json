@@ -76,7 +76,7 @@
       "lean": "full-verify/IdentityCongruence",
       "rzk": {"pin": "postfix", "mode": "off", "accept": "conversion/idj-congruence", "reject": "conversion/idj-congruence-path"},
       "resolved": "Based elimination, reflexive computation and invariant endpoints.",
-      "gap": "Identity types inside arbitrary modal terms.",
+      "gap": "Implicit conversion of dependent motives and nonexact endpoints under locks.",
       "model": "Stable identity interpretation requires model data."
     },
     {
@@ -163,7 +163,7 @@
       "theorem": "Modal.Conversion.Ascription.verify_sound",
       "lean": "full-verify/ModalAscription",
       "rzk": {"pin": "postfix", "mode": "off", "accept": "modal/conv-ascribe", "reject": "modal/conv-ascribe-wrong-index"},
-      "resolved": "Lock-aware lets, extraction, right-adjoint reboxing, selected matches, explicit ascription, dependent application, fixed-domain Π and Σ congruence and bounded traces.",
+      "resolved": "Identity types, dependent J, lock-aware lets, extraction, right-adjoint reboxing, selected matches, explicit ascription, dependent application, fixed-domain Π and Σ congruence and bounded traces.",
       "gap": "General modal motives, neutral let commutation and cross-context applications remain open.",
       "model": "Full modal interpretation remains open."
     },

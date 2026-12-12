@@ -1,0 +1,5 @@
+#lang rzk-1
+
+#def identity-type-sorted (D E :♭ U) (a :♭ D) (b :♭ E)
+  : ♭ (U) :=
+  mod ♭ (a =_{D} b)
