@@ -41,6 +41,15 @@ elaborator consultations remain a separate input of BR-1.
 allowlist, `project` needs the judgments of the allowed assumptions at
 their own bounds. Permission alone cannot derive a postulate.
 
+## Indexed point matches
+
+[PointReplay.run](../patterns/README.md#indexed-point-programs) checks
+a local point signature, the proposed eliminator and a written match
+against a supplied typed instance after the ordinary prefix. Its
+specialized report retains the ordered method symbols and the dependent
+function with its constructor equations. The methods are intrinsic
+inputs to this replay. They do not extend the ordinary kernel history.
+
 ## Specialized path computation types
 
 ```sh

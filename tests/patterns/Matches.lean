@@ -1,4 +1,4 @@
-import RzkCore.PatternCompilation
+import RzkCore.PointReplay
 
 open RzkCore RzkCore.Patterns RzkCore.PointData
 
@@ -159,6 +159,61 @@ private def computeBit : Option Nat :=
   | .ok r => some r.value.1
   | .error _ => none
 example : computeBit = some 7 := rfl
+
+namespace Programs
+
+open FullVerify FullVerify.PointReplay
+
+private def ordinary (n : String) : DeclarationInstance :=
+  ⟨idOf n, [], ⟨0, [], [], []⟩, ⟨[], 2, [], .hasType ⟨[], [], []⟩ .unit .unitType⟩⟩
+private def first := ordinary "first"
+private def firstUse : DeclarationUse := ⟨first.key, first.instanceData.judgment⟩
+private def history (n : String) : History :=
+  [⟨first, some ⟨.node .unit [.node (.core .base)], []⟩⟩,
+   ⟨ordinary n, some ⟨.ref (.earlier firstUse), []⟩⟩]
+private def ind := tree.eliminator .induction
+private def recEntry := tree.eliminator .recursion
+private def replay (n : String) (e := ind) (s := explicit) :=
+  PointReplay.run (history n) scope e s
+private def summary (s : Match) :=
+  (replay "next" ind s).map fun r =>
+    (r.ordinary.map fun j => j.footprint.proofDeps.declarations,
+      r.motive, r.methods, r.value.1.1)
+
+-- The constructor order is tip, graft. Both arm orders compute the
+-- right height and retain the ordinary prefix's earlier reference.
+#guard summary explicit = some ([[firstUse], []], idOf "C", [idOf "at-tip", idOf "at-graft"], 2)
+#guard summary {explicit with arms := [t,g]} = summary explicit
+#guard (replay "next" ind inferred).isNone
+#guard (replay "next" ind {explicit with arms := [swapped,t]}).isNone
+#guard (replay "next" ind {explicit with arms := [t]}).isNone
+#guard (replay "next" recEntry).isNone
+#guard (replay "next" {ind with methods := ind.methods.reverse}).isNone
+#guard (replay "next" {ind with source := idOf "other"}).isNone
+#guard (replay "next" {ind with level := .succ .zero}).isNone
+#guard (PointReplay.run (history "next").reverse scope ind explicit).isNone
+#guard (replay "tree").isNone
+#guard (replay "graft").isNone
+#guard (replay "ind-tree").isNone
+#guard (replay "C").isNone
+#guard (replay "at-graft").isNone
+-- Recursive signatures have ordinary eliminators only.
+#guard (replay "ind-b-tree").isSome
+
+#guard (PointReplay.run [] recScope recEntry recMatch).map (fun r => (r.value : Nat)) = some 2
+#guard (PointReplay.run [] recScope ind recMatch).isNone
+#guard (PointReplay.run [] bitScope (bit.eliminator .induction) inferredBit).map
+  (fun r => (r.methods, r.value.1)) = some ([idOf "u", idOf "v"], 7)
+#guard (PointReplay.run (history "ind-b-bit") bitScope (bit.eliminator .induction)
+  inferredBit).isNone
+
+#print axioms PointReplay.symbols_iff
+#print axioms PointReplay.run_sound
+#print axioms PointReplay.Accepted.exact
+#print axioms PointReplay.Accepted.compute
+#print axioms PointReplay.Accepted.permute
+
+end Programs
 
 private def circle : PathData.Signature :=
   ⟨⟨idOf "circle", 0, false, [⟨"base", [], ⟨[], none⟩⟩]⟩, [], "loop", [],
