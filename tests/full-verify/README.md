@@ -87,3 +87,60 @@ and conditional splits. General mixed term formation, cross-fragment
 conversion and arbitrary lists of boundaries remain open in #705.
 Source elaboration, upstream implementation verification and model
 soundness are separate obligations.
+
+## Mixed interval atoms in a local split
+
+```sh
+lake env lean -DwarningAsError=true tests/full-verify/Mixed.lean
+```
+
+`Mixed.verify` takes a resolved local split and the same explicit
+hypotheses as `Locked.splitAt`. Its ordered coordinates are directed
+or auxiliary. Meet, join, both endpoints and directed inclusion use the
+[interval rules](../lattice/README.md) at Rzk 0.11.4. The lock and
+uniformity conventions are those of [the corrected modal checks](../modal/README.md)
+at 575d5954. Terms are already oriented at the local stage. There is no
+implicit reindexing of an outer assumption across a lock.
+
+For a comparison, the operands must be accessible in the source context.
+Then the translation tests the comparison at every Boolean row of the
+probe. The internal sharp guard implements the universal row test.
+It cannot grant access to an otherwise hidden coordinate. A disjunction
+between formulas needs a single alternative valid on the entire probe.
+This distinction persists for arm domains and local equations on overlaps.
+The two-row example refutes every possible certificate for splitting a
+join equality into a uniform choice between the two operand equalities.
+
+`Mixed.certified` specializes an accepted lattice inequality or equality
+to the row model. Its conclusion concerns truth at those rows. Sorting
+and lock access for a split are enforced separately by `Mixed.verify`.
+The specialization excludes the directed cover rule. These comparisons
+do not establish a concrete semantics for modal terms or completeness
+of the guard solver. Arbitrary term formation across fragments, paths
+and general source-level boundary elaboration remain open.
+
+Singleton Boolean enumeration alone would make every two auxiliary
+points comparable and every directed point an endpoint. For every
+input, `Valid.vertex` replays the certificates at one vertex with
+arbitrary Boolean factors. Directed coordinates form a chain in the
+product order. Flat coordinates of either sort satisfy the endpoint
+axiom. Coverage has special cases for the two opposite directed
+comparisons and for a flat point's two endpoints. Domains and local
+equations still need a uniform choice. Structural agreement requires
+actual equality of the arm terms.
+
+Local hypotheses are introduced after the enclosing lock. A local
+sharp assumption cannot supply a plain comparison, even in a split
+already under sharp. `Valid.localUse` rechecks coverage, each domain
+and overlap after weakening explicit sharp subformulas of the premise
+and the two faces to truth wherever they are used as hypotheses.
+This happens before translating atoms, so their internal comparison
+tests are preserved. The paired hidden/local fixtures check all three
+uses against the pinned Rzk checker.
+
+The combined check is conservative. In particular, reusing a sharp
+assumption for a new sharp goal can require a separate change of
+context that this local replay does not implement. Other valid inputs
+may need different certificates for different checks. The lower-level
+`Locked.splitAt` proves the original row-relative judgment alone.
+Use `Mixed.verify` for the combined checks.

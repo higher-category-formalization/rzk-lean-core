@@ -1,0 +1,4 @@
+#lang rzk-1
+#define agree (s :_b 2) (t :_b II) (A :_b U) (a :_b A)
+  (z :_b A [s === 0_2 |-> a, t === 0_I |-> a]) : _# A
+  := mod _# (recOR(TOP |-> a, (s === 0_2) |-> z))
