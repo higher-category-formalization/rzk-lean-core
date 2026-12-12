@@ -1079,6 +1079,20 @@
       ]
     },
     {
+      "id": "full-verify/ModalProjection",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/ModalProjection.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
       "id": "full-verify/ModalIdentity",
       "checker": "lean",
       "mode": "bounded",
@@ -1546,6 +1560,19 @@
     {"local": "../modal/identity-j-inaccessible.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnaccessibleVar", "line": 5, "column": 10, "contains": "variable p is inaccessible in the current modal context\n  declared modality: _id\n  current locks:      ♭"}},
     {"local": "../modal/identity-j-beta.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/identity-j-beta-wrong.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 5, "column": 10, "contains": "cannot unify term\n  a\nwith term\n  b"}},
+    {"local": "../modal/projection-first.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/projection-first-inaccessible.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnaccessibleVar", "line": 5, "column": 10, "contains": "variable p is inaccessible in the current modal context\n  declared modality: _id\n  current locks:      ♭"}},
+    {"local": "../modal/projection-second.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/projection-second-reversed.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 5, "column": 10, "contains": "cannot unify term\n  π₁ p\nwith term\n  a"}},
+    {"local": "../modal/projection-second-constant.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 5, "column": 10, "contains": "cannot unify term\n  a\nwith term\n  π₁ p"}},
+    {"local": "../modal/projection-dependent.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/projection-dependent-wrong.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 5, "column": 10, "contains": "cannot unify term\n  b\nwith term\n  a"}},
+    {"local": "../modal/projection-fst-beta.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/projection-fst-wrong.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 5, "column": 10, "contains": "cannot unify term\n  a\nwith term\n  b"}},
+    {"local": "../modal/projection-nonpair.rzk", "expected": {"outcome": "reject", "code": "TypeErrorNotPair", "line": 5, "column": 10, "contains": "expected a cube product or dependent pair\nbut got type\n  D\nfor term\n  a\n"}},
+    {"local": "../modal/projection-flat.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/projection-op.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/projection-sharp.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/idx-flat.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/idx-flat-motive.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 8, "column": 9, "contains": "cannot unify term\n  i\nwith term\n  north"}},
     {"local": "../modal/idx-flat-branch.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 9, "column": 20, "contains": "cannot unify term\n  north\nwith term\n  stop"}},

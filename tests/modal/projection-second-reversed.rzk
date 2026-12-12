@@ -1,0 +1,5 @@
+#lang rzk-1
+
+#def projection-second-reversed (D :♭ U) (a b :♭ D) (p :♭ Sigma (x : D), a = x)
+  : ♭ (first p = a) :=
+  mod ♭ (second p)

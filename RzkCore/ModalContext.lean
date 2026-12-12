@@ -12,6 +12,11 @@ Identity uses TypeCheck/Judgements.hs (TypeId, Refl, IdJ, motiveType)
 and TypeCheck/Eval.hs (IdJT) at that revision and
 575d5954fec92e539f05511b2c7c1c9c3bc1ddf1. Carriers are explicit.
 The checked motive is the body of the two ordinary abstractions.
+
+For ordinary dependent pairs, see Judgements.hs (First, Second) and
+Eval.hs (FirstT, SecondT) at both revisions. We require the identity
+binder mode here. Projecting through another mode needs a separate
+argument that the field and its type are accessible (#694).
 -/
 
 namespace RzkCore.Modal
@@ -68,6 +73,8 @@ inductive Tm where
   | lam (m : Mode) (A b : Tm)
   | app (m : Mode) (f a : Tm)
   | pair (m : Mode) (A B a b : Tm)
+  | fst (p : Tm)
+  | snd (p : Tm)
   | letM (outer inner : Mode) (A B value body : Tm)
   deriving DecidableEq, Repr
 
@@ -96,6 +103,8 @@ def ren (r : Ren) : Tm → Tm
   | .lam m A b => .lam m (A.ren r) (b.ren (lift r))
   | .app m f a => .app m (f.ren r) (a.ren r)
   | .pair m A B a b => .pair m (A.ren r) (B.ren (lift r)) (a.ren r) (b.ren r)
+  | .fst p => .fst (p.ren r)
+  | .snd p => .snd (p.ren r)
   | .letM e m A B v b => .letM e m (A.ren r) (B.ren (lift r)) (v.ren r) (b.ren (lift r))
 
 def up (s : Sub) : Sub
@@ -118,6 +127,8 @@ def sub (s : Sub) : Tm → Tm
   | .lam m A b => .lam m (A.sub s) (b.sub (up s))
   | .app m f a => .app m (f.sub s) (a.sub s)
   | .pair m A B a b => .pair m (A.sub s) (B.sub (up s)) (a.sub s) (b.sub s)
+  | .fst p => .fst (p.sub s)
+  | .snd p => .snd (p.sub s)
   | .letM e m A B v b => .letM e m (A.sub s) (B.sub (up s)) (v.sub s) (b.sub (up s))
 
 def single (a : Tm) : Sub
@@ -332,6 +343,8 @@ inductive Has : Ctx → Tm → Tm → Prop where
   | pair {Γ m A B a b i j} : Has (lock Γ m) A (.univ i) → Has (extend Γ m A) B (.univ j) →
       Has (lock Γ m) a A → Has Γ b (B.sub (single a)) →
       Has Γ (.pair m A B a b) (.sigma m A B)
+  | fst {Γ p A B} : Has Γ p (.sigma .id A B) → Has Γ (.fst p) A
+  | snd {Γ p A B} : Has Γ p (.sigma .id A B) → Has Γ (.snd p) (B.sub (single (.fst p)))
   | letM {Γ e m A B v b i j} : Has (lock Γ (e.comp m)) A (.univ i) →
       Has (extend Γ e (.box m A)) B (.univ j) →
       Has (lock Γ e) v (.box m A) →
@@ -384,6 +397,10 @@ theorem Has.map (P : Ctx → Ctx → Sub → Prop)
     have hb := y p
     rw [single_sub] at hb
     exact .pair (a (under p _)) (b (bind p _ _)) (x (under p _)) hb
+  | fst _ pair => exact .fst (pair p)
+  | snd _ pair =>
+    rw [single_sub]
+    exact .snd (pair p)
   | letM _ _ _ _ a b v body =>
     have hb := body (bind p _ _)
     rw [open_sub] at hb
@@ -520,6 +537,11 @@ theorem Has.idMotiveInstance {a C x p j}
 inductive Step : Tm → Tm → Prop where
   | idJ {A a C d} : Step (.idJ A a C d a (.refl A a)) d
   | app {m A b a} : Step (.app m (.lam m A b) a) (b.sub (single a))
+  | fst {A B a b} : Step (.fst (.pair .id A B a b)) a
+  /-- Raw steps preserve the exact synthesized type. The dependent case
+  where these types differ requires conversion along first projection β. -/
+  | snd {A B a b : Tm} : B.sub (single (.fst (.pair .id A B a b))) = B.sub (single a) →
+      Step (.snd (.pair .id A B a b)) b
   | letM {e m A B a b} :
       Step (.letM e m A B (.intro m a) b) (b.sub (single a))
 
@@ -533,6 +555,16 @@ theorem Step.preserve {r} (p : Step t r) (h : Has Γ t A) : Has Γ r A := by
     | app f arg =>
       cases f with
       | lam _ body => exact body.subst (.one arg)
+  | fst =>
+    cases h with
+    | fst pair =>
+      cases pair with
+      | pair _ _ a _ => simpa only [lock_id] using a
+  | snd eq =>
+    cases h with
+    | snd pair =>
+      cases pair with
+      | pair _ _ _ b => rw [eq]; exact b
   | letM =>
     cases h with
     | letM _ _ v body =>
@@ -547,6 +579,10 @@ theorem Step.subst {r} (p : Step t r) (s : Sub) : Step (t.sub s) (r.sub s) := by
   cases p with
   | idJ => exact .idJ
   | app => rw [single_sub]; exact .app
+  | fst => exact .fst
+  | snd eq =>
+    apply Step.snd
+    simpa only [single_sub, sub] using congrArg (Tm.sub s) eq
   | letM => rw [single_sub]; exact .letM
 
 def level : Option Tm → Option Nat
@@ -596,6 +632,12 @@ def infer (Γ : Ctx) : Tm → Option Tm
       (level (infer (extend Γ m A) B)).bind fun _ =>
         if infer (lock Γ m) a = some A ∧ infer Γ b = some (B.sub (single a))
         then some (.sigma m A B) else none
+  | .fst p => match infer Γ p with
+    | some (.sigma .id A _) => some A
+    | _ => none
+  | .snd p => match infer Γ p with
+    | some (.sigma .id _ B) => some (B.sub (single (.fst p)))
+    | _ => none
   | .letM e m A B v b =>
     (level (infer (lock Γ (e.comp m)) A)).bind fun _ =>
       (level (infer (extend Γ e (.box m A)) B)).bind fun _ =>
@@ -641,6 +683,12 @@ theorem infer_sound (h : infer Γ t = some A) : Has Γ t A := by
   case pair a b x y =>
     obtain ⟨_, e, _, f, ⟨g, k⟩, rfl⟩ := h
     exact .pair (a e) (b f) (x g) (y k)
+  case fst p =>
+    split at h <;> try contradiction
+    next _ _ e => cases h; exact .fst (p e)
+  case snd p =>
+    split at h <;> try contradiction
+    next _ _ e => cases h; exact .snd (p e)
   case letM a b v body =>
     obtain ⟨_, e, _, f, ⟨g, k⟩, rfl⟩ := h
     exact .letM (a e) (b f) (v g) (body k)
@@ -691,6 +739,9 @@ def step : Tm → Option Tm
       if A = B ∧ a = x ∧ a = b then some d else none
   | .app m (.lam n _ b) a =>
       if m = n then some (b.sub (single a)) else none
+  | .fst (.pair .id _ _ a _) => some a
+  | .snd (.pair .id A B a b) =>
+      if B.sub (single (.fst (.pair .id A B a b))) = B.sub (single a) then some b else none
   | .letM _ m _ _ (.intro n a) b =>
       if m = n then some (b.sub (single a)) else none
   | _ => none
@@ -702,6 +753,10 @@ theorem step_sound {r} (h : step t = some r) : Step t r := by
     exact .idJ
   · obtain ⟨rfl, rfl⟩ := guarded.mp h
     exact .app
+  · cases h
+    exact .fst
+  · obtain ⟨eq, rfl⟩ := guarded.mp h
+    exact .snd eq
   · obtain ⟨rfl, rfl⟩ := guarded.mp h
     exact .letM
   · contradiction

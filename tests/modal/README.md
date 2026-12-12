@@ -317,3 +317,27 @@ fails in the body. [Computation](identity-j-beta.rzk) identifies
 the result with the supplied base, never with an unrelated variable.
 These are checks of resolved terms. General implicit conversion of
 motives and endpoints is still open.
+
+### Ordinary projections inside a lock
+
+An ordinary Σ binder permits both projections when the pair is
+accessible. Changing the [flat pair variable](projection-first.rzk)
+to an [ordinary one](projection-first-inaccessible.rzk) blocks access.
+The [second projection](projection-second.rzk) substitutes the first
+projection into the open fiber. Reversing its endpoints or replacing
+the first projection with a constant fails.
+
+For a [constructed pair](projection-dependent.rzk), the field can
+have a type syntactically distinct from that of its projection.
+`Ascribed.sndPair` uses first projection β to convert the fibers in
+both directions. The [Lean traces](../full-verify/ModalProjection.lean)
+check each direction through ordered replay. Raw second projection β
+requires identical result types. This check does not identify terms
+across an arbitrary type conversion.
+
+Both Rzk pins accept the first projections with a
+[flat](projection-flat.rzk), [opposite](projection-op.rzk) or
+[sharp](projection-sharp.rzk) Σ binder. The Lean fragment excludes
+all three modes for either projection because of the lock issue
+in [#694](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/694#issuecomment-7630333058).
+These are documented differences in scope.

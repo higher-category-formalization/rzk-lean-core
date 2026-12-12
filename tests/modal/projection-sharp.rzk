@@ -1,0 +1,5 @@
+#lang rzk-1
+
+#def projection-sharp (D :♭ U) (p :♭ Sigma (x :♯ D), Unit)
+  : ♭ (D) :=
+  mod ♭ (first p)
