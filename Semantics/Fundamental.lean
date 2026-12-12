@@ -56,11 +56,11 @@ private theorem Formed.member (h : E.Formed Γ A l) : E.Typed Γ A (.univ l) := 
 
 private theorem Formed.family (h : E.Formed (Γ.withTerm A) B k) (s : E.sat Γ ρ) :
     D.Family (E.val ρ A) (fun x => E.val (E.put ρ x) B) (k.eval L.valuation) :=
-  fun _ hx => h.2 (E.extend s hx)
+  ⟨E.family ρ B, fun _ hx => h.2 (E.extend s hx)⟩
 
 private theorem Typed.body (h : E.Typed (Γ.withTerm A) t B) (s : E.sat Γ ρ) :
     D.Body (E.val ρ A) (fun x => E.val (E.put ρ x) B) (fun x => E.val (E.put ρ x) t) :=
-  fun _ hx => h (E.extend s hx)
+  ⟨E.family ρ t, fun _ hx => h (E.extend s hx)⟩
 
 private theorem Formed.motive (h : E.Formed (Γ.withPath A a) B k) (s : E.sat Γ ρ) :
     D.Motive (E.val ρ A) (E.val ρ a) (fun y p => E.val (E.put (E.put ρ y) p) B)
@@ -210,11 +210,12 @@ theorem fundamental (E : Evaluation D L) (R : D.Laws L.height)
     refine ⟨h.1, ?_⟩
     intro ρ s
     rw [E.prodVal]
-    exact R.prodSmall h.1.2 fun _ hx => h.2 (E.guard s hx)
+    exact R.prodSmall h.1.2 ⟨E.shapeFamily ρ _, fun _ hx => h.2 (E.guard s hx)⟩
   | shapeLam _ _ _ _ h hf =>
     intro ρ s
     rw [E.absVal, E.prodVal]
-    exact R.introShape h.1.2 (fun _ hx => h.2 (E.guard s hx)) (fun _ hx => hf (E.guard s hx))
+    exact R.introShape h.1.2 ⟨E.shapeFamily ρ _, fun _ hx => h.2 (E.guard s hx)⟩
+      ⟨E.shapeFamily ρ _, fun _ hx => hf (E.guard s hx)⟩
   | @shapeApp _ _ _ _ _ _ sorted _ h hf =>
     intro ρ s
     have f := hf s
@@ -225,13 +226,13 @@ theorem fundamental (E : Evaluation D L) (R : D.Laws L.height)
     constructor
     · intro ρ s
       rw [E.atVal, E.absVal, E.cubeSub]
-      apply R.applyShape (R.introShape hA.1.2 (fun _ hx => hA.2 (E.guard s hx))
-        (fun _ hx => hf (E.guard s hx)))
+      apply R.applyShape (R.introShape hA.1.2 ⟨E.shapeFamily ρ _, fun _ hx => hA.2 (E.guard s hx)⟩
+        ⟨E.shapeFamily ρ _, fun _ hx => hf (E.guard s hx)⟩)
       exact ⟨E.sorted s sorted, (E.guardSub ρ sorted _).mp (E.entails s h)⟩
     · intro ρ s
       rw [E.atVal, E.absVal, E.cubeSub]
-      exact R.shapeBeta hA.1.2 (fun _ hx => hA.2 (E.guard s hx))
-        (fun _ hx => hf (E.guard s hx))
+      exact R.shapeBeta hA.1.2 ⟨E.shapeFamily ρ _, fun _ hx => hA.2 (E.guard s hx)⟩
+        ⟨E.shapeFamily ρ _, fun _ hx => hf (E.guard s hx)⟩
         ⟨E.sorted s sorted, (E.guardSub ρ sorted _).mp (E.entails s h)⟩
   | subRefl _ _ => exact ⟨rfl, fun {_} _ {_} hx => hx⟩
   | restrictForget _ _ =>

@@ -31,6 +31,8 @@ structure Operations where
   snd : V → V
   path : V → V → V → V
   refl : V → V
+  ordinary : (V → V) → Prop
+  shaped : (Point → V) → Prop
   admissible : (V → V → V) → Prop
   elim : V → V → (V → V → V) → V → V → V → V
   inside : Cube → Point → Prop
@@ -46,13 +48,13 @@ variable (D : Operations)
 
 abbrev Code (i : Nat) (A : D.V) := D.mem A (D.univ i)
 abbrev Family (A : D.V) (B : D.V → D.V) (i : Nat) :=
-  ∀ x, D.mem x A → D.Code i (B x)
+  D.ordinary B ∧ ∀ x, D.mem x A → D.Code i (B x)
 abbrev Body (A : D.V) (B f : D.V → D.V) :=
-  ∀ x, D.mem x A → D.mem (f x) (B x)
+  D.ordinary f ∧ ∀ x, D.mem x A → D.mem (f x) (B x)
 abbrev On (P : D.Point → Prop) (B : D.Point → D.V) (i : Nat) :=
-  ∀ r, P r → D.Code i (B r)
+  D.shaped B ∧ ∀ r, P r → D.Code i (B r)
 abbrev Local (P : D.Point → Prop) (B f : D.Point → D.V) :=
-  ∀ r, P r → D.mem (f r) (B r)
+  D.shaped f ∧ ∀ r, P r → D.mem (f r) (B r)
 abbrev Motive (A a : D.V) (B : D.V → D.V → D.V) (k : Nat) :=
   D.admissible B ∧ ∀ y p, D.mem y A → D.mem p (D.path A a y) → D.Code k (B y p)
 
@@ -147,6 +149,8 @@ structure Evaluation (D : Operations) (L : UniverseLimits) where
   pathVal (ρ : Env) (A : Expr) (a : Expr) (y : Expr) :
     val ρ (.id A a y) = D.path (val ρ A) (val ρ a) (val ρ y)
   reflVal (ρ : Env) (a : Expr) : val ρ (.refl a) = D.refl (val ρ a)
+  family (ρ : Env) (B : Expr) : D.ordinary (fun x => val (put ρ x) B)
+  shapeFamily (ρ : Env) (B : Expr) : D.shaped (fun r => val (add ρ r) B)
   motive (ρ : Env) (B : Expr) : D.admissible (fun y p => val (put (put ρ y) p) B)
   elimVal (ρ : Env) (A : Expr) (a : Expr) (B : Expr) (d : Expr) (y : Expr) (p : Expr) :
     val ρ (.idElim A a B d y p) =

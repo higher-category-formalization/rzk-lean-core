@@ -35,6 +35,8 @@ private def ops : Operations where
   snd := fun _ => ()
   path := fun _ _ _ => ()
   refl := fun _ => ()
+  ordinary := fun _ => True
+  shaped := fun _ => True
   admissible := fun _ => True
   elim := fun _ _ _ _ _ _ => ()
   inside := fun J r => r.HasSort J
@@ -146,6 +148,8 @@ private def evaluation (L : UniverseLimits) : Evaluation ops L where
   sndVal := by intros; rfl
   pathVal := by intros; rfl
   reflVal := by intros; rfl
+  family _ _ := trivial
+  shapeFamily _ _ := trivial
   motive _ _ := trivial
   elimVal := by intros; rfl
   prodVal := by intros; rfl

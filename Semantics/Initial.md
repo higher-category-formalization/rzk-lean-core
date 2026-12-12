@@ -17,7 +17,13 @@ proves `IsSoundModel I` given the following additional data.
   Path induction is restricted to admissible motives. Requiring J on every
   set function would let a motive test equality with reflexivity and return
   an empty type otherwise, forcing path collapse. Evaluation must take the
-  two-binder expressions to admissible motives.
+  two-binder expressions to admissible motives. The same qualification
+  applies to families and bodies in ordinary and shape binders. In
+  particular, both Π introduction and beta require admissibility. Otherwise
+  two unrestricted lambdas could put the same discriminator into an
+  environment and recover it by two applications inside a raw motive.
+  The model supplies these predicates and proves closure for denotations
+  of expressions. No such closure for arbitrary set functions is inferred.
   Disagreeing branches on an overlap cannot yield a typed glue value.
 * `Evaluation` supplies a compositional evaluation into that algebra. It
   totalizes raw syntax but imposes no typing on junk. It supplies satisfying
