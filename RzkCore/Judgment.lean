@@ -111,7 +111,8 @@ theorem TermSubst.single_scoped {Ξ : CubeCtx} {n : Nat} {a : Expr}
 these outer constructors. A variable could turn into a bare universe, so
 variable and universe targets still require the explicit cast rule. -/
 def Expr.transportTarget : Expr → Bool
-  | .app .. | .pi .. | .sigma .. | .id .. | .shapePi .. | .restrict .. | .unitType => true
+  | .fst .. | .snd .. | .app .. | .pi .. | .sigma .. | .id ..
+  | .shapePi .. | .restrict .. | .unitType => true
   | _ => false
 
 theorem Expr.transportTarget_substTerm {A : Expr} (h : A.transportTarget = true)
@@ -451,6 +452,14 @@ inductive Derivable (limits : UniverseLimits) : Judgment → Prop where
       Derivable limits (.isType (ctx.withTerm A) B k) →
       Derivable limits (.termEq (ctx.withTerm A) a b B) →
       Derivable limits (.termEq ctx (.lam A a) (.lam A b) (.pi A B))
+  /-- Each pair is typed in its own fibers. Compare the second components
+  at the fiber of the left first component. -/
+  | pairCongr {ctx : Context} {A B a a' b b' : Expr} :
+      Derivable limits (.hasType ctx (.pair a b) (.sigma A B)) →
+      Derivable limits (.hasType ctx (.pair a' b') (.sigma A B)) →
+      Derivable limits (.termEq ctx a a' A) →
+      Derivable limits (.termEq ctx b b' (B.substTerm ctx.cubes (.single a))) →
+      Derivable limits (.termEq ctx (.pair a b) (.pair a' b') (.sigma A B))
   | fstCongr {ctx : Context} {A B p q : Expr} :
       Derivable limits (.termEq ctx p q (.sigma A B)) →
       Derivable limits (.termEq ctx (.fst p) (.fst q) A)

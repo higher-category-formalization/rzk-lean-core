@@ -56,8 +56,8 @@ Their dependency reports are composed by the same trace checker used for
 comparisons. The public `verifyConversion` root still requires a type or
 term equality.
 
-The allowed target heads are application, Π, Σ, Id, guarded product,
-restriction and Unit. They remain syntactically distinct from a bare
+The allowed target heads are application, either pair projection, Π, Σ,
+Id, guarded product, restriction and Unit. They remain syntactically distinct from a bare
 universe under both substitutions. A variable target could be replaced
 by a universe and is therefore excluded too. The explicit `Derivable.cast`
 remains available. Forgetting a restriction requires an explicit coercion
@@ -142,3 +142,23 @@ They reject [unrelated heads](../conversion/application-other.rzk)
 and [unrelated arguments](../conversion/application-distinct.rzk)
 at different unification steps. The certificate explicitly requires
 the fiber comparison. No claim about completeness of inference follows.
+
+## Dependent pairs and projections
+
+`pairCongr` checks both pairs at the same sum, compares the first entries
+and compares the second entries in the left fiber. Each pair must also
+typecheck with its own first entry. This is componentwise equality of
+pairs. No pair η rule is assumed.
+
+`fstCongr` and `sndCongr` compare projections of equal terms at one sum.
+For `sndCongr`, prove equality of the right fiber with the left at one
+classifier. Distinct fibers require unchanged-term transport into the
+left fiber. For a pair consisting of a type and an element of that type,
+the target is itself a first projection. Its outer constructor survives
+term and cube substitution.
+
+[Projection controls](../full-verify/Projections.lean) check this case,
+transport to a second projection, a mismatched second-component proof
+that is valid in the other fiber, and exact conversion dependencies.
+Both Rzk pins compare the two components of a written pair and recurse
+on the operand of matching projections in `Rzk/TypeCheck/Unify.hs`.

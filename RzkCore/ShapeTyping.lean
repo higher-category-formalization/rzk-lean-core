@@ -470,6 +470,12 @@ theorem Derivable.reindexCube {limits : UniverseLimits} {j : Judgment} (h : Deri
   | @lamCongr ctx A B a b l k _ _ _ ihA ihB ihEq =>
       let under := map.withTerm A
       exact .lamCongr (ihA map) (ihB under) (ihEq under)
+  | @pairCongr ctx A B a a' b b' _ _ _ _ ihp ihq iha ihb =>
+      change ShapeContextMap Δ ctx at map
+      have seconds := ihb map
+      simp only [Judgment.reindexCube] at seconds
+      erw [Expr.substTerm_single_substCube map.cubes B a] at seconds
+      exact .pairCongr (ihp map) (ihq map) (iha map) seconds
   | fstCongr _ ih => exact .fstCongr (ih map)
   | @sndCongr ctx A B p q l _ _ same ih ihe =>
       change ShapeContextMap Δ ctx at map

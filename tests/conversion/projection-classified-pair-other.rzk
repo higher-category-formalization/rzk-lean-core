@@ -1,0 +1,3 @@
+#lang rzk-1
+#def pair-other (P : Unit → U) (s t : (i : Unit) → P i) (x : Unit)
+  : (P x, s x) =_{Sigma (A : U), A} (P unit, t unit) := refl
