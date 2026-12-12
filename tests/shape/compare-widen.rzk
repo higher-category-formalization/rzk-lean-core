@@ -1,0 +1,5 @@
+#lang rzk-1
+
+#def adapt (F : 2 → 2 → U) (s : 2)
+  (f : (t : 2 | t === s) → F t s)
+  : (t : 2 | t <= s) → F t s := f

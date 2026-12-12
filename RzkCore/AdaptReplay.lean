@@ -7,7 +7,9 @@ A certificate dictates how to transform a term at the source type
 into one at the target type. Function arguments travel in reverse.
 The old result family is instantiated at the transformed argument.
 For a pair, the new second component is checked at the family applied
-to the transformed first component. These are explicit core terms.
+to the transformed first component.
+For shape functions the target guard must imply the source guard
+under the fresh variable. These are explicit core terms.
 -/
 
 namespace RzkCore.FullVerify
@@ -19,6 +21,7 @@ inductive Adapt where
   | restrict (b r : Faces) (ty : Expr) (level : Level)
       (covers : TopeCert) (cells : List (List FaceCell))
   | pi (dom cod : Level) (argument result : Adapt)
+  | shape (cod : Level) (entails : TopeCert) (body : Adapt)
   | sigma (dom cod : Level) (first second : Adapt)
 
 namespace Adapt
@@ -37,6 +40,29 @@ private theorem shift {L Γ v S A l} (hv : Derivable L (.hasType Γ v S))
     rw [← Expr.substTerm_id (e.renameTerm Nat.succ) Γ.cubes, Expr.substTerm_renameTerm]
   rw [rename, rename]
   exact hv.weakenTerm ha scope
+
+/-- Applying the weakened function to the newest cube variable
+recovers the original family, even in the presence of older cubes. -/
+private theorem fresh {L Γ v J φ ψ B}
+    (hv : Derivable L (.hasType Γ v (.shapePi J φ B)))
+    (sorted : (Γ.withCubeGuard J ψ).topes.all (Tope.checkScope (J :: Γ.cubes)))
+    (guard : TopeEntails (J :: Γ.cubes) (Γ.withCubeGuard J ψ).topes φ) :
+    Derivable L (.hasType (Γ.withCubeGuard J ψ) (v.atCubeVar J Γ.cubes) B) := by
+  let Δ := Γ.withCubeGuard J ψ
+  let σ := CubeSubst.weaken J Γ.cubes
+  let map : ShapeContextMap Δ Γ :=
+    ⟨σ, rfl, sorted, fun _ m => .assume (.tail _ (List.mem_map_of_mem m))⟩
+  have f : Derivable L (.hasType Δ (v.substCube σ)
+      (.shapePi J (φ.subst (σ.lift J)) (B.substCube (σ.lift J)))) := hv.reindexCube map
+  have x : CubeTyping (J :: Γ.cubes) (.var 0) J := .var rfl
+  have cancel : (CubeSubst.single x).comp (σ.lift J) = CubeSubst.id (J :: Γ.cubes) := by
+    exact CubeSubst.fresh_lift_weaken J Γ.cubes
+  have active : TopeEntails (J :: Γ.cubes) Δ.topes
+      ((φ.subst (σ.lift J)).subst (CubeSubst.single x)) := by
+    rwa [← Tope.subst_comp, cancel, Tope.subst_id]
+  have app := Derivable.shapeApp x f active
+  erw [← Expr.substCube_comp, cancel, Expr.substCube_id] at app
+  exact app
 
 def compile (L : UniverseLimits) (Γ : Context) (v S T : Expr) :
     Adapt → Option (Plan L Γ v S T)
@@ -88,6 +114,22 @@ def compile (L : UniverseLimits) (Γ : Context) (v S T : Expr) :
               exact app
             subst T
             exact .piLam p.1 p.2.1 (y.derive ty py)⟩
+      else none
+    | _, _ => none
+  | .shape l cert body => do
+    match s : S, t : T with
+    | .shapePi J φ A, .shapePi K ψ B =>
+      if same : J = K then
+        let Δ := Γ.withCubeGuard J ψ
+        if scope : Δ.topes.all (Tope.checkScope Δ.cubes) then
+          if entailed : verifyTopeCert Δ.cubes Δ.topes cert φ then
+            let d ← compile L Δ (v.atCubeVar J Γ.cubes) A B body
+            return ⟨.shapeLam J ψ d.term, .isType Δ B l :: d.premises, fun hv p => by
+              subst S T K
+              exact .shapeLam hv.checkedContext p.1
+                (d.derive (fresh hv scope (verifyTopeCert_sound entailed)) p.2)⟩
+          else none
+        else none
       else none
     | _, _ => none
   | .sigma l k first second => do

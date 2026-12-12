@@ -62,6 +62,15 @@ theorem CubeSubst.single_weaken {Ξ : CubeCtx} {J : Cube} {arg : CubeTerm}
   intro n
   rfl
 
+/-- Weakening an outer context, lifting it under the binder and
+applying at the fresh variable recovers the original extended context. -/
+theorem CubeSubst.fresh_lift_weaken (J : Cube) (Ξ : CubeCtx) :
+    (CubeSubst.single (show CubeTyping (J :: Ξ) (.var 0) J from .var rfl)).comp
+      ((CubeSubst.weaken J Ξ).lift J) = CubeSubst.id (J :: Ξ) := by
+  apply cubeSubst_eq
+  intro i
+  cases i <;> rfl
+
 /-- Substitution commutes with instantiation under a shape binder. -/
 theorem CubeSubst.comp_single {Ξ' Ξ : CubeCtx} (σ : CubeSubst Ξ' Ξ)
     {J : Cube} {arg : CubeTerm} (sorted : CubeTyping Ξ arg J) :

@@ -1,0 +1,5 @@
+#lang rzk-1
+
+#def adapt (A : U) (a b : A) (s : 2)
+  (f : (t : 2 | t <= s) → A [t === s ↦ a])
+  : (t : 2 | t === s) → A [TOP ↦ a] := f
