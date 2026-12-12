@@ -13,3 +13,7 @@ import RzkBridge.OrdinalComparison
 import RzkBridge.OrdinalGeneric
 import RzkBridge.ReedyLifting
 import RzkBridge.OrdinalExtension
+import RzkBridge.OrdinalLift
+import RzkBridge.OrdinalBound
+import RzkBridge.OrdinalSelected
+import RzkBridge.OrdinalLower

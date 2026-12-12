@@ -1,3 +1,5 @@
+import RzkBridge.OrdinalSelected
+import RzkBridge.OrdinalLower
 import RzkBridge.OrdinalCodes
 import RzkBridge.ReedyClassifiers
 
@@ -69,3 +71,49 @@ example (T : RealizedTable 2 3 (discrete.obj Bool))
 #print axioms ordinalTableOf_bisimplex
 #print axioms ordinalTableOf_locally_realizable
 #print axioms RealizedTable.code_eq_iff
+
+private abbrev labeled := RealizedTable.ofCharts old charts
+private abbrev ambient := labeled.raiseBound le
+
+-- The same table fits the strict bound 2, but not 1.
+example : ambient.Small 2 := labeled.display.small
+
+example : ¬ ambient.Small 1 := by
+  intro h
+  have hlt := Cardinal.lift_lt.mp (h (m := zeroDegree) (n := zeroDegree) PUnit.unit)
+  let x : Fiber old.proj (m := zeroDegree) (n := zeroDegree) PUnit.unit := ⟨PUnit.unit, rfl⟩
+  let y := fiberEquiv charts.comparison_isPullback (m := zeroDegree) (n := zeroDegree)
+    PUnit.unit x
+  exact (Cardinal.mk_ne_zero_iff.mpr ⟨y⟩) (Cardinal.lt_one_iff.mp hlt)
+
+example : ordinalDecode (le_refl 3) (labeled.code ≫ ordinalInclusion 3 le) = ambient := by
+  rw [ordinalDecode_inclusion, ordinalDecode, decodeOrdinal_code]
+
+example : ordinalClassify ambient (show ambient.Small 2 from labeled.display.small) =
+    labeled.code := rfl
+
+-- At infinite levels the cardinal estimate is independent of the ambient ordinal.
+example (μ : Cardinal.{0}) (i j : Degree) :
+    Cardinal.mk (((ordinalCodes Cardinal.aleph0 μ).obj i).obj j) ≤
+      2 ^ Cardinal.aleph0.{0} :=
+  mk_ordinalCodes_le le_rfl i j
+
+#print axioms mk_ordinalCodes_le
+#print axioms RealizedTable.raiseBound_proj
+#print axioms ordinalInclusion_apply
+#print axioms ordinalInclusion_id
+#print axioms ordinalInclusion_comp
+#print axioms ordinalInclusion_mono
+#print axioms ordinalInclusion_isPullback
+#print axioms decodeOrdinal_inclusion_display
+#print axioms RealizedTable.small_iff
+#print axioms ordinalDecode_precomp
+#print axioms ordinalDecode_inclusion
+#print axioms ordinalDecode_classify
+#print axioms ordinalClassify_decode
+#print axioms ordinalClassify_reindex
+#print axioms lowerCode_precomp
+#print axioms lowerCode_classifies
+#print axioms decodeOrdinal_lowerCode
+#print axioms ordinalTableOf_lowerCode_eq
+#print axioms decodeOrdinal_lowerCode_isPullback
