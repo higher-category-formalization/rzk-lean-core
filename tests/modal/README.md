@@ -382,3 +382,12 @@ a mixed interval model. The Boolean probe theorem requires a nonempty
 probe because an endpoint comparison holds vacuously on the empty
 probe. This fragment provides no unrestricted term of the target
 type or interpretation of the modal term layer.
+
+The order of conjuncts exposes a difference between the pins. With
+[hidden bottom first](absurd-hidden-first.rzk), release `fbd8b267`
+stops at that inaccessible assumption and drops the visible endpoint
+clash. It rejects `recBOT`. Postfix `575d5954` checks accessibility
+before stopping in `Eval.simplifyLHSwithDisjunctions`. It accepts,
+as does the Lean rule. With [the clash first](absurd-hidden-last.rzk)
+both pins accept. With [only hidden bottom](absurd-hidden-only.rzk)
+both reject.
