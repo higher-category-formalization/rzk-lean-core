@@ -367,3 +367,19 @@ Both Rzk pins discharge [unit uniqueness](../tope/cube-unit-both.rzk),
 the components. The older [projection from an assumed equality](../tope/projection-release-gap.rzk)
 uses a different rule. The Lean certificates for congruence can still
 prove more than the pinned solvers.
+
+### Binary splits in ordered programs
+
+[Ordered.lean](Ordered.lean) exercises both admission routes of
+`Mixed.SourceSplit`. Supply one row of bits per face, or prove that
+the local premise entails bottom. The rows need not coincide. An empty
+bit list specifies the all-false point. The theorem
+`Mixed.SourceSplit.Valid.admitted` recovers both domains at those points
+or excludes the premise in all three guard interpretations.
+`OrderedAt.splits` retains this evidence through the command stream.
+
+[Mixed.lean](Mixed.lean) also uses the underlying `Mixed.verify` for
+synthetic coverage problems. A redundant empty face can be useful
+there. That check alone no longer admits a binary ordered command.
+The converted and finite cover commands keep their existing point
+requirements. General contradiction search is outside this fragment.

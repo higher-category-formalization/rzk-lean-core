@@ -341,3 +341,20 @@ Both Rzk pins accept the first projections with a
 all three modes for either projection because of the lock issue
 in [#694](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/694#issuecomment-7630333058).
 These are documented differences in scope.
+
+### Binary branch admission
+
+Both pins check each original face of a binary `recOR` against its
+ambient premise. The [two endpoints](site-both.rzk) can be witnessed
+at different points. A face [extending outside the premise](site-overhang.rzk)
+is legal if it meets the premise somewhere. A [dead left](site-dead-left.rzk)
+or [dead right](site-dead-right.rzk) arm fails even if the other arm
+covers the entire premise. So does a [bottom face](site-bottom.rzk)
+in a consistent context. [Missing coverage](site-miss.rzk) fails a
+different check.
+
+The admission check is vacuous if the **premise** is
+[bottom](site-absurd.rzk) or [contains a contradictory conjunct](site-absurd-and.rzk).
+The Lean checker accepts a structural proof of this contradiction
+after forgetting local sharp assumptions. It still checks the original
+guard, term and coverage certificates.
