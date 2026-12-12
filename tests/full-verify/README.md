@@ -240,6 +240,13 @@ may need different certificates for different checks. The lower-level
 `Locked.splitAt` proves the original row-relative judgment alone.
 Use `Mixed.verify` for the combined checks.
 
+[MixedCover](MixedCover.lean) also exercises the ordered checker on
+[finite mixed covers](../modal/README.md#nonempty-mixed-covers). The
+projected binary split checks coverage using the first face and the
+union of the rest. A singleton repeats its only face. The original
+command retains the domain, reachability and bounded agreement checks
+for every arm, including the first. These local inputs add no lookups.
+
 ## Shared point declarations
 
 [Ordered.run](../../RzkCore/OrderedReplay.lean) accepts a closed ordinary

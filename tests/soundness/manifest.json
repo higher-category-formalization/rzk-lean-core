@@ -1079,6 +1079,20 @@
       ]
     },
     {
+      "id": "full-verify/MixedCover",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/MixedCover.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
       "id": "full-verify/ModalBinders",
       "checker": "lean",
       "mode": "bounded",
@@ -1449,6 +1463,14 @@
     {"local": "../modal/binder-sigma-mode.rzk", "expected": {"outcome": "reject", "code": "TypeErrorModalityMismatch", "line": 6, "column": 6, "contains": "cannot unify dependent pair types with different parameter modalities\n  expected: _id\n  actual:   ♭"}},
     {"local": "../modal/binder-sigma-same-mode.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/binder-sigma-family.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 6, "column": 6, "contains": "cannot unify term\n  Q\nwith term\n  P"}},
+    {"local": "../modal/multi-three.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/multi-wrong-middle.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 6, "column": 10, "contains": "cannot unify term\n  a\nwith term\n  b"}},
+    {"local": "../modal/multi-wrong-last.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 6, "column": 10, "contains": "cannot unify term\n  a\nwith term\n  b"}},
+    {"local": "../modal/multi-uncovered.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 6, "column": 10, "contains": "local context is not included in (does not entail) the tope\n  i ≡ 1₂ ∨ j ≡ 1ᵢ ∨ k ≡ 1ᵢ ∨ ⊥\nin local context (normalised)\n  i ⊔ j ⊔ k ≡ 1ᵢ : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE"}},
+    {"local": "../modal/multi-empty.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeContextDisjoint", "line": 6, "column": 10, "contains": "the tope\n  ⊥\nis disjoint from the local tope context (their conjunction is the empty tope ⊥),\nso this restriction face or recOR branch is vacuous everywhere\nin local context (normalised)\n  i ≡ 1₂ ∨ j ≡ 1ᵢ : TOPE"}},
+    {"local": "../modal/multi-domain.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/multi-wrong-domain.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 9, "column": 19, "contains": "local context is not included in (does not entail) the tope\n  k ≤ i ∨ ⊥\nin local context (normalised)\n  k ≡ 1ᵢ : TOPE\n  i ≡ 1₂ ∨ j ≡ 1ᵢ ∨ k ≡ 1ᵢ : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE"}},
+    {"local": "../modal/multi-wrong-result.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnify", "line": 6, "column": 10, "contains": "cannot unify expected type\n  E\nwith actual type\n  D\nfor term\n  a"}},
     {"local": "../modal/idx-flat.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/idx-flat-motive.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 8, "column": 9, "contains": "cannot unify term\n  i\nwith term\n  north"}},
     {"local": "../modal/idx-flat-branch.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 9, "column": 20, "contains": "cannot unify term\n  north\nwith term\n  stop"}},
