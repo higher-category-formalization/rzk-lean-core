@@ -1,0 +1,24 @@
+#lang rzk-1
+#data Rail := west | east | track : west =_{Rail} east
+
+#data Travel (A : U) :=
+  leave (a : A)
+  | arrive (a : A)
+  | travel (a : A) : leave A a =_{Travel A} arrive A a
+
+#def route : Rail → Travel Rail :=
+  rec-Rail (Travel Rail) (leave Rail west) (arrive Rail west) (travel Rail west)
+#def route-path :
+  idJ (Rail , west , \ z _ → route west = route z , refl , east , track) = travel Rail west
+  := compute-rec-Rail-track (Travel Rail) (leave Rail west) (arrive Rail west) (travel Rail west)
+
+#def carry (X : U) (D : X → U) (x y : X) (p : x = y) (a : D x) : D y :=
+  idJ (X , x , \ z _ → D x → D z , \ w → w , y , p) a
+#def travel-law (D : Travel Rail → U)
+  (l : (a : Rail) → D (leave Rail a)) (r : (a : Rail) → D (arrive Rail a))
+  (h : (a : Rail) → carry (Travel Rail) D (leave Rail a) (arrive Rail a) (travel Rail a) (l a) = r a)
+  : idJ (Travel Rail , leave Rail east ,
+      \ z q → carry (Travel Rail) D (leave Rail east) z q (l east)
+          = ind-Travel Rail D l r h z ,
+      refl , arrive Rail east , travel Rail east) = h east
+  := refl

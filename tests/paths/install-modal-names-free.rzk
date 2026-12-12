@@ -1,0 +1,26 @@
+#lang rzk-1
+#def rec-op-Rail : Unit := unit
+#def ind-op-Rail : Unit := unit
+#def rec-b-Rail : Unit := unit
+#def ind-b-Rail : Unit := unit
+#def rec-sharp-Rail : Unit := unit
+#def ind-sharp-Rail : Unit := unit
+#def compute-rec-op-Rail-track : Unit := unit
+#def compute-ind-op-Rail-track : Unit := unit
+#def compute-rec-b-Rail-track : Unit := unit
+#def compute-ind-b-Rail-track : Unit := unit
+#def compute-rec-sharp-Rail-track : Unit := unit
+#def compute-ind-sharp-Rail-track : Unit := unit
+#data Rail := west | east | track : west =_{Rail} east
+#check rec-op-Rail : Unit
+#check ind-op-Rail : Unit
+#check rec-b-Rail : Unit
+#check ind-b-Rail : Unit
+#check rec-sharp-Rail : Unit
+#check ind-sharp-Rail : Unit
+#check compute-rec-op-Rail-track : Unit
+#check compute-ind-op-Rail-track : Unit
+#check compute-rec-b-Rail-track : Unit
+#check compute-ind-b-Rail-track : Unit
+#check compute-rec-sharp-Rail-track : Unit
+#check compute-ind-sharp-Rail-track : Unit

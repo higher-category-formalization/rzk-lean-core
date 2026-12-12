@@ -1026,6 +1026,20 @@
       ]
     },
     {
+      "id": "full-verify/PathWitness",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/PathWitness.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
       "id": "full-verify/IdentityCongruence",
       "checker": "lean",
       "mode": "bounded",
@@ -1240,6 +1254,18 @@
     {"local": "../modal/match-generated-collision.rzk", "expected": {"outcome": "reject", "code": "TypeErrorDuplicateTopLevel", "line": 3, "column": 1, "contains": "duplicate top-level definition\n  rec-b-CubePair"}},
     {"local": "../modal/match-generated-sharp-collision.rzk", "expected": {"outcome": "accept"}, "postfix": {"outcome": "reject", "code": "TypeErrorDuplicateTopLevel", "line": 3, "column": 1, "contains": "duplicate top-level definition\n  rec-sharp-CubePair"}},
     {"local": "../modal/match-generated-unrelated.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../paths/install-dependent-refl.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 24, "column": 6, "contains": "arrive Rail east, travel Rail east)\nwith term\n  h east"}},
+    {"local": "../paths/install-earlier-point-elim.rzk", "expected": {"outcome": "reject", "code": "TypeErrorDuplicateTopLevel", "line": 3, "column": 1, "contains": "#data Rail\n\nduplicate top-level definition\n  rec-Token"}},
+    {"local": "../paths/install-earlier-point-elim-near.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../paths/install-earlier-rec.rzk", "expected": {"outcome": "reject", "code": "TypeErrorDuplicateTopLevel", "line": 3, "column": 1, "contains": "#data Rail\n\nduplicate top-level definition\n  compute-rec-Rail-track"}},
+    {"local": "../paths/install-late-reference.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUndefined", "line": 2, "column": 15, "contains": "undefined variable: compute-rec-Rail-track"}},
+    {"local": "../paths/install-later-rec.rzk", "expected": {"outcome": "reject", "code": "TypeErrorDuplicateTopLevel", "line": 3, "column": 1, "contains": "#define compute-rec-Rail-track\n\nduplicate top-level definition\n  compute-rec-Rail-track"}},
+    {"local": "../paths/install-missing-modal-compute.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUndefined", "line": 3, "column": 15, "contains": "undefined variable: compute-rec-b-Rail-track"}},
+    {"local": "../paths/install-missing-modal-elim.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUndefined", "line": 3, "column": 15, "contains": "undefined variable: ind-op-Rail"}},
+    {"local": "../paths/install-modal-names-free.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../paths/install-ordered.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../paths/install-split-name.rzk", "expected": {"outcome": "reject", "code": "TypeErrorDuplicateTopLevel", "line": 3, "column": 1, "contains": "#data Mark-blue\n\nduplicate top-level definition\n  compute-ind-Mark-blue-line"}},
+    {"local": "../paths/install-split-name-near.rzk", "expected": {"outcome": "accept"}},
     {"local": "../patterns/arity.rzk", "expected": {"outcome": "reject", "code": "TypeErrorMatchBranchArity", "line": 11, "column": 3}},
     {"local": "../patterns/duplicate.rzk", "expected": {"outcome": "reject", "code": "TypeErrorMatchDuplicateBranch", "line": 11, "column": 3}},
     {"local": "../patterns/foreign.rzk", "expected": {"outcome": "reject", "code": "TypeErrorMatchUnknownBranch", "line": 11, "column": 3}},
