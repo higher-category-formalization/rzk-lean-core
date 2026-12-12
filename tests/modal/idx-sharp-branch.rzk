@@ -1,0 +1,9 @@
+#lang rzk-1
+#data Route (A : U) (origin : A) : A -> U
+  := here : Route A origin origin
+
+#define copy-route (A :_# U) (origin end :_# A) (path :_# Route A origin end)
+  : _# (Route A origin end)
+  := match _# path into
+       (\ (i :_# A) (_ :_# Route A origin i) -> _# (Route A origin i))
+       (here => mod _# path)
