@@ -1,0 +1,13 @@
+#lang rzk-1
+#data nat := zero | suc (n : nat)
+#data tree : nat → U :=
+  tip (n : nat) : tree n
+  | graft (i : nat) (p : tree i) (j : nat) (e : j = i) (q : tree j) : tree i
+#def via-branches (C : (n : nat) → tree n → U)
+  (at-tip : (i : nat) → C i (tip i))
+  (at-graft : (i : nat) → (p : tree i) → C i p → (j : nat) → (e : j = i)
+    → (q : tree j) → C j q → C i (graft i p j e q))
+  (n : nat) (t : tree n) : C n t :=
+  match t into C
+  ( graft i p hp j e q ⇒ at-graft i p hp j e q hp
+  | tip i ⇒ at-tip i )
