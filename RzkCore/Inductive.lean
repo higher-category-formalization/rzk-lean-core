@@ -313,9 +313,12 @@ def Ascription.matches (s : Signature) : Ascription → Bool
 
 /-- Reserve even the names of modal variants. The ordinary fragment
 does not generate their rules, but accepts no name clashes with them. -/
+def generatedNames (family : String) (points : List String) : List String :=
+  family :: (["ind-", "rec-", "ind-op-", "rec-op-", "ind-b-", "rec-b-"].map
+    (fun prefixName => prefixName ++ family)) ++ points
+
 def Signature.names (s : Signature) : List String :=
-  s.source.name :: (["ind-", "rec-", "ind-op-", "rec-op-", "ind-b-", "rec-b-"].map
-    (fun prefixName => prefixName ++ s.source.name)) ++ s.points.map Point.name
+  generatedNames s.source.name (s.points.map Point.name)
 
 structure Checked (L : UniverseLimits) where
   data : Signature

@@ -1,0 +1,4 @@
+#lang rzk-1
+#data Shape (I : CUBE) (φ : I → TOPE) := point (t : φ)
+#def Face : 2 → TOPE := \ i → i ≡ 0₂
+#def badpoint : Shape 2 Face := point 2 Face 1₂
