@@ -1,0 +1,5 @@
+#lang rzk-1
+
+#def repack-mixed-first (D :♭ U) (E :♭ U) (p q :♭ Sigma (x : D), E)
+  : ♭ (((first q, second p) as (Sigma (x : D), E)) = p) :=
+  mod ♭ (refl)

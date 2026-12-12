@@ -1,0 +1,5 @@
+#lang rzk-1
+
+#def repack-unit (x :♭ Unit)
+  : ♭ (x = unit) :=
+  mod ♭ (refl)

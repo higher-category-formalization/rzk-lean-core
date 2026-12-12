@@ -1,0 +1,5 @@
+#lang rzk-1
+
+#def repack-reverse (D :♭ U) (E :♭ U) (p q :♭ Sigma (x : D), E)
+  : ♭ (p = ((first p, second p) as (Sigma (x : D), E))) :=
+  mod ♭ (refl)
