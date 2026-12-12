@@ -261,6 +261,66 @@ private def lawRef : DeclarationUse :=
 #guard diag [block, .usePath {recUse with evidence := .ref (.earlier lawRef)}] =
   some (.path .witness)
 
+namespace Bundle
+
+private def loop : PathData.Signature :=
+  {circle with data := {circle.data with points := circle.data.points ++ [⟨"spare", [], ⟨[], none⟩⟩]}}
+private def turn : PathData.Signature := {loop with path := "turn"}
+private def pair : Paths.Family := ⟨⟨loop, []⟩, [⟨turn, []⟩]⟩
+private def both := Paths.Family.applyAll (L := L) ⟨[], []⟩ [] pair
+private def atPath (u : Paths.Use) (i : Nat) (s : PathData.Signature) : Paths.Use :=
+  let q := {u.step with
+    signature := s
+    proposed := PathData.equation (PathData.generic s) u.step.mode
+    points := [t, t]
+    methods := u.step.methods ++ u.step.methods}
+  {u with index := i, step := q, entry := {s.data.source with name := q.proposed.name}}
+private def rec₀ := atPath recUse 0 loop
+private def rec₁ := atPath recUse 1 turn
+private def ind₀ := atPath indUse 0 loop
+private def ind₁ := atPath indUse 1 turn
+
+#guard both [rec₀, rec₁] = some [loop, turn]
+#guard both [ind₀, ind₁] = some [loop, turn]
+#guard both [] = none
+#guard both [rec₀] = none
+#guard both [rec₁, rec₀] = none
+#guard both [rec₀, rec₀] = none
+#guard both [rec₀, {rec₀ with index := 1}] = none
+#guard both [rec₀, rec₁, rec₁] = none
+#guard both [rec₀, ind₁] = none
+#guard both [rec₀, {rec₁ with evidence := Recursion.badEvidence}] = none
+
+-- Changing an unused point method leaves the individual law derivable.
+-- The two uses no longer describe a single interpretation.
+private def changed : Paths.Use :=
+  {rec₁ with step := {rec₁.step with methods := [Recursion.a, t]}}
+#guard (Paths.applyAt L [loop, turn] changed).toOption.isSome
+#guard both [rec₀, changed] = none
+#guard both [{rec₀ with step := {rec₀.step with methods := [Recursion.a, t]}}, changed] =
+  some [loop, turn]
+
+private def batch := Ordered.Command.declarePaths (L := L) pair
+private def other := {second with path := "another"}
+private def streamPair : List (Ordered.Command L) :=
+  [batch, .usePath rec₀, .usePath rec₁, declare other,
+   .usePath {ind₁ with index := 2}, .usePath {rec₀ with index := 1}]
+#guard (Ordered.run [] streamPair).toOption.map (fun (_, rs) => Ordered.lookups streamPair rs) =
+  some [.path 0 loop.data.source rec₀.entry .recursion,
+    .path 1 turn.data.source rec₁.entry .recursion,
+    .path 2 turn.data.source ind₁.entry .induction,
+    .path 1 loop.data.source rec₀.entry .recursion]
+#guard diag [batch, .usePath {rec₁ with index := 0}] = some (.path .signature)
+#guard diag [batch, .usePath {rec₁ with entry := rec₀.entry}] = some (.path .entry)
+#guard diag [batch, .usePath {rec₁ with evidence := Recursion.badEvidence}] = some (.path .witness)
+#guard diag [batch, point "compute-rec-circle-turn"] = some .collision
+#guard diag [point "compute-ind-circle-turn", batch] = some (.locked .invalidBlock)
+#guard diag [batch, declare second] = some (.locked .invalidBlock)
+#guard diag [batch, point "compute-rec-sharp-circle-turn"] = none
+#print axioms Ordered.checkedFamily
+
+end Bundle
+
 #print axioms Paths.installed
 #print axioms Paths.Applied.reserved
 #print axioms Paths.Applied.derivable

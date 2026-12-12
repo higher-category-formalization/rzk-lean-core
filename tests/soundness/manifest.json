@@ -1079,6 +1079,20 @@
       ]
     },
     {
+      "id": "full-verify/PathFamily",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/PathFamily.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
       "id": "full-verify/CubeCompute",
       "checker": "lean",
       "mode": "bounded",
@@ -1495,6 +1509,16 @@
     {"local": "../modal/multi-domain.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/multi-wrong-domain.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 9, "column": 19, "contains": "local context is not included in (does not entail) the tope\n  k ≤ i ∨ ⊥\nin local context (normalised)\n  k ≡ 1ᵢ : TOPE\n  i ≡ 1₂ ∨ j ≡ 1ᵢ ∨ k ≡ 1ᵢ : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE"}},
     {"local": "../modal/multi-wrong-result.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnify", "line": 6, "column": 10, "contains": "cannot unify expected type\n  E\nwith actual type\n  D\nfor term\n  a"}},
+    {"local": "../paths/family-two.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../paths/family-wrong-branch.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 10, "column": 6, "contains": "cannot unify term\n  south\nwith term\n  north"}},
+    {"local": "../paths/family-wrong-method.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 10, "column": 6, "contains": "cannot unify term\n  north\nwith term\n  south"}},
+    {"local": "../paths/family-missing-method.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 7, "column": 33, "contains": "cannot unify term\n  Tracks\nwith term\n  west =_{ Tracks } east"}},
+    {"local": "../paths/family-swapped.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 10, "column": 6, "contains": "cannot unify term\n  south\nwith term\n  north"}},
+    {"local": "../paths/family-duplicate.rzk", "expected": {"outcome": "reject", "code": "TypeErrorDuplicateTopLevel", "line": 3, "column": 1, "contains": "duplicate top-level definition\n  north"}},
+    {"local": "../paths/family-collision.rzk", "expected": {"outcome": "reject", "code": "TypeErrorDuplicateTopLevel", "line": 6, "column": 1, "contains": "duplicate top-level definition\n  compute-rec-Tracks-south"}},
+    {"local": "../paths/family-late.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUndefined", "line": 4, "column": 29, "contains": "undefined variable: after"}},
+    {"local": "../paths/family-earlier.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../paths/family-free.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/idx-flat.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/idx-flat-motive.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 8, "column": 9, "contains": "cannot unify term\n  i\nwith term\n  north"}},
     {"local": "../modal/idx-flat-branch.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 9, "column": 20, "contains": "cannot unify term\n  north\nwith term\n  stop"}},

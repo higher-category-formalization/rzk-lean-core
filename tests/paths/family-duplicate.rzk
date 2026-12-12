@@ -1,0 +1,5 @@
+#lang rzk-1
+
+#data Tracks := west | east
+  | north : west =_{Tracks} east
+  | north : west =_{Tracks} east
