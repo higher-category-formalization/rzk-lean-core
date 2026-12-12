@@ -32,6 +32,8 @@ inductive ConversionRule where
   | sigmaCongr (A A' B B' : Expr) (dom cod outer : Level)
   | familyCongr (A B a b : Expr) (dom cod : Level)
   | shapeCongr (J : Cube) (guard : Tope) (A B : Expr) (level : Level)
+  | reflCongr (A a b : Expr)
+  | idElimCongr (A a B d d' y y' p p' : Expr)
   | idCongr (A B a a' b b' : Expr) (level : Level)
   | restrictCongr (A B a b : Expr) (left right : Tope) (level : Level)
       (forward backward : TopeCert)
@@ -170,6 +172,20 @@ def ConversionRule.plan (limits : UniverseLimits) (ctx : Context) : ConversionRu
         [.isType ctx (.shapePi J φ A) l, .isType ctx (.shapePi J φ B) l,
           .typeEq (ctx.withCubeGuard J φ) A B l],
         fun ⟨hA, hB, e, _⟩ => .shapeCongr hA hB e⟩
+  | .reflCongr A a b =>
+      let T := Expr.id A a a
+      some ⟨.termEq ctx (.refl a) (.refl b) T,
+        [.hasType ctx (.refl a) T, .hasType ctx (.refl b) T, .termEq ctx a b A],
+        fun ⟨hl, hr, e, _⟩ => .reflCongr hl hr e⟩
+  | .idElimCongr A a B d d' y y' p p' =>
+      let left := Expr.idElim A a B d y p
+      let right := Expr.idElim A a B d' y' p'
+      let T := B.substTerm ctx.cubes (.forPath y p)
+      let M := B.substTerm ctx.cubes (.forPath a (.refl a))
+      some ⟨.termEq ctx left right T,
+        [.hasType ctx left T, .hasType ctx right T, .termEq ctx d d' M,
+          .termEq ctx y y' A, .termEq ctx p p' (.id A a y)],
+        fun ⟨hl, hr, ed, ey, ep, _⟩ => .idElimCongr hl hr ed ey ep⟩
   | .idCongr A B a a' b b' l =>
       let L := Expr.id A a b
       let R := Expr.id B a' b'

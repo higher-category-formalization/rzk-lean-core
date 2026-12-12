@@ -352,6 +352,14 @@ theorem fundamental (E : Evaluation D L) (R : D.Laws L.height)
     intro ρ s
     rw [E.prodVal, E.prodVal]
     exact R.prodExt fun _ hx => e.2 (E.guard s hx)
+  | reflCongr _ _ _ h _ e =>
+    refine ⟨h, ?_⟩
+    intro ρ s
+    rw [E.reflVal, E.reflVal, e.2 s]
+  | idElimCongr _ _ _ _ _ h _ ed ey ep =>
+    refine ⟨h, ?_⟩
+    intro ρ s
+    rw [E.elimVal, E.elimVal, ed.2 s, ey.2 s, ep.2 s]
   | idCongr _ _ _ _ _ _ _ h _ e ea eb =>
     refine ⟨h, ?_⟩
     intro ρ s

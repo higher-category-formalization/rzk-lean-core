@@ -1,0 +1,8 @@
+#lang rzk-1
+#def compare-induction
+  (A : U) (a : A) (C : (z : A) → (a = z) → U)
+  (u : Unit) (d e : Unit → C a refl) (end : Unit → A)
+  (p : (i : Unit) → a = end i)
+  : idJ(A, a, C, d u, end u, p u)
+    =_{C (end u) (p u)} idJ(A, a, C, e unit, end unit, p unit)
+  := refl

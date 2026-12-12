@@ -1,0 +1,9 @@
+#lang rzk-1
+#def compare-induction
+  (A : U) (B C : A → U) (t : A) (b : B t)
+  (u : Unit) (d : Unit → C t) (end : Unit → B t)
+  (p q : (i : Unit) → (t, b) =_{Sigma (j : A), B j} (t, end i))
+  : idJ(Sigma (j : A), B j, (t, b), \ z _ → C (first z), d u, (t, end u), p u)
+    =_{C t}
+    idJ(Sigma (j : A), B j, (t, b), \ z _ → C (first z), d unit, (t, end unit), q unit)
+  := refl

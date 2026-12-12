@@ -1026,6 +1026,20 @@
       ]
     },
     {
+      "id": "full-verify/IdentityCongruence",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/IdentityCongruence.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
       "id": "full-verify/IndexedModal",
       "checker": "lean",
       "mode": "bounded",
@@ -1198,6 +1212,14 @@
     {"local": "../conversion/application-distinct.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 3, "column": 22, "contains": "cannot unify term\n  x\nwith term\n  y"}},
     {"local": "../conversion/application-neutral.rzk", "expected": {"outcome": "accept"}},
     {"local": "../conversion/application-other.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 3, "column": 27, "contains": "cannot unify term\n  f\nwith term\n  g"}},
+    {"local": "../conversion/idj-congruence-end.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 10, "column": 6, "contains": "cannot unify term\n  end\nwith term\n  other"}},
+    {"local": "../conversion/idj-congruence-fiber.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../conversion/idj-congruence-method.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 8, "column": 6, "contains": "cannot unify term\n  d\nwith term\n  e"}},
+    {"local": "../conversion/idj-congruence-path.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 9, "column": 6, "contains": "cannot unify term\n  p\nwith term\n  q"}},
+    {"local": "../conversion/idj-congruence.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../conversion/refl-congruence-end.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 4, "column": 39, "contains": "cannot unify term\n  f\nwith term\n  g"}},
+    {"local": "../conversion/refl-congruence-path.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 4, "column": 43, "contains": "cannot unify term\n  refl_{ f u : A }\nwith term\n  q"}},
+    {"local": "../conversion/refl-congruence.rzk", "expected": {"outcome": "accept"}},
     {"local": "../conversion/projection-classified-pair-other.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 3, "column": 57, "contains": "cannot unify term\n  s\nwith term\n  t"}},
     {"local": "../conversion/projection-classified-second-other.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 3, "column": 34, "contains": "cannot unify term\n  f\nwith term\n  g"}},
     {"local": "../conversion/projection-classified.rzk", "expected": {"outcome": "accept"}},

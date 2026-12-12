@@ -454,6 +454,16 @@ theorem Derivable.reindexCube {limits : UniverseLimits} {j : Judgment} (h : Deri
       exact congruence
   | shapeCongr _ _ hEq ihA ihB ihEq =>
       exact .shapeCongr (ihA map) (ihB map) (ihEq (map.withGuard _ _ hEq.checkedContext.guardScope))
+  | reflCongr _ _ _ hl hr e => exact .reflCongr (hl map) (hr map) (e map)
+  | @idElimCongr ctx A a B d d' y y' p p' _ _ _ _ _ hl hr hd hy hp =>
+      change ShapeContextMap Δ ctx at map
+      have left := hl map
+      have right := hr map
+      have method := hd map
+      simp only [Judgment.reindexCube] at left right method ⊢
+      erw [Expr.forPath_substCube map.cubes B y p] at left right ⊢
+      erw [Expr.forPath_substCube map.cubes B a (.refl a)] at method
+      exact .idElimCongr left right method (hy map) (hp map)
   | idCongr _ _ _ _ _ hsA hsB ihA ihB ihType iha ihb =>
       exact .idCongr (ihA map) (ihB map) (ihType map) (iha map) (ihb map)
         (map.mapExprScope hsA) (map.mapExprScope hsB)
