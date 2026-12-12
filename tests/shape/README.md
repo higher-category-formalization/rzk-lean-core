@@ -27,3 +27,46 @@ shape diagrams as the bases of its interpreted telescopes. The subobjects
 and their pullbacks here concern the cube and tope layers. Interpretation of
 guarded dependent types, their sections and their computation belongs to
 the follow-up unit. [Guarded family interpretation](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/551)
+
+## Directed comparison of ordinary shape functions
+
+[Adapt.shape](../../RzkCore/AdaptReplay.lean) produces an explicit shape
+abstraction over the target domain. Its cube sort must equal the source
+sort. Check the source guard under the target guard and the shifted
+ambient hypotheses. Under this same binder, weaken the source function,
+apply it to the fresh coordinate and transform the result. The lemma
+`CubeSubst.fresh_lift_weaken` recovers the original family, including
+its older cube coordinates. The proof children after input typing are
+formation of the target family and the children of the body transformation.
+
+Run `lake env lean -DwarningAsError=true tests/full-verify/ShapeVariance.lean`
+after the build. The free function has a restriction at j = i. The
+checker uses the new diagonal hypothesis together with the older k = 1
+hypothesis. Under the diagonal the restriction at j = i supplies a
+prescription everywhere. Under just j ≤ i it cannot. A comparison
+under the wrong guard or at the wrong coordinate fails. A named corner
+equation must retain the exact extended context.
+
+### Domain used for comparing results
+
+The [release unifier](https://github.com/rzk-lang/rzk/blob/fbd8b2676c1aeabdad4ec3fc4df8b0948218584a/rzk/src/Rzk/TypeCheck/Unify.hs#L338-L346)
+checks domain entailment but omits the local target guard while comparing
+codomains. The [corrective revision](https://github.com/rzk-lang/rzk/blob/575d5954fec92e539f05511b2c7c1c9c3bc1ddf1/rzk/src/Rzk/TypeCheck/Unify.hs#L340-L358)
+uses the supertype domain. Check each file separately with both binaries
+using `rzk typecheck --rstt-safe=off` and `rzk typecheck --json`.
+
+| Comparison | v0.11.4 | 575d595 |
+| --- | --- | --- |
+| [Narrow to the diagonal](compare-narrow.rzk) | Accept | Accept |
+| [Widen off the diagonal](compare-widen.rzk) | TypeErrorTopeNotSatisfied 5:33 | Same |
+| [Different result coordinate](compare-fiber.rzk) | TypeErrorTopeNotSatisfied 5:35 | Same |
+| [Swap on the diagonal](compare-diagonal.rzk) | TypeErrorTopeNotSatisfied 5:34 | Accept |
+| [Symmetric guard](compare-restriction.rzk) | Accept | Accept |
+| [Prescribe everywhere locally](compare-restriction-local.rzk) | TypeErrorTopeNotSatisfied 5:40 | Accept |
+| [Wrong prescribed value](compare-restriction-wrong.rzk) | TypeErrorUnifyTerms 5:44 | Same |
+
+The Lean transformation uses the target context as in the corrective
+revision. These are reference diagnostics. In particular, the swap
+of arguments to a neutral family exercises Rzk unification. The local
+Lean transformation still needs a checked body transformation and
+does not derive general equality of distinct neutral applications.
