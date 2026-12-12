@@ -106,14 +106,35 @@ recover the old classifying map exactly. Run
 `lake env lean tests/OrdinalCodes.lean` from `Bridge` to check this
 on the inclusion of one endpoint into the discrete two-point space.
 
-Assembling the local realizations into one display, proving fibrancy
-of the codes and constructing the nested decoding laws remain open.
+## The generic small relative Reedy fibration
+
+The local tables determine a unique simplicial action on each interval
+of labels. The total space has cells consisting of a base cell and a
+label in its interval. Local comparison with the charted projections
+proves the relative Reedy condition and the strict cardinal bound.
+This gives a natural equivalence between realizable tables and maps
+into the codes. Decoding the identity yields the generic projection.
+Every charted display is its pullback along the classifying map.
+The strict round trip recovers the table. The comparison with the
+original total space is an isomorphism over the base.
+
+The extended `tests/SplitDisplays.lean` checks two successive base
+changes and the table round trip. It distinguishes the singleton
+fiber over false from the two-point fiber over true inside the
+generic family.
+
+For `κ ≤ μ`, `ordinalCodes_fibrant_iff` identifies fibrancy of the
+space of codes with extending actual small Reedy displays across
+the exterior boundary–horn generators. In one direction the chart
+extension preserves the prescribed map. In the other direction
+a lift into the codes gives an extension by decoding it.
+
+Proving that these extensions always exist, and constructing nested
+decoding laws, remain open.
 The fibrancy step needs the
 extension of a small Reedy fibration across an acyclic cofibration
 with its prescribed cartesian restriction. Shulman's proof uses a
 matching-object induction and the universe of small Kan fibrations.
-The chosen Lean presentations also need a coherent classify/decode
-operation on the resulting restricted domain.
 [Shulman, Lemma 6.3 and Theorem 6.4](https://arxiv.org/pdf/1307.6248v2#page=21)
 · [Track 05 classifier work](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/690)
 

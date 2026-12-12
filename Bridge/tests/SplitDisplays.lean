@@ -1,3 +1,4 @@
+import RzkBridge.OrdinalExtension
 import RzkBridge.SplitDisplays
 import LeanFormalizations.CompleteSegalSpaces.DiscreteFibrations
 
@@ -160,3 +161,57 @@ example (x : Fin 3) :
 #print axioms NamedDisplay.comparePullback
 #print axioms NamedDisplay.extension_fibrant
 #print axioms splitDisplayComprehension
+
+-- Classify the same varying display by an actual map into ordinal codes.
+private noncomputable abbrev coordinates := varying.ordinalCharts (le_refl _)
+private noncomputable abbrev selected := RealizedTable.ofCharts varying coordinates
+
+example : decodeOrdinal (second ≫ first ≫ selected.code) =
+    (selected.reindex first).reindex second := by
+  rw [decodeOrdinal_precomp, decodeOrdinal_precomp, decodeOrdinal_code]
+
+example : RealizedTable.ofCharts (decodeOrdinal selected.code).display
+    (decodeOrdinal selected.code).charts = selected := by
+  rw [RealizedTable.ofCharts_display, decodeOrdinal_code]
+
+-- Two points over true remain distinct in the generic fiber, even after
+-- the choice of an ordinal presentation and the cartesian comparison.
+example :
+    Nontrivial (Fiber (ordinalGeneric Cardinal.aleph0.{0} Cardinal.aleph0).proj
+      ((selected.code.app atZero).app atZero true)) := by
+  obtain ⟨a, ha⟩ := OrdinalCharts.classifies (A := varying) coordinates
+  let e := fiberEquiv ha (m := atZero) (n := atZero) true
+  let p : Fiber varying.proj (m := atZero) (n := atZero) true := ⟨(1 : Fin 3), rfl⟩
+  let q : Fiber varying.proj (m := atZero) (n := atZero) true := ⟨(2 : Fin 3), rfl⟩
+  exact ⟨e p, e q, fun h => (by decide : (1 : Fin 3) ≠ 2) (congrArg Subtype.val (e.injective h))⟩
+
+example :
+    Subsingleton (Fiber (ordinalGeneric Cardinal.aleph0.{0} Cardinal.aleph0).proj
+      ((selected.code.app atZero).app atZero false)) := by
+  obtain ⟨a, ha⟩ := OrdinalCharts.classifies (A := varying) coordinates
+  let e := fiberEquiv ha (m := atZero) (n := atZero) false
+  refine ⟨fun x y => e.symm.injective ?_⟩
+  have aux : ∀ i : Fin 3, classify i = false → i = 0 := by decide
+  exact Subtype.ext ((aux _ (e.symm x).property).trans (aux _ (e.symm y).property).symm)
+
+#print axioms OrdinalTable.regular_of_bisimplex
+#print axioms OrdinalTable.Regular.action_comp
+#print axioms OrdinalTable.Regular.action_reindex
+#print axioms OrdinalCharts.action_label
+#print axioms OrdinalTable.Regular.charts_table
+#print axioms OrdinalTable.Regular.reindex_isPullback
+#print axioms OrdinalCharts.comparison_isIso
+#print axioms OrdinalCharts.comparison_isPullback
+#print axioms OrdinalTable.projection_of_bisimplex
+#print axioms OrdinalTable.realizable_of_bisimplex
+#print axioms decodeOrdinal_precomp
+#print axioms ordinalCodeEquiv
+#print axioms RealizedTable.ofCharts_display
+#print axioms RealizedTable.display_reindex
+#print axioms ordinalGeneric
+#print axioms decodeOrdinal_isPullback
+#print axioms OrdinalCharts.classifies
+#print axioms isReedyFibrant_iff_of_isTerminal
+#print axioms isReedyFibrant_iff_extends
+#print axioms mono_of_reedyGeneratingTrivialCofibrations
+#print axioms ordinalCodes_fibrant_iff
