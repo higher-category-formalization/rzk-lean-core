@@ -856,6 +856,287 @@
         693,
         705
       ]
+    },
+    {
+      "id": "full-verify/AdaptDependent",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/AdaptDependent.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
+      "id": "full-verify/Admission",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/Admission.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
+      "id": "full-verify/Binder",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/Binder.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
+      "id": "full-verify/BinderHistory",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/BinderHistory.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
+      "id": "full-verify/Boundaries",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/Boundaries.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
+      "id": "full-verify/FaceBranches",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/FaceBranches.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
+      "id": "full-verify/Faces",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/Faces.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
+      "id": "full-verify/MixedProgram",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/MixedProgram.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
+      "id": "full-verify/Shape",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/Shape.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
+      "id": "full-verify/ShapeHistory",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/ShapeHistory.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
+      "id": "full-verify/ShapeVariance",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/ShapeVariance.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
+      "id": "full-verify/Variance",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/Variance.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
+      "id": "patterns/Matches",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../patterns/Matches.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
+      "id": "realization/Shape",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../realization/Shape.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
+      "id": "recor/Examples",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../recor/Examples.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
+      "id": "restriction/Examples",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../restriction/Examples.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
     }
+  ],
+  "paired_rzk": [
+    {"local": "../patterns/arity.rzk", "expected": {"outcome": "reject", "code": "TypeErrorMatchBranchArity", "line": 11, "column": 3}},
+    {"local": "../patterns/duplicate.rzk", "expected": {"outcome": "reject", "code": "TypeErrorMatchDuplicateBranch", "line": 11, "column": 3}},
+    {"local": "../patterns/foreign.rzk", "expected": {"outcome": "reject", "code": "TypeErrorMatchUnknownBranch", "line": 11, "column": 3}},
+    {"local": "../patterns/index.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 20, "column": 13}},
+    {"local": "../patterns/missing.rzk", "expected": {"outcome": "reject", "code": "TypeErrorMatchMissingBranch", "line": 11, "column": 3}},
+    {"local": "../patterns/positive.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../patterns/sharp.rzk", "expected": {"outcome": "reject", "code": "TypeErrorOther", "line": 3, "column": 29, "contains": "♯ does not preserve coproducts or recursion"}, "postfix": {"outcome": "reject", "code": "TypeErrorOther", "line": 3, "column": 29, "contains": "sharp (♯) match is only supported for inductive types with one constructor"}},
+    {"local": "../patterns/swapped.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 12, "column": 29}},
+    {"local": "../realization/badmethod.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 5, "column": 49}},
+    {"local": "../realization/badpoint.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 33}},
+    {"local": "../realization/ordinary.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../recor/release-common-alias.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnexpectedLambda", "line": 9, "column": 3}},
+    {"local": "../recor/release-common.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../recor/release-overlap.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 3, "column": 3}},
+    {"local": "../recor/release-probe-cover.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../recor/release-probe-left.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 3}},
+    {"local": "../recor/release-probe-right.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 3}},
+    {"local": "../recor/release-prune-wrong.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 6, "column": 3}},
+    {"local": "../recor/release-prune.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../recor/release-three-disjoint.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeContextDisjoint", "line": 3, "column": 3}},
+    {"local": "../recor/release-three-live.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../recor/release-three-overlap.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 3, "column": 3}},
+    {"local": "../recor/release-three-uncovered.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 3}},
+    {"local": "../recor/release-three.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../recor/release-uncovered.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 3, "column": 3}},
+    {"local": "../recor/release.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../restriction/compare-contra-wrong.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 5, "column": 80}},
+    {"local": "../restriction/compare-contra.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../restriction/compare-disagree.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 5, "column": 81}},
+    {"local": "../restriction/compare-equality-wrong.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 5, "column": 119}},
+    {"local": "../restriction/compare-equality.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../restriction/compare-invariant-wrong.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 5, "column": 78}},
+    {"local": "../restriction/compare-invariant.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../restriction/compare-reverse.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 5, "column": 118}},
+    {"local": "../restriction/compare-weaken.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../restriction/ill-variance-lambda-boundary.rzk", "expected": {"outcome": "accept"}, "postfix": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 6, "column": 6}},
+    {"local": "../restriction/invariant-lambda-boundary.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../restriction/release-disjoint-face.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeContextDisjoint", "line": 2, "column": 78}},
+    {"local": "../restriction/release-endpoints-disjoint.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeContextDisjoint", "line": 11, "column": 26}},
+    {"local": "../restriction/release-endpoints-wrong.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 45}},
+    {"local": "../restriction/release-endpoints.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../restriction/release-localized-fresh.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeContextDisjoint", "line": 4, "column": 39}},
+    {"local": "../restriction/release-localized.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../restriction/release-off-face.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 4, "column": 27}},
+    {"local": "../restriction/release-wrong-boundary.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnify", "line": 2, "column": 54}},
+    {"local": "../restriction/release.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../shape/compare-diagonal.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 5, "column": 34}, "postfix": {"outcome": "accept"}},
+    {"local": "../shape/compare-fiber.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 5, "column": 35}},
+    {"local": "../shape/compare-narrow.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../shape/compare-restriction-local.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 5, "column": 40}, "postfix": {"outcome": "accept"}},
+    {"local": "../shape/compare-restriction-wrong.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 5, "column": 44}},
+    {"local": "../shape/compare-restriction.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../shape/compare-widen.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 5, "column": 33}},
+    {"local": "../shape/guarded-beta.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../shape/invalid-arguments.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 8, "column": 40}}
   ]
 }
