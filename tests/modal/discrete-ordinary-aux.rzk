@@ -1,0 +1,6 @@
+#lang rzk-1
+
+#def discrete-ordinary-aux (D E :_b U) (a :_b D) (b :_b D) (c :_b E)
+  (i j :_b II)
+  : _id D :=
+  mod _id (recOR(i === 0_I |-> a, i === 1_I |-> b))

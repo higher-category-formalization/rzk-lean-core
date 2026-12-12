@@ -1079,6 +1079,20 @@
       ]
     },
     {
+      "id": "full-verify/ModalDiscrete",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/ModalDiscrete.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
       "id": "full-verify/ModalPairEta",
       "checker": "lean",
       "mode": "bounded",
@@ -1673,6 +1687,24 @@
     {"local": "../modal/repack-pi-sharp.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/repack-pi-mode.rzk", "expected": {"outcome": "reject", "code": "TypeErrorModalityMismatch", "line": 4, "column": 9, "contains": "cannot unify function types with different parameter modalities\n  expected: ♭\n  actual:   _id"}},
     {"local": "../modal/repack-pi-dependent.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/discrete-op.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/discrete-flat.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/discrete-sharp.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/discrete-id.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/discrete-reverse.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/discrete-aux.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/discrete-aux-reverse.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/discrete-hidden-left.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnaccessibleVar", "line": 6, "column": 12, "contains": "variable a is inaccessible in the current modal context\n  declared modality: _id\n  current locks:      ᵒᵖ"}},
+    {"local": "../modal/discrete-hidden-right.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnaccessibleVar", "line": 6, "column": 12, "contains": "variable b is inaccessible in the current modal context\n  declared modality: _id\n  current locks:      ᵒᵖ"}},
+    {"local": "../modal/discrete-plain.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 6, "column": 12, "contains": "local context is not included in (does not entail) the tope\n  i ≡ 0₂ ∨ i ≡ 1₂ ∨ ⊥\nin local context (normalised)\n  ⊤ : TOPE\n  ⊤ : TOPE"}},
+    {"local": "../modal/discrete-plain-aux.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 6, "column": 12, "contains": "local context is not included in (does not entail) the tope\n  i ≡ 0ᵢ ∨ i ≡ 1ᵢ ∨ ⊥\nin local context (normalised)\n  ⊤ : TOPE\n  ⊤ : TOPE"}},
+    {"local": "../modal/discrete-ordinary.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/discrete-ordinary-aux.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/discrete-plain-locked.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnaccessibleVar", "line": 6, "column": 18, "contains": "variable i is inaccessible in the current modal context\n  declared modality: _id\n  current locks:      ᵒᵖ"}},
+    {"local": "../modal/discrete-wrong-left.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnify", "line": 6, "column": 12, "contains": "cannot unify expected type\n  D\nwith actual type\n  E\nfor term\n  c"}},
+    {"local": "../modal/discrete-wrong-right.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnify", "line": 6, "column": 12, "contains": "cannot unify expected type\n  D\nwith actual type\n  E\nfor term\n  c"}},
+    {"local": "../modal/discrete-same-end.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 6, "column": 12, "contains": "cannot unify term\n  a\nwith term\n  b"}},
+    {"local": "../modal/discrete-other-slot.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 6, "column": 12, "contains": "cannot unify term\n  a\nwith term\n  b"}},
     {"local": "../modal/idx-flat.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/idx-flat-motive.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 8, "column": 9, "contains": "cannot unify term\n  i\nwith term\n  north"}},
     {"local": "../modal/idx-flat-branch.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 9, "column": 20, "contains": "cannot unify term\n  north\nwith term\n  stop"}},
