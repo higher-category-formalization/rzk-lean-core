@@ -214,3 +214,35 @@ context that this local replay does not implement. Other valid inputs
 may need different certificates for different checks. The lower-level
 `Locked.splitAt` proves the original row-relative judgment alone.
 Use `Mixed.verify` for the combined checks.
+
+## Shared point declarations
+
+[Ordered.run](../../RzkCore/OrderedReplay.lean) accepts a closed ordinary
+history and a sequence of declarations, modal uses, ordinary matches,
+mixed splits and bounded comparisons. Each installed block occupies
+slot zero and shifts the older blocks one place. Uses preserve the
+prefix. Ordinary matches check the full signature and canonical
+eliminator of the selected block. A matching source name alone cannot
+justify a different constructor order. Both kinds of use at one slot
+of the same prefix resolve to the same family by `Accepted.shared`.
+
+`run_sound` retains the original history and its proof and conversion
+reports at each declaration's bounds. An ordinary result records its
+entry, motive, selected method symbols in constructor order and typed
+evaluation function. `Accepted.compute` relates each constructor to its
+selected method with recursive results supplied for its children.
+Erasing ordinary matches gives a `Locked.Checked` derivation.
+`modalDependencies` identifies the resulting lookup list including
+repetitions. Each mixed split still satisfies `Mixed.Valid`.
+
+[Ordered.lean](Ordered.lean) exercises a shared two-constructor family,
+a shifted slot, conflicting signatures, generated names, local methods,
+mixed coverage and an indexed recursion. On the same recursive block
+ordinary evaluation succeeds and the flat use fails at the recursion
+check. Generated names follow the corrected Rzk revision `575d5954`.
+
+The typed parameters, scrutinee, motive and method implementations remain
+inputs local to the ordinary match. Its result adds no axiom to the
+history. The block format still requires ordinary field annotations.
+Indexed modal motives, general path entries, raw source translation and
+a semantic model for these commands remain separate obligations.
