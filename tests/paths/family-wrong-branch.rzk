@@ -1,0 +1,13 @@
+#lang rzk-1
+
+#data Tracks := west | east
+  | north : west =_{Tracks} east
+  | south : west =_{Tracks} east
+
+#def route : Tracks → Tracks := rec-Tracks Tracks west east north south
+#def via-north :
+  idJ (Tracks , west , \ z _ → route west = route z , refl , east , north) = south
+  := compute-rec-Tracks-north Tracks west east north south
+#def via-south :
+  idJ (Tracks , west , \ z _ → route west = route z , refl , east , south) = south
+  := compute-rec-Tracks-south Tracks west east north south

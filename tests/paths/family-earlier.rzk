@@ -1,0 +1,8 @@
+#lang rzk-1
+
+#data Tracks := west | east
+  | north : west =_{Tracks} east
+  | south : west =_{Tracks} east
+#def old : Tracks := east
+#data Later := other | back : other =_{Later} other
+#def use-old : Tracks → Tracks := rec-Tracks Tracks west east north south

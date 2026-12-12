@@ -138,11 +138,11 @@
       "surface": "Higher path constructors in `#data` (v0.11.4)",
       "productions": "DataCompute",
       "rule": "FullVerify.Rule.pathLaw",
-      "theorem": "FullVerify.Paths.Applied.derivable",
+      "theorem": "FullVerify.Paths.Family.AppliedAll.witness",
       "lean": "full-verify/PathWitness",
-      "rzk": {"pin": "postfix", "mode": "off", "accept": "paths/install-ordered", "reject": "paths/install-dependent-refl"},
-      "resolved": "Single path, exact equation and a supplied witness. Path syntax shares Constructor.",
-      "gap": "Multiple paths and cross-use coherence. Higher and indexed paths excluded by the pin.",
+      "rzk": {"pin": "postfix", "mode": "off", "accept": "paths/family-two", "reject": "paths/family-wrong-method"},
+      "resolved": "Finite first-dimensional path families after the point declarations. Joint replay checks an exact equation and a supplied witness per path under one local interpretation.",
+      "gap": "Coherence across arbitrary uses and interleaved point and path declarations. Higher and indexed paths excluded by the pin.",
       "model": "No general higher inductive interpretation."
     },
     {

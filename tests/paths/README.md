@@ -40,8 +40,7 @@ signature. The reference is Rzk 0.11.4 at
   of the law nor judgmental computation on the path. The kernel type
   reindexes by checked term and cube substitutions.
 * Parsing, name resolution and correspondence with the full source
-  telescope, general conversion of re-ascriptions, several paths per
-  declaration, arbitrary field telescopes and modal eliminators are
+  telescope, general conversion of re-ascriptions, arbitrary field telescopes and modal eliminators are
   outside this check. Indexed paths and higher paths are rejected by the
   pinned release too. See Hub #530, #701 and #708 for integration.
 * Hub #704 still needs actual carriers, constructors, stable elimination,
@@ -66,3 +65,26 @@ recursion, dependent pushout induction and truncation recursion.
 Run each remaining file separately. `conversion.rzk` changes only the
 loop proof to reflexivity. It and `swapped.rzk` must fail unification.
 `higher.rzk` and `indexed.rzk` must report unsupported declarations.
+
+## Several paths over one point declaration
+
+[PathFamily](../../RzkCore/PathFamily.lean) checks a nonempty family
+after all its points. Each path has its own fields, endpoints and
+computation names. The point declaration, parameter spine, maps and
+ordinary eliminator names are shared. All names are reserved together.
+[Declaration tests](../full-verify/PathFamily.lean) include collisions
+with another path's generated names and a change to the last parameter map.
+
+The [two-path fixture](family-two.rzk) uses two paths with identical
+endpoints. Selecting the [wrong computation](family-wrong-method.rzk)
+or [swapping the methods](family-swapped.rzk) still fails. The Lean
+[local witnesses](../full-verify/PathWitness.lean) specialize the paths
+to loops on Unit. Joint replay requires one checked witness per path
+in order, using identical point and method tables, context, carrier,
+mode, motive and section. Unused table entries must agree, but are
+not thereby assigned a type. Only the specialized equations are checked.
+
+`Ordered.checkedFamily` expands this joint check into an ordered
+declaration and the exact sequence of lookups, subject to freshness
+in the other namespaces. Separate uses may instantiate the declaration
+differently. No global eliminator or judgmental path computation is added.
