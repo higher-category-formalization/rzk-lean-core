@@ -1,8 +1,11 @@
 # Bounded soundness for the initial kernel
 
 [Hub #5](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/5)
-uses the 68 constructors of [Derivable](../RzkCore/Judgment.lean) at
-`d80f58e2d0ad20a2def662fa18ce36bf1149967d`. There are no rule changes.
+originally covered the 68 constructors of [Derivable](../RzkCore/Judgment.lean) at
+`d80f58e2d0ad20a2def662fa18ce36bf1149967d`.
+[Hub #815](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/815)
+adds a 69th rule. Unchanged-term transport at stable type heads uses equality
+of the type traces at each assignment, with no additional model hypothesis.
 
 For any fixed `L : UniverseLimits`, `M : CCTTWithShapes` and
 `I : PartialInterpretation M L`, [Presentation.sound](CoreSoundness.lean)

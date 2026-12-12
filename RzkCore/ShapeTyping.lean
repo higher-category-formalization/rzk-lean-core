@@ -481,6 +481,8 @@ theorem Derivable.reindexCube {limits : UniverseLimits} {j : Judgment} (h : Deri
         (ihLeft (map.withFace _ hLeft.checkedContext.faceScope))
         (ihRight (map.withFace _ hRight.checkedContext.faceScope)) (map.mapEntails hcover)
   | subConv _ ih => exact .subConv (ih map)
+  | transport _ _ h ih e =>
+      exact .transport (ih map) (e map) (Expr.transportTarget_substCube h _)
   | restrictIntroEq _ _ hb ihR iht ihb =>
       exact .restrictIntroEq (ihR map) (iht map) (ihb (map.withFace _ hb.checkedContext.faceScope))
   | recOrEq _ ha hb _ hcover ihA iha ihb ihEq =>

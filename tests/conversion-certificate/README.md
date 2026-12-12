@@ -47,3 +47,27 @@ lake --wfail build
 lake env lean tests/conversion-certificate/Replay.lean
 python3 tests/soundness/run.py --checker lean
 ```
+
+## Transport without inserting a cast
+
+`verifyTransport` replays a `transport` root. The two ordered children
+prove the original typing and invariant type equality at a common level.
+Their dependency reports are composed by the same trace checker used for
+comparisons. The public `verifyConversion` root still requires a type or
+term equality.
+
+The allowed target heads are application, Π, Σ, Id, guarded product,
+restriction and Unit. They remain syntactically distinct from a bare
+universe under both substitutions. A variable target could be replaced
+by a universe and is therefore excluded too. The explicit `Derivable.cast`
+remains available. Forgetting a restriction requires an explicit coercion
+and gives no invariant equality.
+
+Run `lake env lean -DwarningAsError=true tests/conversion-certificate/Transport.lean`.
+The fixtures supply closed proofs for formation and introduction leaves.
+The checker reconstructs the type comparison by β, symmetry and code
+congruence for a function and a pair. The open example changes the actual
+argument of the type redex by substitution. The focused cases cover the
+head mismatch after the first five binders of the #699 root. #697 still
+needs the complete verifier and η laws for the two inverse methods,
+the actual declaration history, and source mutation tests.

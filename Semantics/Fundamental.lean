@@ -391,6 +391,7 @@ theorem fundamental (E : Evaluation D L) (R : D.Laws L.height)
     intro ρ s x hx
     rw [← e.2 s]
     exact hx
+  | transport _ _ _ ha e => exact ha.convert e.2
   | restrictIntroEq _ _ _ _ ht e => exact ht.restrict R e.2
   | recOrEq _ _ _ _ h _ ha hb e => exact ha.glue R hb e.2 h
 

@@ -5,8 +5,9 @@ import RzkCore.TopeElimination
 
 The `typeEq` and `termEq` judgments close the primitive comparisons under
 typed equivalence and congruence. Type equality records a single classifier.
-Typing transport uses the same explicit coercion syntax as the rest of the
-core. The typing rule takes an invariant equality at its two endpoints.
+Typing transport preserves the expression for the heads allowed by
+`Expr.transportTarget`. Explicit casts remain available for all targets.
+Both operations require invariant equality of the two types.
 -/
 
 namespace RzkCore
