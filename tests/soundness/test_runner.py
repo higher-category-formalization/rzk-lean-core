@@ -72,12 +72,13 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual(len(local), len(set(local)))
         for source, _, _ in local:
             self.assertTrue((SUITE / source).is_file(), source)
-        for path in (SUITE.parent / "full-verify").glob("*.lean"):
-            self.assertIn(("../full-verify/" + path.name, "lean", "bounded"), local)
-        for directory in ("conversion", "recor", "restriction", "shape", "patterns", "realization"):
-            for path in (SUITE.parent / directory).glob("*.rzk"):
-                for name in ("release", "postfix"):
-                    self.assertIn((f"../{directory}/{path.name}", name, "off"), local)
+        registered = {((SUITE / path).resolve(), name, mode) for path, name, mode in local}
+        self.assertEqual(len(registered), len(local))
+        for path in SUITE.parent.rglob("*.lean"):
+            self.assertIn((path, "lean", "bounded"), registered, str(path))
+        for path in SUITE.parent.rglob("*.rzk"):
+            for pin in ("release", "postfix"):
+                self.assertIn((path, pin, "off"), registered, str(path))
 
     def test_pin_specific_outcome(self):
         release = {"outcome": "reject", "line": 5}

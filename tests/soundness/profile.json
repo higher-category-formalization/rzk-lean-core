@@ -1,0 +1,201 @@
+{
+  "crosswalk": "https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/682#issuecomment-7638456687",
+  "source": "Each row describes supplied judgments or captured inputs. Rzk decisions and Lean controls are independent. General source correspondence remains open.",
+  "rows": [
+    {
+      "surface": "Cubes `1`, `2`, endpoints, products, projections (v0.11.4)",
+      "productions": "CubeUnit CubeUnitStar Cube2 Cube2_0 Cube2_1 CubeProduct",
+      "rule": "CubeTyping.fst",
+      "theorem": "checkCubeTyping_sound",
+      "lean": "full-verify/CubeFields",
+      "rzk": {"pin": "postfix", "mode": "off", "accept": "modal/match-cubes-op", "reject": "modal/match-cubes-op-inaccessible"},
+      "resolved": "Unit and directed products, projections and sorted substitution. Controls exercise directed fields under opposite.",
+      "gap": "Unit uniqueness and product computation in entailment.",
+      "model": "Sorted cube values and reindexing."
+    },
+    {
+      "surface": "`⊤ ⊥ ≡ ≤ ∧ ∨` and tope entailment (v0.11.4)",
+      "productions": "TopeTop TopeBottom TopeEQ TopeLEQ TopeAnd TopeOr",
+      "rule": "TopeEntails.leTotal",
+      "theorem": "verifyTopeCert_sound",
+      "lean": "full-verify/Faces",
+      "rzk": {"pin": "postfix", "mode": "off", "accept": "recor/release-probe-cover", "reject": "recor/release-probe-left"},
+      "resolved": "Scoped certificates with directed totality and local disjunction.",
+      "gap": "Release solver completeness and general domain insertion.",
+      "model": "Sound for the directed interval interface."
+    },
+    {
+      "surface": "Three-layer contexts, ordinary variables and substitutions (v0.11.4)",
+      "productions": "VarIdent Var ParamPatternType",
+      "rule": "Derivable.var",
+      "theorem": "Derivable.substTerm",
+      "lean": "full-verify/Binder",
+      "rzk": {"pin": "postfix", "mode": "off", "accept": "patterns/positive", "reject": "patterns/index"},
+      "resolved": "Telescope lookup, typed substitution and reindexing. Controls exercise scoped binders.",
+      "gap": "One telescope spanning all ordinary and modal dependencies.",
+      "model": "Ordinary interpretation requires substitution laws."
+    },
+    {
+      "surface": "`U`, `CUBE`, `TOPE`, schematic prefix and cumulativity (v0.11.4)",
+      "productions": "Universe UniverseCube UniverseTope",
+      "rule": "Derivable.universeMember",
+      "theorem": "SchemaInstance.check_iff",
+      "lean": "diagonal-and-identity-endpoint",
+      "rzk": {"pin": "release", "mode": "error", "accept": "legal-schema", "reject": "object-universe"},
+      "resolved": "Supplied schematic instances, finite height and cumulativity.",
+      "gap": "Inference and dependent instantiation of arbitrary schemas.",
+      "model": "Nested classifiers remain open."
+    },
+    {
+      "surface": "Dependent Π, λ, application, ordinary `let`, ascription (v0.11.4)",
+      "productions": "TypeFun Lambda App Let BindPattern BindPatternType ParamType ParamTermType",
+      "rule": "Derivable.piApp",
+      "theorem": "Derivable.piBetaRhs",
+      "lean": "full-verify/Application",
+      "rzk": {"pin": "postfix", "mode": "off", "accept": "conversion/application-neutral", "reject": "conversion/application-distinct"},
+      "resolved": "Dependent application, typed let substitution and explicit conversion.",
+      "gap": "Implicit inference and general consumption of converted modal arguments.",
+      "model": "Ordinary product laws are hypotheses."
+    },
+    {
+      "surface": "Dependent Σ, pairs, projections and Unit (v0.11.4)",
+      "productions": "TypeSigma TypeSigmaTuple SigmaParam Pair Tuple First Second TypeUnit Unit",
+      "rule": "Derivable.sigmaEta",
+      "theorem": "Derivable.sigmaPairSndBeta",
+      "lean": "full-verify/Eta",
+      "rzk": {"pin": "postfix", "mode": "off", "accept": "dependent-sigma/eta-common", "reject": "dependent-sigma/eta-mixed"},
+      "resolved": "Pairs, dependent projection fibers, ordinary sum η, congruence and Unit.",
+      "gap": "Unrestricted projections across modal locks are excluded.",
+      "model": "Ordinary sums require projection laws and member reconstruction."
+    },
+    {
+      "surface": "Identity, reflexivity and based `idJ` (v0.11.4)",
+      "productions": "TypeId TypeIdSimple Refl ReflTerm ReflTermType IdJ",
+      "rule": "Derivable.idElim",
+      "theorem": "Derivable.idMotiveInstance",
+      "lean": "full-verify/IdentityCongruence",
+      "rzk": {"pin": "postfix", "mode": "off", "accept": "conversion/idj-congruence", "reject": "conversion/idj-congruence-path"},
+      "resolved": "Based elimination, reflexive computation and invariant endpoints.",
+      "gap": "Identity types inside arbitrary modal terms.",
+      "model": "Stable identity interpretation requires model data."
+    },
+    {
+      "surface": "Shape binders, terms and guarded application (v0.11.4)",
+      "productions": "ParamPatternShape ParamTermShape",
+      "rule": "Derivable.shapeApp",
+      "theorem": "Derivable.shapeBetaRhs",
+      "lean": "full-verify/ShapeVariance",
+      "rzk": {"pin": "postfix", "mode": "off", "accept": "shape/guarded-beta", "reject": "shape/invalid-arguments"},
+      "resolved": "Sorted guarded application, substitution and target-guard comparison.",
+      "gap": "General mixed cube domains and RSTT guard diagnostics.",
+      "model": "Moving-guard products on bisimplicial displays."
+    },
+    {
+      "surface": "Free-standing restriction, extension boundaries and coercion (v0.11.4)",
+      "productions": "TypeRestricted Restriction",
+      "rule": "Derivable.restrictBoundary",
+      "theorem": "verifyTransport_sound",
+      "lean": "full-verify/Boundaries",
+      "rzk": {"pin": "postfix", "mode": "off", "accept": "restriction/release", "reject": "restriction/release-wrong-boundary"},
+      "resolved": "Finite boundaries, overlap and explicit coercion plans.",
+      "gap": "Coherence for arbitrary implicit coercion paths.",
+      "model": "Specified boundaries and forgetting for fixed chains."
+    },
+    {
+      "surface": "Ordinary conversion and invariant comparison (v0.11.4; corrected at `0fb6ad3`)",
+      "productions": "TypeAsc",
+      "rule": "ConversionRule.idCongr",
+      "theorem": "verifyConversion_sound",
+      "lean": "diagonal-and-identity-endpoint",
+      "rzk": {"pin": "postfix", "mode": "off", "accept": "happy-variance-conversion", "reject": "ill-variance-all-equal"},
+      "resolved": "Typed traces with invariant comparison. TypeAsc is the explicit surface use.",
+      "gap": "General normalization and complete trace generation.",
+      "model": "Conditional on the ordinary comparison laws."
+    },
+    {
+      "surface": "`recOR`, `recBOT` (v0.11.4; modal coverage corrected at `575d595`)",
+      "productions": "RecOr RecBottom",
+      "rule": "Derivable.recOr",
+      "theorem": "FullVerify.Mixed.verify_sound",
+      "lean": "full-verify/FaceBranches",
+      "rzk": {"pin": "postfix", "mode": "off", "accept": "recor/release-three", "reject": "recor/release-three-overlap"},
+      "resolved": "Ordinary finite covers and empty elimination. Mixed splits check two arms.",
+      "gap": "General modal covers and overlap-only conversion.",
+      "model": "Ordinary gluing and empty-locus elimination on displays."
+    },
+    {
+      "surface": "`#data`, `eliminate with`, `compute with`, shape realization `Shape` (v0.11.4)",
+      "productions": "CommandData SomeDataSort NoDataSort SomeDataBody NoDataBody Constructor SomeConstructorType NoConstructorType DataElim",
+      "rule": "FullVerify.Ordered.Command.declareShape",
+      "theorem": "PointData.check_exact",
+      "lean": "full-verify/ShapeMatch",
+      "rzk": {"pin": "postfix", "mode": "off", "accept": "realization/install-ordered-match", "reject": "realization/install-compute-wrong-mark"},
+      "resolved": "Positive point signatures, generated entries and guarded Shape matches.",
+      "gap": "Combining arbitrary indices and guarded fields under modal elimination.",
+      "model": "Local trees and specialized shape realization."
+    },
+    {
+      "surface": "Higher path constructors in `#data` (v0.11.4)",
+      "productions": "DataCompute",
+      "rule": "FullVerify.Rule.pathLaw",
+      "theorem": "FullVerify.Paths.Applied.derivable",
+      "lean": "full-verify/PathWitness",
+      "rzk": {"pin": "postfix", "mode": "off", "accept": "paths/install-ordered", "reject": "paths/install-dependent-refl"},
+      "resolved": "Single path, exact equation and a supplied witness. Path syntax shares Constructor.",
+      "gap": "Multiple paths and cross-use coherence. Higher and indexed paths excluded by the pin.",
+      "model": "No general higher inductive interpretation."
+    },
+    {
+      "surface": "Unit/pair/tuple patterns, `match`, `match … into` (v0.11.4; modal selection changed at `575d595`)",
+      "productions": "PatternUnit PatternVar PatternPair PatternTuple _ ParamPattern Match MatchInto MatchBranch",
+      "rule": "FullVerify.Rule.binder",
+      "theorem": "Patterns.Compiled.coverage",
+      "lean": "patterns/Matches",
+      "rzk": {"pin": "postfix", "mode": "off", "accept": "patterns/positive", "reject": "patterns/arity"},
+      "resolved": "Projection binders and resolved branches in constructor order.",
+      "gap": "General motive inference and arbitrary branch elaboration.",
+      "model": "Typed method implementations are inputs."
+    },
+    {
+      "surface": "♭, ♯, opposite, modal lets/matches/extraction, flips and involutions (v0.11.4; corrective rules at `575d595`)",
+      "productions": "Flat Sharp Op Id Single Comp ModalColonFlat ModalColonSharp ModalColonOp ModalColonId ParamPatternModalType ParamPatternModalShape ParamTermModalType ParamTermModalShape SigmaParamModal TypeSigmaModal TopeInv TopeUninv CubeFlip CubeUnflip ModApp ModType ModExtract LetModBind LetMod LetModFramed LetModBindInto LetModInto LetModFramedInto MatchModal MatchModalInto",
+      "rule": "FullVerify.Ordered.Command.ascribe",
+      "theorem": "Modal.Conversion.Ascription.verify_sound",
+      "lean": "full-verify/ModalAscription",
+      "rzk": {"pin": "postfix", "mode": "off", "accept": "modal/conv-ascribe", "reject": "modal/conv-ascribe-wrong-index"},
+      "resolved": "Lock-aware lets, extraction, selected matches, explicit ascription and bounded traces.",
+      "gap": "Right-adjoint η, general modal motives and cross-context applications remain open.",
+      "model": "Full modal interpretation remains open."
+    },
+    {
+      "surface": "Auxiliary lattice interval `𝕀`/`II`, endpoints, meet/join and directed inclusion (v0.11.4)",
+      "productions": "CubeI CubeI_0 CubeI_1 CubeSup CubeInf",
+      "rule": "MixedInterval.Typed.incl",
+      "theorem": "MixedInterval.verify_sound",
+      "lean": "mixed-interval-modal-split",
+      "rzk": {"pin": "postfix", "mode": "off", "accept": "sharp-whole-join", "reject": "sharp-join"},
+      "resolved": "Typed lattice terms and directed inclusion with separate mixed guard checks.",
+      "gap": "Auxiliary products in general shape applications.",
+      "model": "Pointwise lattice model. Tininess and modal compatibility remain open."
+    },
+    {
+      "surface": "Definitions, postulates, assumptions, sections, `uses`, holes and module order (v0.11.4)",
+      "productions": "Module CommandPostulate CommandAssume CommandSection CommandSectionEnd CommandDefine DeclUsedVars NoSectionName SomeSectionName HoleIdent Hole",
+      "rule": "FullVerify.Proof.ref",
+      "theorem": "FullVerify.run_sound",
+      "lean": "full-verify/ShapeHistory",
+      "rzk": {"pin": "postfix", "mode": "off", "accept": "realization/install-ordered-match", "reject": "realization/install-forward-method"},
+      "resolved": "Earlier references, assumptions and conversion ledgers. Source capture rejects holes.",
+      "gap": "General section elaboration and references between all ordered commands.",
+      "model": "External assumptions require explicit witnesses."
+    }
+  ],
+  "options": {
+    "productions": "LanguageDecl Rzk1 CommandSetOption CommandUnsetOption CommandCheck CommandCompute CommandComputeWHNF CommandComputeNF",
+    "theorem": "SourceFiles.accepts_sound",
+    "rzk": {"pin": "release", "mode": "error", "accept": "legal-schema", "reject": "hurkens"},
+    "resolved": "Captured flags and directives. The Rzk controls compare safe-mode decisions.",
+    "gap": "No general Lean implementation of RSTT diagnostics, option precedence or rendering.",
+    "model": "Diagnostics export no theorem."
+  }
+}

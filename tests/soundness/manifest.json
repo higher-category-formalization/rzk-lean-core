@@ -47,7 +47,8 @@
         "outcome": "reject",
         "code": "TypeErrorRSTT",
         "line": 31,
-        "contains": "expected an object type"
+        "contains": "expected an object type",
+        "column": 1
       },
       "issues": [
         530,
@@ -128,7 +129,9 @@
       "expected": {
         "outcome": "reject",
         "code": "TypeErrorUnifyTerms",
-        "line": 6
+        "line": 6,
+        "column": 6,
+        "contains": "cannot unify term\n  A\nwith term\n  A [⊤ ↦ a]"
       },
       "issues": [
         550,
@@ -181,7 +184,8 @@
         "outcome": "reject",
         "code": "TypeErrorOther",
         "line": 8,
-        "contains": "modal match is not supported for recursive inductive types"
+        "contains": "modal match is not supported for recursive inductive types",
+        "column": 6
       },
       "issues": [
         530,
@@ -199,7 +203,9 @@
       "expected": {
         "outcome": "reject",
         "code": "TypeErrorTopeNotSatisfied",
-        "line": 6
+        "line": 6,
+        "column": 13,
+        "contains": "♯ (i ≡ 0ᵢ) ∨ ♯ (i ≡ 1ᵢ) ∨ ⊥"
       },
       "issues": [
         530,
@@ -1011,6 +1017,53 @@
         705
       ]
     },
+    {"id": "certificates/Bounded", "checker": "lean", "mode": "bounded", "source": {"local": "../certificates/Bounded.lean"}, "expected": {"outcome": "accept"}, "issues": [705]},
+    {"id": "conversion-certificate/GenericEdge", "checker": "lean", "mode": "bounded", "source": {"local": "../conversion-certificate/GenericEdge.lean"}, "expected": {"outcome": "accept"}, "issues": [705]},
+    {"id": "conversion-certificate/ProductEta", "checker": "lean", "mode": "bounded", "source": {"local": "../conversion-certificate/ProductEta.lean"}, "expected": {"outcome": "accept"}, "issues": [705]},
+    {"id": "conversion-certificate/RestrictionComparison", "checker": "lean", "mode": "bounded", "source": {"local": "../conversion-certificate/RestrictionComparison.lean"}, "expected": {"outcome": "accept"}, "issues": [705]},
+    {"id": "conversion-certificate/Transport", "checker": "lean", "mode": "bounded", "source": {"local": "../conversion-certificate/Transport.lean"}, "expected": {"outcome": "accept"}, "issues": [705]},
+    {"id": "dependent-pi/Examples", "checker": "lean", "mode": "bounded", "source": {"local": "../dependent-pi/Examples.lean"}, "expected": {"outcome": "accept"}, "issues": [705]},
+    {"id": "dependent-sigma/Examples", "checker": "lean", "mode": "bounded", "source": {"local": "../dependent-sigma/Examples.lean"}, "expected": {"outcome": "accept"}, "issues": [705]},
+    {"id": "identity/Examples", "checker": "lean", "mode": "bounded", "source": {"local": "../identity/Examples.lean"}, "expected": {"outcome": "accept"}, "issues": [705]},
+    {"id": "implicit-coercions/Audit", "checker": "lean", "mode": "bounded", "source": {"local": "../implicit-coercions/Audit.lean"}, "expected": {"outcome": "accept"}, "issues": [705]},
+    {"id": "inductive/Point", "checker": "lean", "mode": "bounded", "source": {"local": "../inductive/Point.lean"}, "expected": {"outcome": "accept"}, "issues": [705]},
+    {"id": "lattice/Intervals", "checker": "lean", "mode": "bounded", "source": {"local": "../lattice/Intervals.lean"}, "expected": {"outcome": "accept"}, "issues": [705]},
+    {"id": "modal/Locks", "checker": "lean", "mode": "bounded", "source": {"local": "../modal/Locks.lean"}, "expected": {"outcome": "accept"}, "issues": [705]},
+    {"id": "restriction/Model", "checker": "lean", "mode": "bounded", "source": {"local": "../restriction/Model.lean"}, "expected": {"outcome": "accept"}, "issues": [705]},
+    {"id": "shape/Semantics", "checker": "lean", "mode": "bounded", "source": {"local": "../shape/Semantics.lean"}, "expected": {"outcome": "accept"}, "issues": [705]},
+    {"id": "soundness/initial", "checker": "lean", "mode": "bounded", "source": {"local": "initial.lean"}, "expected": {"outcome": "accept"}, "issues": [705]},
+    {"id": "source-correspondence/Replay", "checker": "lean", "mode": "bounded", "source": {"local": "../source-correspondence/Replay.lean"}, "expected": {"outcome": "accept"}, "issues": [705]},
+    {"id": "source-files/Replay", "checker": "lean", "mode": "bounded", "source": {"local": "../source-files/Replay.lean"}, "expected": {"outcome": "accept"}, "issues": [705]},
+    {"id": "source-replay/Audit", "checker": "lean", "mode": "bounded", "source": {"local": "../source-replay/Audit.lean"}, "expected": {"outcome": "accept"}, "issues": [705]},
+    {"id": "source-replay/Verified", "checker": "lean", "mode": "bounded", "source": {"local": "../source-replay/Verified.lean"}, "expected": {"outcome": "accept"}, "issues": [705]},
+    {"id": "unit-bottom/Examples", "checker": "lean", "mode": "bounded", "source": {"local": "../unit-bottom/Examples.lean"}, "expected": {"outcome": "accept"}, "issues": [705]},
+    {"id": "object-universe", "checker": "postfix", "mode": "off", "source": {"local": "cases/universe-object-use.rzk"}, "expected": {"outcome": "accept"}, "issues": [530, 537]},
+    {"id": "object-universe", "checker": "postfix", "mode": "error", "source": {"local": "cases/universe-object-use.rzk"}, "expected": {"outcome": "reject", "code": "TypeErrorRSTT", "line": 4, "column": 1, "contains": "expected an object type"}, "issues": [530, 537]},
+    {"id": "legal-schema", "checker": "postfix", "mode": "off", "source": {"local": "cases/universe-legal.rzk"}, "expected": {"outcome": "accept"}, "issues": [530, 537]},
+    {"id": "legal-schema", "checker": "postfix", "mode": "error", "source": {"local": "cases/universe-legal.rzk"}, "expected": {"outcome": "accept"}, "issues": [530, 537]},
+    {"id": "reserved-ind-sharp-S", "checker": "release", "mode": "off", "source": {"local": "cases/reserved-ind-sharp-S.rzk"}, "expected": {"outcome": "reject", "code": "TypeErrorOther", "line": 4, "column": 39, "contains": "modal match is not supported for ♯"}, "issues": [705]},
+    {"id": "reserved-rec-sharp-S", "checker": "release", "mode": "off", "source": {"local": "cases/reserved-rec-sharp-S.rzk"}, "expected": {"outcome": "reject", "code": "TypeErrorOther", "line": 4, "column": 39, "contains": "modal match is not supported for ♯"}, "issues": [705]},
+    {"id": "reserved-ind-spare-S", "checker": "release", "mode": "off", "source": {"local": "cases/reserved-ind-spare-S.rzk"}, "expected": {"outcome": "reject", "code": "TypeErrorOther", "line": 4, "column": 39, "contains": "modal match is not supported for ♯"}, "issues": [705]},
+    {"id": "sharp-aux-order", "checker": "release", "mode": "off", "source": {"local": "cases/sharp-aux-order.rzk"}, "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 3, "column": 14}, "issues": [695, 702, 705]},
+    {"id": "sharp-directed-order", "checker": "release", "mode": "off", "source": {"local": "cases/sharp-directed-order.rzk"}, "expected": {"outcome": "accept"}, "issues": [695, 702, 705]},
+    {"id": "sharp-join", "checker": "release", "mode": "off", "source": {"local": "cases/sharp-join.rzk"}, "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 21}, "issues": [695, 702, 705]},
+    {"id": "sharp-whole-join", "checker": "release", "mode": "off", "source": {"local": "cases/sharp-whole-join.rzk"}, "expected": {"outcome": "accept"}, "issues": [695, 702, 705]},
+    {"id": "sharp-directed-endpoints", "checker": "release", "mode": "off", "source": {"local": "cases/sharp-directed-endpoints.rzk"}, "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 3, "column": 14}, "issues": [695, 702, 705]},
+    {"id": "sharp-flat-endpoints", "checker": "release", "mode": "off", "source": {"local": "cases/sharp-flat-endpoints.rzk"}, "expected": {"outcome": "accept"}, "issues": [695, 702, 705]},
+    {"id": "sharp-explicit-endpoints", "checker": "release", "mode": "off", "source": {"local": "cases/sharp-explicit-endpoints.rzk"}, "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 3, "column": 6}, "issues": [695, 702, 705]},
+    {"id": "sharp-included-endpoints", "checker": "release", "mode": "off", "source": {"local": "cases/sharp-included-endpoints.rzk"}, "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 3, "column": 14}, "issues": [695, 702, 705]},
+    {"id": "sharp-flat-aux-endpoints", "checker": "release", "mode": "off", "source": {"local": "cases/sharp-flat-aux-endpoints.rzk"}, "expected": {"outcome": "accept"}, "issues": [695, 702, 705]},
+    {"id": "sharp-hidden-premise", "checker": "release", "mode": "off", "source": {"local": "cases/sharp-hidden-premise.rzk"}, "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 13}, "issues": [695, 702, 705]},
+    {"id": "sharp-local-premise", "checker": "release", "mode": "off", "source": {"local": "cases/sharp-local-premise.rzk"}, "expected": {"outcome": "accept"}, "issues": [695, 702, 705]},
+    {"id": "sharp-hidden-domain", "checker": "release", "mode": "off", "source": {"local": "cases/sharp-hidden-domain.rzk"}, "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 3, "column": 53}, "issues": [695, 702, 705]},
+    {"id": "sharp-local-domain", "checker": "release", "mode": "off", "source": {"local": "cases/sharp-local-domain.rzk"}, "expected": {"outcome": "accept"}, "issues": [695, 702, 705]},
+    {"id": "sharp-hidden-agreement", "checker": "release", "mode": "off", "source": {"local": "cases/sharp-hidden-agreement.rzk"}, "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 4, "column": 14}, "issues": [695, 702, 705]},
+    {"id": "sharp-local-agreement", "checker": "release", "mode": "off", "source": {"local": "cases/sharp-local-agreement.rzk"}, "expected": {"outcome": "accept"}, "issues": [695, 702, 705]},
+    {"id": "path-entries", "checker": "postfix", "mode": "off", "source": {"local": "../paths/positive.rzk"}, "expected": {"outcome": "accept"}, "issues": [693, 705]},
+    {"id": "path-conversion", "checker": "postfix", "mode": "off", "source": {"local": "../paths/conversion.rzk"}, "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 17, "column": 6}, "issues": [693, 705]},
+    {"id": "path-swapped", "checker": "postfix", "mode": "off", "source": {"local": "../paths/swapped.rzk"}, "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 3, "column": 59}, "issues": [693, 705]},
+    {"id": "path-indexed", "checker": "postfix", "mode": "off", "source": {"local": "../paths/indexed.rzk"}, "expected": {"outcome": "reject", "code": "TypeErrorOther", "line": 2, "column": 1, "contains": "indexed family is not supported"}, "issues": [693, 705]},
+    {"id": "path-higher", "checker": "postfix", "mode": "off", "source": {"local": "../paths/higher.rzk"}, "expected": {"outcome": "reject", "code": "TypeErrorOther", "line": 2, "column": 1, "contains": "higher path constructors are not supported"}, "issues": [693, 705]},
     {
       "id": "full-verify/Ordered",
       "checker": "lean",
@@ -1304,6 +1357,22 @@
     {"local": "../modal/conv-split-wrong-target.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 8, "column": 18, "contains": "cannot unify term\n  t\nwith term\n  s"}},
     {"local": "../modal/conv-split-wrong-term.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 7, "column": 10, "contains": "cannot unify term\n  a\nwith term\n  b"}},
     {"local": "../modal/conv-split.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../dependent-pi/release.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../identity/release-reversed-path.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 3, "column": 6}},
+    {"local": "../identity/release.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../inductive/point.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../lattice/positive.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../lattice/reverse.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnify", "line": 2, "column": 42}},
+    {"local": "../modal/binder.rzk", "expected": {"outcome": "reject", "code": "TypeErrorModalityMismatch", "line": 2, "column": 58}},
+    {"local": "../modal/order.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnaccessibleVar", "line": 2, "column": 50}},
+    {"local": "../modal/positive.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/trapped.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnaccessibleVar", "line": 2, "column": 40}},
+    {"local": "../tope/directed-cover.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../tope/lattice-cover-rejected.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 5, "column": 6}},
+    {"local": "../tope/projection-release-gap.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 5, "column": 6}},
+    {"local": "../unit-bottom/release-cube-unit.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnify", "line": 2, "column": 27}},
+    {"local": "../unit-bottom/release-unrestricted.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 2, "column": 34}},
+    {"local": "../unit-bottom/release.rzk", "expected": {"outcome": "accept"}},
     {"local": "../dependent-sigma/release.rzk", "expected": {"outcome": "accept"}},
     {"local": "../dependent-sigma/release-mismatch.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnify", "line": 3, "column": 50, "contains": "cannot unify expected type\n  P\nwith actual type\n  Q"}},
     {"local": "../dependent-sigma/eta-common.rzk", "expected": {"outcome": "accept"}},

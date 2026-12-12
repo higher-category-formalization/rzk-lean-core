@@ -27,3 +27,25 @@ python3 tests/soundness/run.py \
 - The release reference is the official Linux x64 v0.11.4 binary. Both pinned Rzk revisions carry the same BSD 3-clause license. The eight post-fix fixtures and the Hurkens example are read from pinned Git blobs with the SHA-256 digests in the manifest. The repository contains the independently authored reductions and Lean cases. [Release license](https://github.com/rzk-lang/rzk/blob/fbd8b2676c1aeabdad4ec3fc4df8b0948218584a/rzk/LICENSE) · [Post-fix license](https://github.com/rzk-lang/rzk/blob/575d5954fec92e539f05511b2c7c1c9c3bc1ddf1/rzk/LICENSE)
 - The post-fix reference is the Linux x64 build from Actions run `46260924252`, artifact `15310087042`, head `3e8ac4d98e4e17e7d355c09978a5ce1e7180de51`. Its source tree and the pinned merge commit resolve to `ccc2e1ed019fbdae969fc6258c8d27ffa9b4d84f`. The archive SHA-256 is `1c1aac23fc6b38d9028bb37373ebba29df8c8de6731e8cd04f5aa8064a0add3e`. On Linux systems with an older libc, the optional `--postfix-loader` and `--postfix-library-path` select a compatible userspace runtime. The reference build was tested with Debian libc6 `2.43-9` extracted into a temporary directory. [CI build](https://github.com/rzk-lang/rzk/actions/runs/46260924252) · [Artifact](https://github.com/rzk-lang/rzk/actions/runs/46260924252/artifacts/15310087042)
 - The object-universe reduction and legal schema case exercise the boundary in the Track 05 language profile. The upstream variance and modal fixtures use the ordinary release flags (`--rstt-safe=off`) to reach those rules. The two release modes are run separately for the universe cases. [Track 05 source profile](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/532#issuecomment-7626460266)
+
+## Checking the pinned profile
+
+[profile.json](profile.json) follows the 17 rows of the [#682 crosswalk](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/682#issuecomment-7638456687). It records a primary row for each production in the pinned grammar. A production can need several rules. Each row names a representative constructor, theorem, bounded Lean suite and source controls. The options entry tracks captured inputs and diagnostic behavior separately.
+
+```sh
+lake --wfail build
+python3 -B -m unittest discover -s tests/soundness
+lake env python3 -B tests/soundness/check_profile.py \
+  --release-tree /path/to/rzk-release --postfix-tree /path/to/rzk-postfix --list
+```
+
+The audit reads both grammar blobs from their pinned Git revisions, resolves aliases and checks declaration kinds in the compiled Lean environment. Pass `--crosswalk FILE` with the original Markdown comment to compare its first column directly. The offline tests check the row and primary production fingerprints and require every local Lean file and every local Rzk file on both pins. Run the matrix above to check the actual decisions. The audit cannot establish the adequacy of a control, the meaning of a theorem, completeness of replay or source correspondence.
+
+| Counterexample | First required Rzk failure | Bounded Lean control |
+| --- | --- | --- |
+| Hurkens | Release safe mode rejects the object type of V at 31:1. With safety off the release accepts the file. | [Diagonal](../full-verify/Diagonal.lean) rejects the same-level product and self-application step. |
+| Invalid identity endpoint | The corrected checker fails invariant term comparison at 6:6. | [Diagonal](../full-verify/Diagonal.lean) accepts the forgetful map and rejects it as endpoint equality. |
+| Recursive flat match | The corrected checker reports recursion at 8:6. | [Match](../modal/Match.lean) checks the recursive diagnostic. |
+| Sharp disjunction | The corrected checker fails to establish the proposed cover at 6:13. | [Cases](../modal/Cases.lean) checks coverage with the same branches. |
+
+For the three `reserved-*-S` cases the release fails on unsupported sharp matching. Only the corrected pin distinguishes the two generated-name collisions from the spare-name control. Higher and indexed path constructors are also explicit unsupported inputs. These early failures give no evidence about later checks.
