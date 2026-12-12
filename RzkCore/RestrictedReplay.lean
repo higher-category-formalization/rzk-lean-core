@@ -89,16 +89,16 @@ theorem overlap (s : System L Γ A l b) (t : System L Γ A l r)
         exact .assume (List.cons_subset_cons _ (List.subset_cons_of_subset _ (List.Subset.refl _)) h))
   exact .termEqStep left right (.termEqOfBot left right empty)
 
-theorem restricted (s : System L Γ A l b) (t : System L Γ A l r)
-    (coverage : TopeEntails Γ.cubes Γ.topes b.cover)
+/-- Only the union of the target prescriptions needs to be covered
+when comparing two restrictions. No original branch is introduced. -/
+theorem compareBoundary (s : System L Γ A l b) (t : System L Γ A l r)
+    (covered : TopeEntails Γ.cubes (r.cover :: Γ.topes) b.cover)
     (grid : ∀ a ∈ b.arms, ∀ c ∈ r.arms, FaceCell.Meets L Γ A a c) :
-    Derivable L (.hasType Γ b.term (r.restriction A)) := by
+    Derivable L (.termEq (Γ.withFace r.cover) b.term r.term A) := by
   have h : Γ.topes.all (Tope.checkScope Γ.cubes) := s.formed.checkedContext.topeScope
-  have typed := (derive s.formed s.scope s.branches h (List.Subset.refl _) coverage).typed
-  refine (t.introduce typed ?_).1
-  have covered : TopeEntails Γ.cubes (r.cover :: Γ.topes) b.cover :=
-    coverage.refine fun _ m => .assume (.tail _ m)
-  apply glue (Γ := Γ.withFace r.cover) (b := b) s.scope covered (typed.assumeFace t.scope) t.onUnion.typed
+  have typed := (derive s.formed s.scope s.branches (Ψ := r.cover :: Γ.topes)
+    (by simp only [List.all_cons, t.scope, h, Bool.and_self]) (fun _ m => .tail _ m) covered).typed
+  apply glue (Γ := Γ.withFace r.cover) (b := b) s.scope covered typed t.onUnion.typed
   intro a ma
   have eq := compareOnUnion (Ψ := a.face :: Γ.topes) t.formed t.scope t.branches
     (fun _ m => .tail _ m) (s.branch ma)
@@ -115,6 +115,48 @@ theorem restricted (s : System L Γ A l b) (t : System L Γ A l r)
   exact (List.mem_cons.mp m).elim (fun e => .tail _ (e ▸ .head _))
     (fun mem => (List.mem_cons.mp mem).elim (fun e => e ▸ .head _) (fun h => .tail _ (.tail _ h)))
 
+theorem restricted (s : System L Γ A l b) (t : System L Γ A l r)
+    (coverage : TopeEntails Γ.cubes Γ.topes b.cover)
+    (grid : ∀ a ∈ b.arms, ∀ c ∈ r.arms, FaceCell.Meets L Γ A a c) :
+    Derivable L (.hasType Γ b.term (r.restriction A)) := by
+  have h : Γ.topes.all (Tope.checkScope Γ.cubes) := s.formed.checkedContext.topeScope
+  have typed := (derive s.formed s.scope s.branches h (List.Subset.refl _) coverage).typed
+  exact (t.introduce typed
+    (s.compareBoundary t (coverage.refine fun _ m => .assume (.tail _ m)) grid)).1
+
+/-- A section with stronger prescriptions can be forgotten to the
+underlying type and then checked against the weaker prescriptions. -/
+theorem weakenSection (s : System L Γ A l b) (t : System L Γ A l r)
+    {v : Expr} (hv : Derivable L (.hasType Γ v (b.restriction A)))
+    (covered : TopeEntails Γ.cubes (r.cover :: Γ.topes) b.cover)
+    (grid : ∀ a ∈ b.arms, ∀ c ∈ r.arms, FaceCell.Meets L Γ A a c) :
+    Derivable L (.hasType Γ (v.cast (b.restriction A) A) (r.restriction A)) := by
+  have cast := Derivable.restrictForgetApply s.formed s.onUnion.typed hv
+  refine (t.introduce cast ?_).1
+  have eq := s.compareBoundary t covered grid
+  have h : Γ.topes.all (Tope.checkScope Γ.cubes) := s.formed.checkedContext.topeScope
+  have localTy := (derive s.formed s.scope s.branches (Ψ := b.cover :: r.cover :: Γ.topes)
+    (by simp only [List.all_cons, s.scope, t.scope, h, Bool.and_self])
+    (fun _ m => .tail _ (.tail _ m)) (.assume (.head _))).typed
+  exact .termTrans (.termEqStep (cast.assumeFace t.scope) eq.termEqTyped.1
+    (.restrictBoundary (s.formed.assumeFace t.scope) localTy (hv.assumeFace t.scope) covered)) eq
+
+theorem invariant (s : System L Γ A l b) (t : System L Γ A l r)
+    (covered : TopeEntails Γ.cubes (r.cover :: Γ.topes) b.cover)
+    (reverse : TopeEntails Γ.cubes (b.cover :: Γ.topes) r.cover)
+    (grid : ∀ a ∈ b.arms, ∀ c ∈ r.arms, FaceCell.Meets L Γ A a c)
+    (sb : (b.restriction A).checkScope Γ.cubes Γ.types.length)
+    (sr : (r.restriction A).checkScope Γ.cubes Γ.types.length) :
+    Derivable L (.typeEq Γ (b.restriction A) (r.restriction A) l) := by
+  have base : A.checkScope Γ.cubes Γ.types.length :=
+    (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp sb).1).1
+  apply Derivable.restrictCongr s.formation t.formation (s.formed.typeEqRefl base)
+    _ reverse covered sb sr
+  have h : Γ.topes.all (Tope.checkScope Γ.cubes) := s.formed.checkedContext.topeScope
+  exact (s.compareBoundary t covered grid).refineTopes (Ψ := r.cover :: b.cover :: Γ.topes)
+    (by simp only [Judgment.context, Context.withFace, List.all_cons, s.scope, t.scope, h, Bool.and_self])
+    (fun _ m => .assume (List.cons_subset_cons _ (List.subset_cons_of_subset _ (List.Subset.refl _)) m))
+
 end Faces.System
 
 structure RestrictedCase where
@@ -126,26 +168,78 @@ structure RestrictedCase where
   admission : Admission
   cells : List (List FaceCell)
 
+/-- The two local systems and their comparisons are shared by
+restricted cases, directed weakening and invariant equality. -/
+structure Alignment (L : UniverseLimits) (Γ : Context) (A : Expr) (l : Level)
+    (b r : Faces) : Prop where
+  source : Faces.System L Γ A l b
+  target : Faces.System L Γ A l r
+  grid : ∀ a ∈ b.arms, ∀ c ∈ r.arms, FaceCell.Meets L Γ A a c
+
+def Alignment.check (L : UniverseLimits) (Γ : Context) (A : Expr) (l : Level)
+    (b r : Faces) (cells : List (List FaceCell)) :
+    Option (FaceCell.Evidence L (Alignment L Γ A l b r)) := do
+  let grid ← FaceCell.grid L Γ A b r cells
+  if scope : b.cover.checkScope Γ.cubes then
+    if faces : r.cover.checkScope Γ.cubes then
+      let rows := b.pairwise Γ A
+      let laws := r.pairwise Γ A
+      return ⟨.isType Γ A l :: (rows ++ (laws ++ grid.premises)), fun p => by
+        obtain ⟨br, rest⟩ := ConversionPlan.Premises.separate rows (laws ++ grid.premises) p.2
+        obtain ⟨bd, crossed⟩ := ConversionPlan.Premises.separate laws grid.premises rest
+        exact ⟨⟨p.1, scope, Faces.assemble p.1 scope br⟩, ⟨p.1, faces, Faces.assemble p.1 faces bd⟩,
+          grid.derive crossed⟩⟩
+    else none
+  else none
+
 def RestrictedCase.plan (q : RestrictedCase) (L : UniverseLimits) (Γ : Context) :
     Option (ConversionPlan L) := do
   let b := q.branches
   let r := q.boundary
   let _ ← Admission.check Γ (b.arms.map FaceArm.face) q.admission
-  let grid ← FaceCell.grid L Γ q.ty b r q.cells
-  if scope : b.cover.checkScope Γ.cubes then
-    if faces : r.cover.checkScope Γ.cubes then
-      if cov : verifyTopeCert Γ.cubes Γ.topes q.coverage b.cover then
-        let rows := b.pairwise Γ q.ty
-        let laws := r.pairwise Γ q.ty
-        return ⟨.hasType Γ b.term (r.restriction q.ty),
-          .isType Γ q.ty q.level :: (rows ++ (laws ++ grid.premises)), fun p => by
-            obtain ⟨br, rest⟩ := ConversionPlan.Premises.separate rows (laws ++ grid.premises) p.2
-            obtain ⟨bd, cells⟩ := ConversionPlan.Premises.separate laws grid.premises rest
-            exact Faces.System.restricted (b := b) (r := r)
-              ⟨p.1, scope, Faces.assemble p.1 scope br⟩ ⟨p.1, faces, Faces.assemble p.1 faces bd⟩
-              (verifyTopeCert_sound cov) (grid.derive cells)⟩
+  let inputs ← Alignment.check L Γ q.ty q.level b r q.cells
+  if cov : verifyTopeCert Γ.cubes Γ.topes q.coverage b.cover then
+    return ⟨.hasType Γ b.term (r.restriction q.ty), inputs.premises, fun p =>
+      let c := inputs.derive p
+      c.source.restricted c.target (verifyTopeCert_sound cov) c.grid⟩
+  else none
+
+inductive BoundaryComparison where
+  | weaken (sectionTerm : Expr)
+  | invariant (reverse : TopeCert)
+
+structure BoundaryChange where
+  source : Faces
+  target : Faces
+  ty : Expr
+  level : Level
+  coversTarget : TopeCert
+  cells : List (List FaceCell)
+  action : BoundaryComparison
+
+/-- Compare two already formed restrictions at the same underlying
+type. Neither list has to cover the entire ambient context. -/
+def BoundaryChange.plan (q : BoundaryChange) (L : UniverseLimits) (Γ : Context) :
+    Option (ConversionPlan L) := do
+  let b := q.source
+  let r := q.target
+  let S := b.restriction q.ty
+  let T := r.restriction q.ty
+  let inputs ← Alignment.check L Γ q.ty q.level b r q.cells
+  if cov : verifyTopeCert Γ.cubes (r.cover :: Γ.topes) q.coversTarget b.cover then
+    match q.action with
+    | .weaken v =>
+      return ⟨.hasType Γ (v.cast S q.ty) T, .hasType Γ v S :: inputs.premises, fun p =>
+        let c := inputs.derive p.2
+        c.source.weakenSection c.target p.1 (verifyTopeCert_sound cov) c.grid⟩
+    | .invariant reverse =>
+      if checks : verifyTopeCert Γ.cubes (b.cover :: Γ.topes) reverse r.cover = true ∧
+          S.checkScope Γ.cubes Γ.types.length = true ∧ T.checkScope Γ.cubes Γ.types.length = true then
+        return ⟨.typeEq Γ S T q.level, inputs.premises, fun p =>
+          let c := inputs.derive p
+          c.source.invariant c.target (verifyTopeCert_sound cov)
+            (verifyTopeCert_sound checks.1) c.grid checks.2.1 checks.2.2⟩
       else none
-    else none
   else none
 
 /-- A repeated syntactic value computes before any particular guard

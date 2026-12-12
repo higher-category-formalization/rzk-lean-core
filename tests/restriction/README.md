@@ -80,3 +80,49 @@ The left endpoint is [disjoint from the local context](https://github.com/rzk-la
 Computing the boundary of the already typed variable in the first file
 does not require that argument check. See [recOR](../recor/README.md) for checked pruning under a branch guard.
 Elaboration of nested restrictions remains open.
+
+## Comparing prescribed boundaries
+
+[BoundaryChange](../../RzkCore/RestrictedReplay.lean) compares two nonempty
+systems over one underlying type. Both lists have local typing and
+pairwise coherence. There is no ambient coverage requirement. Each
+intersection takes the same [checked cell](../recor/README.md) as a
+restricted recOR, with the source guard first and the target guard second.
+
+- `weaken v` checks that the source union covers the target union. Given
+  v at the source restriction, its explicit cast to the underlying type
+  satisfies all the target prescriptions. The checker builds this term
+  with the target type. This does not add a primitive subtype rule.
+- `invariant` additionally checks that the target covers the source.
+  It proves type equality by restriction congruence, so reordering faces
+  is admissible even on a partial boundary.
+
+Both actions check underlying formation, source rows, target rows and
+retained equations, in that order. Weakening first requires the section
+typing as an additional child. [Lean controls](../full-verify/Boundaries.lean)
+use a free restricted variable with distinct prescribed terms. Dropping
+one endpoint succeeds for weakening and fails for equality. Swapping
+the endpoints together with their values passes both coverage checks.
+
+### Rzk comparisons
+
+Compare [v0.11.4](https://github.com/rzk-lang/rzk/blob/fbd8b2676c1aeabdad4ec3fc4df8b0948218584a/rzk/src/Rzk/TypeCheck/Unify.hs#L451-L474)
+and [the pinned corrective revision](https://github.com/rzk-lang/rzk/blob/575d5954fec92e539f05511b2c7c1c9c3bc1ddf1/rzk/src/Rzk/TypeCheck/Unify.hs#L462-L485)
+by running `rzk typecheck --rstt-safe=off` and `rzk typecheck --json`
+on each file separately. Both versions agree on these controls.
+
+The stronger type specifies four corners. Combining the two left
+corners with identical value x preserves their union. Omitting the
+upper right corner drops the prescription z. Comparisons inside
+function types force the checker to compare the restrictions themselves.
+The Lean plan implements the local comparison at a fixed underlying
+type. General lifting through function types and neutral families,
+as well as elaborating the source terms, remain separate obligations.
+
+| Comparison | Accepted | Rejected at line 5 |
+| --- | --- | --- |
+| Result of a function | [Drop z](compare-weaken.rzk) | [Restore z](compare-reverse.rzk) gives TypeErrorTopeNotSatisfied |
+| Domain of a function | [Reverse the direction](compare-contra.rzk) | [Wrong direction](compare-contra-wrong.rzk) gives TypeErrorTopeNotSatisfied |
+| Argument of a family | [Regroup and reorder](compare-invariant.rzk) | [Drop z](compare-invariant-wrong.rzk) gives TypeErrorTopeNotSatisfied |
+| Equality in U | [Regroup and reorder](compare-equality.rzk) | [Drop z](compare-equality-wrong.rzk) gives TypeErrorTopeNotSatisfied |
+| Value at a retained corner | [Keep x](compare-weaken.rzk) | [Replace x by z](compare-disagree.rzk) gives TypeErrorUnifyTerms |

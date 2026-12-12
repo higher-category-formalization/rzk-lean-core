@@ -1,0 +1,5 @@
+#lang rzk-1
+
+#def compare (A : U) (x y z : A) (i j : 2)
+  (f : Unit → A [i === 0₂ ∧ j === 0₂ ↦ x, i === 0₂ ∧ j === 1₂ ↦ x, i === 1₂ ∧ j === 0₂ ↦ y, i === 1₂ ∧ j === 1₂ ↦ z])
+  : Unit → A [i === 1₂ ∧ j === 0₂ ↦ y, i === 0₂ ∧ (j === 0₂ ∨ j === 1₂) ↦ z] := f
