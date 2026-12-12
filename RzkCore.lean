@@ -23,6 +23,7 @@ import RzkCore.DependentPi
 import RzkCore.DependentSigma
 import RzkCore.Restriction
 import RzkCore.ShapeRealization
+import RzkCore.PatternCompilation
 import RzkCore.UnitAndBottom
 import RzkCore.TopeElimination
 import RzkCore.Identity

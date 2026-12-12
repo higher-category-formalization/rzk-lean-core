@@ -65,6 +65,8 @@ private theorem varLookup {limits : UniverseLimits} {j : Judgment} (h : Derivabl
   induction h
   case var _ _ A _ lookup _ =>
     cases A <;> first | trivial | exact ⟨_, lookup, rfl⟩
+  case transport _ a _ B _ _ _ target _ _ =>
+    cases B <;> first | contradiction | cases a <;> trivial
   case sigmaSndConvert _ B _ b _ _ _ _ ih _ _ =>
     cases b <;> try trivial
     cases B with

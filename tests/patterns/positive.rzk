@@ -1,0 +1,29 @@
+#lang rzk-1
+#data nat := zero | suc (n : nat)
+#data tree : nat → U :=
+  tip (n : nat) : tree n
+  | graft (i : nat) (p : tree i) (j : nat) (e : j = i) (q : tree j) : tree i
+#def via-branches (C : (n : nat) → tree n → U)
+  (at-tip : (i : nat) → C i (tip i))
+  (at-graft : (i : nat) → (p : tree i) → C i p → (j : nat) → (e : j = i)
+    → (q : tree j) → C j q → C i (graft i p j e q))
+  (n : nat) (t : tree n) : C n t :=
+  match t into C
+  ( graft i p hp j e q hq ⇒ at-graft i p hp j e q hq
+  | tip i ⇒ at-tip i )
+#def compare (C : (n : nat) → tree n → U)
+  (at-tip : (i : nat) → C i (tip i))
+  (at-graft : (i : nat) → (p : tree i) → C i p → (j : nat) → (e : j = i)
+    → (q : tree j) → C j q → C i (graft i p j e q))
+  (n : nat) (t : tree n)
+  : via-branches C at-tip at-graft n t = ind-tree C at-tip at-graft n t := refl
+#def height (n : nat) (t : tree n) : nat :=
+  match t (graft i p hp j e q hq ⇒ suc hq | tip i ⇒ zero)
+#def check-height : height zero
+    (graft zero (tip zero) zero refl (graft zero (tip zero) zero refl (tip zero)))
+    = suc (suc zero) := refl
+
+#data bit := lo | hi
+#def infer-bit (F : bit → U) (u : F lo) (v : F hi) (t : bit) : F t :=
+  match t (hi ⇒ v | lo ⇒ u)
+#def tuple-last (A B : U) ((unit, y, z) : Sigma (_ : Sigma (_ : Unit), A), B) : B := z

@@ -1,0 +1,3 @@
+#lang rzk-1
+#data bit := lo | hi
+#def no (t : bit) : Unit := match ♯ t (lo ⇒ unit | hi ⇒ unit)
