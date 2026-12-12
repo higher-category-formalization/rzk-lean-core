@@ -64,7 +64,7 @@
       "theorem": "Derivable.sigmaPairSndBeta",
       "lean": "full-verify/Eta",
       "rzk": {"pin": "postfix", "mode": "off", "accept": "dependent-sigma/eta-common", "reject": "dependent-sigma/eta-mixed"},
-      "resolved": "Pairs, dependent projection fibers, ordinary sum η, congruence and Unit. Under locks, both projections require an ordinary Σ binder.",
+      "resolved": "Pairs, dependent projection fibers, ordinary sum η, congruence and Unit. Under locks, both projections require an ordinary Σ binder. Typed η traces check ordinary Σ and Unit.",
       "gap": "Unrestricted projections across modal locks are excluded.",
       "model": "Ordinary sums require projection laws and member reconstruction."
     },
@@ -163,7 +163,7 @@
       "theorem": "Modal.Conversion.Ascription.verify_sound",
       "lean": "full-verify/ModalAscription",
       "rzk": {"pin": "postfix", "mode": "off", "accept": "modal/conv-ascribe", "reject": "modal/conv-ascribe-wrong-index"},
-      "resolved": "Identity types, dependent J, lock-aware lets, extraction, right-adjoint reboxing, selected matches, explicit ascription, dependent application, fixed-domain Π and Σ congruence and bounded traces.",
+      "resolved": "Identity types, dependent J, lock-aware lets, extraction, right-adjoint reboxing, selected matches, explicit ascription, dependent application, fixed-domain Π and Σ congruence, function η and bounded traces.",
       "gap": "General modal motives, neutral let commutation and cross-context applications remain open.",
       "model": "Full modal interpretation remains open."
     },

@@ -1,0 +1,5 @@
+#lang rzk-1
+
+#def repack-pi-sharp (D :_b U) (P :_b D -> U) (a :_b D) (f g :_b (x :_# D) -> D)
+  : _b ((\ (x :_# D) -> f x) = f) :=
+  mod _b (refl)

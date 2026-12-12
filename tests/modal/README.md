@@ -391,3 +391,27 @@ before stopping in `Eval.simplifyLHSwithDisjunctions`. It accepts,
 as does the Lean rule. With [the clash first](absurd-hidden-last.rzk)
 both pins accept. With [only hidden bottom](absurd-hidden-only.rzk)
 both reject.
+
+### Unit, ordinary Σ and function conversion inside locks
+
+The [Lean controls](../full-verify/ModalPairEta.lean) distinguish
+one head comparison from an explicit η trace. The latter permits
+[contracting a Unit term](repack-unit.rzk) or
+[reconstructing a pair](repack-same.rzk) from its projections.
+Both projections must come from the same term, even if the
+[mixed pair](repack-mixed-second.rzk) has the right type.
+A [dependent fiber](repack-dependent.rzk) is checked at the
+first projection. A [hidden pair](repack-hidden.rzk) or
+[hidden Unit term](repack-unit-hidden.rzk) remains inaccessible.
+
+Admissible substitution preserves the typed equations. Replaying
+the bounded trace also audits the substituted expressions. An
+argument erased by contraction can still exceed the height limit.
+Only identity-mode Σ binders support these projections.
+
+[Function η](../full-verify/ModalPiEta.lean) checks that the original
+function is lifted under a fresh binder and applied to that binder.
+Both pins accept [a dependent result](repack-pi-dependent.rzk) and
+[an opposite parameter](repack-pi-op.rzk). Changing the
+[parameter mode](repack-pi-mode.rzk), [function](repack-pi-wrong.rzk)
+or [argument](repack-pi-constant.rzk) fails the corresponding check.

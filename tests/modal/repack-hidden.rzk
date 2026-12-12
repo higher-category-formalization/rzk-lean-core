@@ -1,0 +1,5 @@
+#lang rzk-1
+
+#def repack-hidden (D :♭ U) (E :♭ U) (p q : Sigma (x : D), E)
+  : ♭ (((first p, second p) as (Sigma (x : D), E)) = p) :=
+  mod ♭ (refl)

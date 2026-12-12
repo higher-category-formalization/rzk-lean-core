@@ -1079,6 +1079,34 @@
       ]
     },
     {
+      "id": "full-verify/ModalPairEta",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/ModalPairEta.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
+      "id": "full-verify/ModalPiEta",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/ModalPiEta.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
       "id": "full-verify/ModalBottom",
       "checker": "lean",
       "mode": "bounded",
@@ -1624,6 +1652,27 @@
     {"local": "../modal/absurd-hidden-first.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 13, "contains": "local context is not included in (does not entail) the tope\n  ⊥\nin local context (normalised)\n  ♯ ⊥ ∧ 0₂ ≡ 1₂ : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE"}, "postfix": {"outcome": "accept"}},
     {"local": "../modal/absurd-hidden-last.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/absurd-hidden-only.rzk", "expected": {"outcome": "reject", "code": "TypeErrorTopeNotSatisfied", "line": 4, "column": 13, "contains": "local context is not included in (does not entail) the tope\n  ⊥\nin local context (normalised)\n  ♯ ⊥ ∧ ⊤ : TOPE\n  ⊤ : TOPE\n  ⊤ : TOPE"}},
+    {"local": "../modal/repack-same.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/repack-reverse.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/repack-mixed-first.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 5, "column": 10, "contains": "cannot unify term\n  q\nwith term\n  p"}},
+    {"local": "../modal/repack-mixed-second.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 5, "column": 10, "contains": "cannot unify term\n  q\nwith term\n  p"}},
+    {"local": "../modal/repack-other.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 5, "column": 10, "contains": "cannot unify term\n  p\nwith term\n  q"}},
+    {"local": "../modal/repack-hidden.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnaccessibleVar", "line": 4, "column": 10, "contains": "variable p is inaccessible in the current modal context\n  declared modality: _id\n  current locks:      ♭"}},
+    {"local": "../modal/repack-dependent.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/repack-unit.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/repack-unit-reverse.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/repack-unit-hidden.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnaccessibleVar", "line": 4, "column": 8, "contains": "variable x is inaccessible in the current modal context\n  declared modality: _id\n  current locks:      ♭"}},
+    {"local": "../modal/repack-unit-wrong.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnify", "line": 4, "column": 12, "contains": "cannot unify expected type\n  D\nwith actual type\n  Unit\nfor term\n  unit"}},
+    {"local": "../modal/repack-pi-id.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/repack-pi-reverse.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/repack-pi-wrong.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 5, "column": 11, "contains": "cannot unify term\n  f\nwith term\n  g"}},
+    {"local": "../modal/repack-pi-constant.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 5, "column": 11, "contains": "cannot unify term\n  a\nwith term\n  x"}},
+    {"local": "../modal/repack-pi-hidden.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnaccessibleVar", "line": 4, "column": 23, "contains": "variable f is inaccessible in the current modal context\n  declared modality: _id\n  current locks:      ♭"}},
+    {"local": "../modal/repack-pi-flat.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/repack-pi-op.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/repack-pi-sharp.rzk", "expected": {"outcome": "accept"}},
+    {"local": "../modal/repack-pi-mode.rzk", "expected": {"outcome": "reject", "code": "TypeErrorModalityMismatch", "line": 4, "column": 9, "contains": "cannot unify function types with different parameter modalities\n  expected: ♭\n  actual:   _id"}},
+    {"local": "../modal/repack-pi-dependent.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/idx-flat.rzk", "expected": {"outcome": "accept"}},
     {"local": "../modal/idx-flat-motive.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 8, "column": 9, "contains": "cannot unify term\n  i\nwith term\n  north"}},
     {"local": "../modal/idx-flat-branch.rzk", "expected": {"outcome": "reject", "code": "TypeErrorUnifyTerms", "line": 9, "column": 20, "contains": "cannot unify term\n  north\nwith term\n  stop"}},

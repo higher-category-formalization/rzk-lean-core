@@ -1,0 +1,5 @@
+#lang rzk-1
+
+#def repack-dependent (D :♭ U) (B :♭ D → U) (p q :♭ Sigma (x : D), B x)
+  : ♭ (((first p, second p) as (Sigma (x : D), B x)) = p) :=
+  mod ♭ (refl)
