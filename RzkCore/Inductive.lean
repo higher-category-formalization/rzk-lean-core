@@ -311,14 +311,21 @@ def Ascription.matches (s : Signature) : Ascription → Bool
   | .eliminate m e => decide (e = s.eliminator m)
   | .compute .. => false
 
-/-- Reserve even the names of modal variants. The ordinary fragment
-does not generate their rules, but accepts no name clashes with them. -/
-def generatedNames (family : String) (points : List String) : List String :=
-  family :: (["ind-", "rec-", "ind-op-", "rec-op-", "ind-b-", "rec-b-"].map
-    (fun prefixName => prefixName ++ family)) ++ points
+/-- Rzk 575d5954, Decl.hs (modalities) and Decl/Data.hs (elimIdent).
+Only nonrecursive point signatures generate modal eliminators. Sharp
+requires exactly one constructor. Path signatures use their own list. -/
+def generatedNames (family : String) (points : List String) (recursive := false) : List String :=
+  let modes := if recursive then [""] else
+    if points.length = 1 then ["", "op-", "b-", "sharp-"] else ["", "op-", "b-"]
+  family :: (modes.flatMap (fun m => ["ind-" ++ m ++ family, "rec-" ++ m ++ family])) ++ points
+
+def Signature.recursive (s : Signature) : Bool :=
+  s.points.any fun p => p.fields.any fun f => match f with
+    | .child _ => true
+    | _ => false
 
 def Signature.names (s : Signature) : List String :=
-  generatedNames s.source.name (s.points.map Point.name)
+  generatedNames s.source.name (s.points.map Point.name) s.recursive
 
 structure Checked (L : UniverseLimits) where
   data : Signature

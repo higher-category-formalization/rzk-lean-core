@@ -47,7 +47,11 @@ lake env lean -DwarningAsError=true tests/full-verify/Locked.lean
 It uses its names to check freshness of generated point declarations.
 Those blocks are available to later modal matches by position and exact
 qualified identity. Installation freezes the identity annotation for
-each ordinary field. The mode, arity, motive, coverage and recursion
+each ordinary field. In the corrected profile, recursive points have only
+ordinary eliminators. Nonrecursive points add opposite and flat, with
+sharp precisely for one constructor. The names follow Decl.hs 1124–1135
+and Decl/Data.hs 174–182 at 575d5954. Three paired local Rzk fixtures
+check the two sharp-name collisions and an unrelated name. The mode, arity, motive, coverage and recursion
 checks belong to the use site. An ordinary recursive declaration can
 therefore succeed before a flat match fails at the recursion check.
 
@@ -59,6 +63,11 @@ Ordinary dependencies and bounds remain those of the ordinary history.
 
 For [modal](../modal/) terms with literal natural levels, every checked
 occurrence has a synthesized type whose levels fit the supplied height.
+A bare
+universe can serve as the highest available classifier. For every other
+inferred type, `Safe.formation` supplies a typing derivation at an
+available classifier. This additional synthesis check is conservative
+when the ambient lock hides data needed to reconstruct a type.
 The audit traverses the actual lock and binder contexts, generated
 methods, branches and both endpoints of a comparison. The tests include
 a discarded argument that needs height three for a result in Unit.

@@ -1,0 +1,4 @@
+#lang rzk-1
+#define ind-spare-S : Unit := unit
+#data S := pt
+#define use-sharp (x :_# S) : Unit := match _# x (pt => unit)

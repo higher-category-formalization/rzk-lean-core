@@ -48,6 +48,20 @@ private def hiddenUse := {choose with input := {choose.input with
 #guard test [.compare [(.flat,.univ 1)] .unit .unit .unitType] 2 = some .comparison
 #guard test [.compare [(.flat,.univ 1)] .unit .unit .unitType] 3 = none
 
+-- The inferred compound type needs a further classifier even when
+-- every explicit universe in the result fits.
+private def k := Tm.lam .flat .unitType (.univ 0)
+private def K := Tm.pi .flat .unitType (.univ 1)
+private def box := Tm.intro .op (.univ 0)
+private def Box := Tm.box .op (.univ 1)
+#guard compareAt 2 [] (.univ 0) (.univ 0) (.univ 1)
+#guard !compareAt 2 [] k k K
+#guard compareAt 3 [] k k K
+#guard !compareAt 2 [] box box Box
+#guard compareAt 3 [] box box Box
+#guard !compareAt 2 [] (.app .flat k .unit) (.univ 0) (.univ 1)
+#guard compareAt 3 [] (.app .flat k .unit) (.univ 0) (.univ 1)
+
 private def lo := Guard.atom .aux (.eq (.coord 0 false) .zero)
 private def hi := Guard.atom .aux (.eq (.coord 0 false) .one)
 private def outer := Guard.sharp (.either lo hi)
@@ -86,7 +100,28 @@ private def D (n : String) : DeclarationSubmission FullVerify.Certificate :=
 #guard diagnostic (run (L 2) [D "other"] chain) = none
 #guard diagnostic (run (L 2) [{D "other" with certificate := none}] chain) = some .ordinary
 
+private def single (n ctor : String) : Block :=
+  ⟨⟨name n, 0, false, [⟨ctor, [], result⟩]⟩, [], [[]]⟩
+private def S := single "S" "pt"
+private def sharpUse : Use :=
+  ⟨0, name "S", .sharp, [(.sharp, .var 1)],
+    ⟨.var 0, .constant .unitType, [⟨"pt", [], .unit⟩], .unitType⟩⟩
+private def prior (n : String) :=
+  diagnostic (run (L 2) [D n] [.declare S, .use sharpUse])
+#guard prior "ind-sharp-S" = some .invalidBlock
+#guard prior "rec-sharp-S" = some .invalidBlock
+#guard prior "ind-spare-S" = none
+#guard test [.declare (single "S" "ind-sharp-S")] = some .invalidBlock
+#guard test [.declare S, .declare (single "Other" "rec-sharp-S")] = some .invalidBlock
+#guard test [.declare (single "Other" "ind-sharp-S"), .declare S] = some .invalidBlock
+#guard diagnostic (run (L 2) [D "rec-sharp-Choice"] [.declare choice]) = none
+private def loop := {natBlock with signature := {natBlock.signature with
+    points := [⟨"suc", [.child result], result⟩]}, modes := [[.id]]}
+#guard diagnostic (run (L 2) [D "rec-sharp-Nat", D "rec-op-Nat"] [.declare loop]) = none
+
 #print axioms audit_sound
+#print axioms Safe.formation
+#print axioms Safe.availableType
 #print axioms Safe.bound
 #print axioms context_sound
 #print axioms compare_sound

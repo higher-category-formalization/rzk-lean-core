@@ -39,24 +39,48 @@ def occurrences (Γ : Ctx) (t : Tm) : List (Ctx × Tm) :=
       occurrences (lock Γ (e.comp m)) A ++ occurrences (extend Γ e (.box m A)) B ++
       occurrences (lock Γ e) v ++ occurrences (extend Γ (e.comp m) A) b
 
+/-- A bare universe is itself the classifier. For every other result,
+also synthesize the classifier of the type in this precise context. -/
+def classifier (Γ : Ctx) : Tm → Option Nat
+  | .univ i => some i
+  | A => level (infer Γ A)
+
+def available (h : Nat) (Γ : Ctx) (A : Tm) :=
+  fits h A && (classifier Γ A).any (fun i => decide (i < h))
+
 def audit (h : Nat) (Γ : Ctx) (t : Tm) :=
-  decide (0 < h) && (occurrences Γ t).all fun (Δ, u) => (infer Δ u).any (fits h)
+  decide (0 < h) && (occurrences Γ t).all fun (Δ, u) => (infer Δ u).any (available h Δ)
 
 structure Safe (h : Nat) (Γ : Ctx) (t : Tm) : Prop where
   small : 0 < h
-  all : ∀ Δ u, (Δ, u) ∈ occurrences Γ t → ∃ B, Has Δ u B ∧ fits h B = true
+  all : ∀ Δ u, (Δ, u) ∈ occurrences Γ t → ∃ B, Has Δ u B ∧ available h Δ B = true
 
 theorem audit_sound {h Γ t} (ok : audit h Γ t) : Safe h Γ t := by
   simp only [audit, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at ok
   refine ⟨ok.1, fun Δ u m => ?_⟩
-  have p : (infer Δ u).any (fits h) = true := ok.2 (Δ,u) m
+  have p : (infer Δ u).any (available h Δ) = true := ok.2 (Δ,u) m
   cases e : infer Δ u with
   | none => rw [e] at p; cases p
   | some B => exact ⟨B, infer_sound e, by rw [e] at p; exact p⟩
 
-theorem Safe.bound {h Γ t A} (s : Safe h Γ t) (typed : Has Γ t A) : fits h A = true := by
+theorem Safe.availableType {h Γ t A} (s : Safe h Γ t) (typed : Has Γ t A) : available h Γ A = true := by
   obtain ⟨_, p, fit⟩ := s.all Γ t (by rw [occurrences.eq_def]; exact .head _)
   exact Option.some.inj (p.synthesized.symm.trans typed.synthesized) ▸ fit
+
+theorem Safe.bound {h Γ t A} (s : Safe h Γ t) (typed : Has Γ t A) : fits h A = true :=
+  (Bool.and_eq_true_iff.mp (s.availableType typed)).1
+
+theorem Safe.formation {h Γ t A} (s : Safe h Γ t) (typed : Has Γ t A)
+    (compound : ∀ i, A ≠ .univ i) : ∃ i, i < h ∧ Has Γ A (.univ i) := by
+  have ok := (Bool.and_eq_true_iff.mp (s.availableType typed)).2
+  have e : classifier Γ A = level (infer Γ A) := by
+    cases A <;> first | rfl | exact False.elim (compound _ rfl)
+  rw [e] at ok
+  cases l : level (infer Γ A) with
+  | none => rw [l] at ok; cases ok
+  | some i =>
+    rw [l] at ok
+    exact ⟨i, of_decide_eq_true ok, infer_sound (level_iff.mp l)⟩
 
 inductive ContextAt (h : Nat) : Telescope → Ctx → Prop where
   | nil : ContextAt h [] empty

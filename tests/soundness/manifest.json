@@ -406,6 +406,54 @@
         705,
         702
       ]
+    },
+    {
+      "id": "reserved-ind-sharp-S",
+      "checker": "postfix",
+      "mode": "off",
+      "source": {
+        "local": "cases/reserved-ind-sharp-S.rzk"
+      },
+      "expected": {
+        "outcome": "reject",
+        "code": "TypeErrorDuplicateTopLevel",
+        "line": 3,
+        "contains": "ind-sharp-S"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
+      "id": "reserved-rec-sharp-S",
+      "checker": "postfix",
+      "mode": "off",
+      "source": {
+        "local": "cases/reserved-rec-sharp-S.rzk"
+      },
+      "expected": {
+        "outcome": "reject",
+        "code": "TypeErrorDuplicateTopLevel",
+        "line": 3,
+        "contains": "rec-sharp-S"
+      },
+      "issues": [
+        705
+      ]
+    },
+    {
+      "id": "reserved-ind-spare-S",
+      "checker": "postfix",
+      "mode": "off",
+      "source": {
+        "local": "cases/reserved-ind-spare-S.rzk"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        705
+      ]
     }
   ]
 }
