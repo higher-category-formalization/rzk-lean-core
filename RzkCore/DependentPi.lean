@@ -355,6 +355,8 @@ private theorem Derivable.reindexTerms {limits : UniverseLimits} (action : TermA
         (ihLeft (action.liftFace map hLeft.checkedContext.faceScope))
         (ihRight (action.liftFace map hRight.checkedContext.faceScope)) hcover
   | subConv _ ih => exact .subConv (ih map)
+  | transport _ _ h ih e =>
+      exact .transport (ih map) (e map) (Expr.transportTarget_substTerm h _ _)
   | restrictIntroEq _ _ hb ihR iht ihb =>
       exact .restrictIntroEq (ihR map) (iht map) (ihb (action.liftFace map hb.checkedContext.faceScope))
   | recOrEq _ ha hb _ hcover ihA iha ihb ihEq =>

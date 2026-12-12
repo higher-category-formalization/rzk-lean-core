@@ -18,6 +18,7 @@ namespace RzkCore
 inductive ConversionRule where
   | typeRefl (A : Expr) (level : Level)
   | termRefl (a A : Expr)
+  | transport (a A B : Expr) (level : Level)
   | typeStep (A B : Expr) (level : Level)
   | termStep (a b A : Expr)
   | typeSymm (A B : Expr) (level : Level)
@@ -89,6 +90,11 @@ private def compileRule (limits : UniverseLimits) (ctx : Context) : ConversionRu
       else none
   | .termRefl a A =>
       some ⟨.termEq ctx a a A, [.hasType ctx a A], fun ⟨ha, _⟩ => .termEqRefl ha⟩
+  | .transport a A B l =>
+      if h : B.transportTarget then
+        some ⟨.hasType ctx a B, [.hasType ctx a A, .typeEq ctx A B l],
+          fun ⟨ha, eq, _⟩ => .transport ha eq h⟩
+      else none
   | .typeStep A B l =>
       some ⟨.typeEq ctx A B l, [.isType ctx A l, .isType ctx B l, .convType ctx A B],
         fun ⟨hA, hB, step, _⟩ => .typeEqStep hA hB step⟩
@@ -339,6 +345,23 @@ private def verifyChildren {Cert : Type} (checker : ConversionPremiseChecker Cer
 termination_by structural children
 
 end
+
+/-- Replay a typing conversion at the exact supplied goal. Only transport
+may occur at this root. The ordinary comparison API still requires equality.
+Both children contribute to the resulting declaration footprint. -/
+def verifyTransport {Cert : Type} (checker : ConversionPremiseChecker Cert)
+    (limits : UniverseLimits) (earlier : List CheckedDeclaration) (goal : Judgment)
+    (trace : ConversionTrace Cert) : Option (SupportedJudgment limits goal) :=
+  match trace with
+  | .step _ (.transport ..) _ => verifyTrace checker limits earlier goal trace
+  | _ => none
+
+theorem verifyTransport_sound {Cert : Type} {checker : ConversionPremiseChecker Cert}
+    {limits : UniverseLimits} {earlier : List CheckedDeclaration} {goal : Judgment}
+    {trace : ConversionTrace Cert} {checked : SupportedJudgment limits goal}
+    (_accepted : verifyTransport checker limits earlier goal trace = some checked)
+    (support : ReplaySupport limits checked.dependencies) : Derivable limits goal :=
+  checked.sound support
 
 /-- Replay an invariant comparison in a supplied declaration environment.
 A named unfolding refers to an earlier, already elaborated equality at

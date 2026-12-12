@@ -107,6 +107,21 @@ theorem TermSubst.single_scoped {Ξ : CubeCtx} {n : Nat} {a : Expr}
   | zero => exact hs
   | succ i => exact decide_eq_true (Nat.lt_of_succ_lt_succ hi)
 
+/-- Heads used by unchanged-term conversion. Both substitutions preserve
+these outer constructors. A variable could turn into a bare universe, so
+variable and universe targets still require the explicit cast rule. -/
+def Expr.transportTarget : Expr → Bool
+  | .app .. | .pi .. | .sigma .. | .id .. | .shapePi .. | .restrict .. | .unitType => true
+  | _ => false
+
+theorem Expr.transportTarget_substTerm {A : Expr} (h : A.transportTarget = true)
+    (Ξ : CubeCtx) (τ : TermSubst) : (A.substTerm Ξ τ).transportTarget = true := by
+  cases A <;> first | rfl | contradiction
+
+theorem Expr.transportTarget_substCube {A : Expr} (h : A.transportTarget = true)
+    {Ξ Ξ'} (σ : CubeSubst Ξ' Ξ) : (A.substCube σ).transportTarget = true := by
+  cases A <;> first | rfl | contradiction
+
 /-- Bounded judgments in the initial universe fragment, with the existing subtyping forms. -/
 inductive Derivable (limits : UniverseLimits) : Judgment → Prop where
   | boundedContext {ctx : Context} :
@@ -456,6 +471,13 @@ inductive Derivable (limits : UniverseLimits) : Judgment → Prop where
   | subConv {ctx : Context} {A B : Expr} {l : Level} :
       Derivable limits (.typeEq ctx A B l) →
       Derivable limits (.subType ctx A B (.lam A (.var 0)))
+  /-- Preserve the submitted term when the two types are invariantly equal
+  at a common classifier and the target head is stable under substitution. -/
+  | transport {ctx : Context} {a A B : Expr} {l : Level} :
+      Derivable limits (.hasType ctx a A) →
+      Derivable limits (.typeEq ctx A B l) →
+      B.transportTarget = true →
+      Derivable limits (.hasType ctx a B)
   | restrictIntroEq {ctx : Context} {A a t : Expr} {φ : Tope} {l : Level} :
       Derivable limits (.isType ctx (.restrict A φ a) l) →
       Derivable limits (.hasType ctx t A) →

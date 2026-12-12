@@ -69,6 +69,9 @@ private theorem Derivable.univBoundsAux {limits : UniverseLimits} {judgment : Ju
     cases t <;> first | trivial | exact ⟨Nat.lt_of_lt_of_le ih.1 hle, hj.2⟩
   case typeOfMember _ t _ _ _ ih | memberOfType _ t _ _ ih =>
     cases t <;> first | trivial | exact ih
+  case transport a _ B _ _ _ h _ _ =>
+    cases a <;> try trivial
+    cases B <;> first | trivial | contradiction
   case sigmaSndConvert _ B _ b _ _ _ _ ih _ _ =>
     cases b <;> try trivial
     cases B with
