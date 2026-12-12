@@ -12,6 +12,7 @@ import RzkCore.Instantiation
 import RzkCore.Declarations
 import RzkCore.SourceCorrespondence
 import RzkCore.SourceFiles
+import RzkCore.SourceReplay
 import RzkCore.Certificate
 import RzkCore.ShapeTyping
 import RzkCore.DependentPi
