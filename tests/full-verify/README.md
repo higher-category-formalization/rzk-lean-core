@@ -244,7 +244,7 @@ Use `Mixed.verify` for the combined checks.
 
 [Ordered.run](../../RzkCore/OrderedReplay.lean) accepts a closed ordinary
 history and a sequence of declarations, modal uses, ordinary matches,
-mixed splits and bounded comparisons. Each new point block occupies
+mixed splits, bounded comparisons and [conversion traces](../modal/README.md#conversion-traces). Each new point block occupies
 point slot zero and shifts the older point blocks one place. Uses preserve the
 prefix. Ordinary matches check the full signature and canonical
 eliminator of the selected block. A matching source name alone cannot

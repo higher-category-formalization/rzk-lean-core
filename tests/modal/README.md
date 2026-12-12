@@ -65,6 +65,36 @@ replay to #705 and #708. It does not change the initial soundness theorem
 or claim a concrete interpretation. A stable modal model including a
 Reedy-fibrant flat display and its elimination laws remains open.
 
+## Conversion traces
+
+[ModalConversion](../../RzkCore/ModalConversion.lean) extends the
+one-step comparison by explicit symmetry and transitivity. Lambda
+bodies are compared under the same binder. Neutral modal lets keep
+both modes, the domain, motive and value fixed and compare branches in
+the content context. Congruence substitutes related arguments into
+a single typed body. A variable may occur repeatedly or under another
+binder. Its argument comparison runs at the binder lock. The two
+instances of the synthesized result type must coincide syntactically.
+
+`EqAt.typed` retains typing at both ends. `EqAt.subst` lifts through
+every admissible substitution in the unbounded judgment. A substituted
+trace requires a new height check. `Conversion.verify_sound` gives a
+bounded derivation of the submitted trace, including intermediate
+terms and even discarded arguments. These traces have no declaration
+references. `Ordered.CheckedAt.conversions` retains their evidence
+separately when projecting the command stream to the locked checker.
+
+[Lean tests](../full-verify/ModalConversion.lean) compare reductions
+under flat introduction, lambdas and stuck lets. They also compare
+types at beta-related indices. Both Rzk pins go on to use the type
+conversion in [a dependent result](conv-dependent-result.rzk) and
+[a function type](conv-binder-mode.rzk). The Lean trace checks the
+type equality itself. Synthesis still uses exact types and does not
+transport a term implicitly between different fibers. The other
+paired cases distinguish two neutral inputs, altered binder modes
+and inaccessible arguments. The head computations follow Eval.hs
+at fbd8b267 and 575d5954.
+
 ## Reproduction
 
 Run `lake --wfail build`, then

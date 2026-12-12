@@ -1,0 +1,7 @@
+#lang rzk-1
+
+#def compare-eliminations (A :♭ U) (first-box second-box : ♭ A)
+  (combine : A → A → A)
+  : (let mod ♭ t := first-box in combine t ((\ (s : A) → s) t))
+    = (let mod ♭ t := first-box in combine (let mod ♭ s := mod ♭ t in s) t)
+  := refl

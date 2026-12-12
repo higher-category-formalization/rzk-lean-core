@@ -1,0 +1,6 @@
+#lang rzk-1
+
+#def use-index (A :♭ U) (P : ♭ A → U) (left right :♭ A)
+  (p : P (mod ♭ ((\ (x : A) → x) left)))
+  : P (mod ♭ (let mod ♭ x := mod ♭ left in x))
+  := p
