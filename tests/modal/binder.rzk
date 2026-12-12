@@ -1,0 +1,2 @@
+#lang rzk-1
+#def change (A :♭ U) (f : (a :♭ A) → A) : (a : A) → A := f

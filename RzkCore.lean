@@ -3,6 +3,7 @@ import RzkCore.UniverseBounds
 import RzkCore.Cube
 import RzkCore.Tope
 import RzkCore.LatticeInterval
+import RzkCore.ModalContext
 import RzkCore.Syntax
 import RzkCore.Judgment
 import RzkCore.ShapeSubstitution

@@ -1,0 +1,2 @@
+#lang rzk-1
+#def nested (A :♭ U) (x : A) : ♭ (♯ A) := mod ♭ (mod ♯ x)

@@ -1,0 +1,2 @@
+#lang rzk-1
+#def trapped (A :♭ U) (x : A) : ♭ A := mod ♭ x

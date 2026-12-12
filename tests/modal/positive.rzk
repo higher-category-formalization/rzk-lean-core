@@ -1,0 +1,13 @@
+#lang rzk-1
+
+#def extract (A :♭ U) (x :♭ A) : A := x
+#def crisp (A :♭ U) (x :♭ A) : ♭ A := mod ♭ x
+#def nested (A :♭ U) (x : A) : ♯ (♭ A) := mod ♯ (mod ♭ x)
+#def unbox (A :♭ U) (x : ♭ A) : A := let mod ♭ y := x in y
+#def induction (A :♭ U) (C : ♭ A → U) (c : (a :♭ A) → C (mod ♭ a)) (x : ♭ A)
+  : C x := let mod ♭ a := x into C in c a
+#def compute-flat (A :♭ U) (C : ♭ A → U) (c : (a :♭ A) → C (mod ♭ a)) (x :♭ A)
+  : induction A C c (mod ♭ x) = c x := refl
+#def twice (A : U) (x : ᵒᵖ (ᵒᵖ A)) : A :=
+  let mod ᵒᵖ b := x in let ᵒᵖ mod ᵒᵖ a := b in a
+#def back (A : U) (x : A) : twice A (mod ᵒᵖ (mod ᵒᵖ x)) = x := refl
