@@ -7,3 +7,9 @@ import RzkBridge.ReedyLocality
 import RzkBridge.OrdinalTables
 import RzkBridge.BisimplexRestriction
 import RzkBridge.OrdinalCodes
+import RzkBridge.OrdinalAction
+import RzkBridge.OrdinalTotal
+import RzkBridge.OrdinalComparison
+import RzkBridge.OrdinalGeneric
+import RzkBridge.ReedyLifting
+import RzkBridge.OrdinalExtension
