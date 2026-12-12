@@ -118,3 +118,16 @@ The specialization excludes the directed cover rule. These comparisons
 do not establish a concrete semantics for modal terms or completeness
 of the guard solver. Arbitrary term formation across fragments, paths
 and general source-level boundary elaboration remain open.
+
+At sharp, singleton Boolean enumeration alone would make every two
+auxiliary points comparable. The four sharp order and join fixtures in
+the runner compare the pinned checker with the additional obligation in
+`Valid.auxiliary`. If any coordinate is auxiliary, replay the same
+certificates with arbitrary Boolean factors representing one vertex.
+Explicit sharp at that vertex leaves the vertex unchanged. Each
+comparison must hold across all its factors. Coverage, both domains and
+boundary conversion still need a uniform choice. This check can reject
+some valid mixed inputs because it also lets directed coordinates vary
+across factors and requires the same evidence twice. The lower-level
+`Locked.splitAt` proves the original row-relative judgment alone.
+Use `Mixed.verify` for the combined checks.

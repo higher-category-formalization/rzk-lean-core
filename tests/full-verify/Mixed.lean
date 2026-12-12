@@ -25,7 +25,7 @@ private def diagnostic (s : Split) :=
   | .error e => some e
   | .ok _ => none
 #guard diagnostic bad = some (.split .coverage)
-#guard diagnostic {bad with mode := .sharp} = none
+#guard diagnostic {bad with mode := .sharp} = some (.split .coverage)
 #guard diagnostic {bad with premise := either, cover := .cases (.inl .same) (.inr .same)} = none
 #guard diagnostic {bad with mode := .sharp, premise := one (.var 0)} = some .context
 #guard diagnostic {bad with mode := .sharp, premise := one (.incl y)} = some .context
@@ -66,6 +66,38 @@ private def localSplit : Split := {bad with
 #guard diagnostic {localSplit with boundary := none} = some (.split .overlap)
 #guard diagnostic {localSplit with premise := p, agreement := .boundary (.fst (.fst (.rows [0,1])))} = some (.split .overlap)
 
+-- A sharp probe may still have multiple Boolean factors at *one*
+-- auxiliary vertex. A directed point is a bit on a singleton probe.
+private def ord (k : Kind) (i j : Nat) :=
+  Formula.atom ⟨.le, k, .var i, .var j⟩
+private def total (k : Kind) : Split :=
+  ⟨[], [(.id,k),(.id,k)], .sharp, .top, .unitType,
+    arm (ord k 0 1), arm (ord k 1 0), .rows [0,1], .same, none⟩
+#guard diagnostic (total .two) = none
+#guard diagnostic (total .aux) = some (.split .coverage)
+example (c : Guard.Cert) : (verify 2 {total .aux with cover := c}).isOk = false := by
+  cases e : (verify 2 {total .aux with cover := c}).isOk with
+  | false => rfl
+  | true =>
+    have h := ((verify_sound e).auxiliary rfl).coverage V rfl
+    cases h
+
+private def joinOK := {bad with mode := .sharp, left := arm p, cover := .inl .same}
+#guard diagnostic joinOK = none
+private def weakened := {joinOK.left with domain := either, available := .snd (.rows [0,1])}
+#guard diagnostic {joinOK with left := weakened} = some (.split .left)
+#guard diagnostic {joinOK with left := arm (one y), right := weakened, cover := .inr .same} =
+  some (.split .right)
+#guard diagnostic {joinOK with mode := .id, left := {weakened with domain := .sharp either}} =
+  some (.split .left)
+private def sharpBoundary := {localSplit with
+  mode := .sharp
+  boundary := some {eqn with stage := .sharp}
+  agreement := .boundary (.fst (.fst (.rows [0,1])))}
+#guard diagnostic {sharpBoundary with premise := p} = some (.split .overlap)
+#guard diagnostic {sharpBoundary with agreement := .boundary (.fst (.fst .same))} = none
+
+#print axioms verify
 #print axioms certified
 #print axioms test_bit
 #print axioms sorted

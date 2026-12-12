@@ -470,6 +470,74 @@
         702,
         705
       ]
+    },
+    {
+      "id": "sharp-aux-order",
+      "checker": "postfix",
+      "mode": "off",
+      "source": {
+        "local": "cases/sharp-aux-order.rzk"
+      },
+      "expected": {
+        "outcome": "reject",
+        "code": "TypeErrorTopeNotSatisfied",
+        "line": 3
+      },
+      "issues": [
+        695,
+        702,
+        705
+      ]
+    },
+    {
+      "id": "sharp-directed-order",
+      "checker": "postfix",
+      "mode": "off",
+      "source": {
+        "local": "cases/sharp-directed-order.rzk"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        695,
+        702,
+        705
+      ]
+    },
+    {
+      "id": "sharp-join",
+      "checker": "postfix",
+      "mode": "off",
+      "source": {
+        "local": "cases/sharp-join.rzk"
+      },
+      "expected": {
+        "outcome": "reject",
+        "code": "TypeErrorTopeNotSatisfied",
+        "line": 4
+      },
+      "issues": [
+        695,
+        702,
+        705
+      ]
+    },
+    {
+      "id": "sharp-whole-join",
+      "checker": "postfix",
+      "mode": "off",
+      "source": {
+        "local": "cases/sharp-whole-join.rzk"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        695,
+        702,
+        705
+      ]
     }
   ]
 }

@@ -1,0 +1,4 @@
+#lang rzk-1
+#define join-cover (s : 2) (t : II)
+  : (k : 1 | (t ⊔ s) === 1_I) -> _# Unit
+  := \ _ -> mod _# (recOR((t ⊔ s) === 1_I |-> unit, 1_I === s |-> unit))
