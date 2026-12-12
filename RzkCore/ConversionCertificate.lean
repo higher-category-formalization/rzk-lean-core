@@ -36,6 +36,8 @@ inductive ConversionRule where
   | restrictCongr (A B a b : Expr) (left right : Tope) (level : Level)
       (forward backward : TopeCert)
   | lamCongr (A B a b : Expr) (dom cod : Level)
+  | fstCongr (A B p q : Expr)
+  | sndCongr (A B p q : Expr) (level : Level)
   | appCongrAt (A B f g a b : Expr) (level : Level)
   | appCongr (A B f g arg : Expr)
   | piEta (A B f g : Expr) (dom cod : Level)
@@ -190,6 +192,17 @@ def ConversionRule.plan (limits : UniverseLimits) (ctx : Context) : ConversionRu
       some ⟨.termEq ctx (.lam A a) (.lam A b) (.pi A B),
         [.isType ctx A l, .isType (ctx.withTerm A) B k, .termEq (ctx.withTerm A) a b B],
         fun ⟨hA, hB, e, _⟩ => .lamCongr hA hB e⟩
+  | .fstCongr A B p q =>
+      some ⟨.termEq ctx (.fst p) (.fst q) A, [.termEq ctx p q (.sigma A B)],
+        fun ⟨pairs, _⟩ => .fstCongr pairs⟩
+  | .sndCongr A B p q l =>
+      let left := B.substTerm ctx.cubes (.single (.fst p))
+      let right := B.substTerm ctx.cubes (.single (.fst q))
+      if stable : right = left ∨ left.transportTarget = true then
+        some ⟨.termEq ctx (.snd p) (.snd q) left,
+          [.termEq ctx p q (.sigma A B), .typeEq ctx right left l],
+          fun ⟨pairs, fibers, _⟩ => .sndCongr pairs fibers stable⟩
+      else none
   | .appCongrAt A B f g a b l =>
       let left := B.substTerm ctx.cubes (.single a)
       let right := B.substTerm ctx.cubes (.single b)

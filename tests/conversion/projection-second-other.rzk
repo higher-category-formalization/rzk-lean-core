@@ -1,0 +1,4 @@
+#lang rzk-1
+-- Unit eta identifies the first projections, so the second projections share a fiber.
+#def second-other (P : Unit → U) (f g : Unit → (Sigma (a : Unit), P a)) (x : Unit)
+  : second (f x) =_{P (first (f x))} second (g unit) := refl

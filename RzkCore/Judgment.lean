@@ -451,6 +451,19 @@ inductive Derivable (limits : UniverseLimits) : Judgment → Prop where
       Derivable limits (.isType (ctx.withTerm A) B k) →
       Derivable limits (.termEq (ctx.withTerm A) a b B) →
       Derivable limits (.termEq ctx (.lam A a) (.lam A b) (.pi A B))
+  | fstCongr {ctx : Context} {A B p q : Expr} :
+      Derivable limits (.termEq ctx p q (.sigma A B)) →
+      Derivable limits (.termEq ctx (.fst p) (.fst q) A)
+  /-- Compare second projections in the left fiber. The unchanged right
+  projection needs identical fibers or invariant transport. -/
+  | sndCongr {ctx : Context} {A B p q : Expr} {l : Level} :
+      Derivable limits (.termEq ctx p q (.sigma A B)) →
+      Derivable limits (.typeEq ctx (B.substTerm ctx.cubes (.single (.fst q)))
+        (B.substTerm ctx.cubes (.single (.fst p))) l) →
+      (B.substTerm ctx.cubes (.single (.fst q)) = B.substTerm ctx.cubes (.single (.fst p)) ∨
+        (B.substTerm ctx.cubes (.single (.fst p))).transportTarget = true) →
+      Derivable limits (.termEq ctx (.snd p) (.snd q)
+        (B.substTerm ctx.cubes (.single (.fst p))))
   /-- Compare applications in the left fiber. The right application is
   unchanged, so it must already inhabit that fiber or admit invariant
   transport into it. -/

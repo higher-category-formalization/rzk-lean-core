@@ -1,0 +1,5 @@
+#lang rzk-1
+#def first-neutral (A : U) (P : A → U) (f : Unit → (Sigma (a : A), P a)) (x : Unit)
+  : first (f x) =_{A} first (f unit) := refl
+#def second-neutral (A : U) (P : A → U) (f : Unit → (Sigma (a : A), P a)) (x : Unit)
+  : second (f x) =_{P (first (f x))} second (f unit) := refl
