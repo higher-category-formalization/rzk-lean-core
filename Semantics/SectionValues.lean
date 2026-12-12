@@ -1,4 +1,5 @@
 import Semantics.DependentValidity
+import Semantics.ImplicitCoercions
 
 /-!
 # Substitution and retyping at a common value
@@ -159,6 +160,19 @@ theorem Evaluates.lift (ev : I.Evaluates ctx G t r)
     (incl : I.values.Preserves (I.universes.universes.stack.liftCode (Γ := G.1) ij)) :
     I.Typed ctx G t B (I.universes.universes.liftCode I.comprehension ij a) :=
   ev.retype ha target (incl a)
+
+/-- The image under a #691 path is the section denoted at the target
+universe. This needs the target guard at the identity. In particular an
+empty target guard does not produce an ambient term. -/
+theorem Evaluates.path (ev : I.Evaluates ctx G t r)
+    {D F : Implicit.Object I.universes G.1} (p : Implicit.Path D F) (a : Implicit.Family D)
+    (total : F.guard (M.idSubst G.1))
+    (ha : I.Typed ctx G t A (a.get (M.idSubst G.1) (p.includeGuard _ total)))
+    (target : I.interpType ctx G B = some (I.universes.universes.stack.univCode F.level))
+    (incl : I.values.Preserves (I.universes.universes.stack.liftCode (Γ := G.1) p.le)) :
+    I.Typed ctx G t B ((p.map a).get (M.idSubst G.1) total) := by
+  rw [p.normal]
+  exact ev.lift p.le ha target incl
 
 /-- Reindexing the raw value of a lifted code agrees with first substituting
 at its original classifier and then using the chosen lift. -/
