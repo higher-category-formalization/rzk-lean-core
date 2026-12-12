@@ -16,10 +16,11 @@ open for comparison as the language grows.
 
 | Resolved judgment | Replay branch | Controls |
 | --- | --- | --- |
-| Ordinary contexts, scope, variables, stratified universes, Π, Σ, identity | `Rule.core` through `Verify.compile` at the instance valuation | Formation at the successor succeeds. A self-membership tree fails at its formation premise. The full Hurkens fixture runs on the two upstream baselines. |
+| Ordinary contexts, scope, variables, stratified universes, Π, Σ, identity | `Rule.core` through `Verify.compile` at the instance valuation | Formation at the successor succeeds. A self-membership tree fails at its formation premise. The full Hurkens fixture runs with safety off and in error mode on the release pin. |
 | Unit, ordinary let, Σ second-component conversion | `unitType`, `unit`, `letTerm`, `fstBeta`, `sndConvert` | Empty stack, missing extension and substitution in the typed body and transport to a nonconstant identity fiber |
 | Directed cubes, guarded Π, one boundary, binary covered split, empty elimination | Shared shape, restriction and split plans plus `recBot` | Empty versus inhabited context, wrong face on a conversion dependency |
 | [Ordinary pattern binders](../patterns/README.md) and [realized points](../realization/README.md) | `binder`, `shapePoint` | Projection order, a discarded subject, the point guard, constancy of a recursion family and collisions with earlier declarations |
+| [Resolved guarded matches](../realization/README.md#resolved-point-matches) | `shapeMatch` | Generic guarded method, exact earlier keys, proof versus conversion references, [specialization at the point](ShapeMatch.lean) |
 | [Finite face systems](../recor/README.md) and [restrictions](../restriction/README.md) | `faceList`, `facePairs`, `boundaries`, `restrictedCase`, `commonCase`, `boundaryChange` | Admission of live faces, coverage, overlap equations, branch-local pruning, repeated terms, weakening versus invariant comparison |
 | Explicit transformations | `adapt` | Restrictions, dependent function arguments, pair fibers at the transformed first component and [shape functions under the target guard](../shape/README.md) |
 | Subtyping and explicit coercion | `subRefl`, `subConv`, `forget`, `coerce` | Ordered premises and unchanged target checked separately |

@@ -52,9 +52,10 @@ provenance of these inputs still need separate checks in #708.
   each path, with transport for induction and an opaque computation
   law. `elaborateMatch` reports this boundary instead of dropping path
   constructors. Use the explicit #693 interface for those entries.
-  Modal matching is outside this pass (#702). General body elaboration,
-  anonymous methods, conversion, arbitrary scrutinees and integrated
-  certificates remain #705 and #708.
+  Modal matching is outside this pass (#702). The [guarded point replay](../realization/README.md#resolved-point-matches)
+  checks an explicit family and method by their earlier instance keys.
+  General body elaboration, anonymous methods, conversion, arbitrary
+  scrutinees and integrated indexed match certificates remain #705 and #708.
 
 ## Controls
 

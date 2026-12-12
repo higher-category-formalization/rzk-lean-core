@@ -461,40 +461,54 @@ structure Inputs (f : Formation L G J φ) where
   distinct : methodId ≠ familyId
   method : RealizedShape.Method f
 
-def goal (w : Inputs f) := Surface.app (.imported w.familyId) (.localName w.localName)
+private def motiveAt (familyId : DeclarationId) (localName : String) :=
+  Surface.app (.imported familyId) (.localName localName)
 
-structure Applied (w : Inputs f) (s : Match) where
+def goal (w : Inputs f) := motiveAt w.familyId w.localName
+
+/-- Resolve the written match before the derivations for the generic
+family and method are available to the certificate checker. -/
+structure Spine (owner : DeclarationId) (localName : String)
+    (familyId methodId : DeclarationId) (s : Match) where
   mode : s.mode = .id
-  subject : s.owner = w.owner ∧ s.subject = .localName w.localName
-  motive : s.into = some (.imported w.familyId) ∧
-    (s.expected = none ∨ s.expected = some (goal w))
+  subject : s.owner = owner ∧ s.subject = .localName localName
+  motive : s.into = some (.imported familyId) ∧
+    (s.expected = none ∨ s.expected = some (motiveAt familyId localName))
   arm : Arm
   only : s.arms = [arm]
-  constructor : arm.owner = w.owner ∧ arm.constructor = "point"
+  constructor : arm.owner = owner ∧ arm.constructor = "point"
   unary : arm.names.length = 1 ∧ "" ∉ arm.names ∧ "_" ∉ arm.names
-  body : arm.body = arm.applyAll w.methodId
+  body : arm.body = arm.applyAll methodId
 
-def compile (w : Inputs f) (s : Match) : Except Error (Applied w s) :=
+def checkSpine (owner : DeclarationId) (localName : String)
+    (familyId methodId : DeclarationId) (s : Match) :
+    Except Error (Spine owner localName familyId methodId s) :=
   if md : s.mode = .id then
-    if sub : s.owner = w.owner ∧ s.subject = .localName w.localName then
-      if fam : s.into = some (.imported w.familyId) ∧
-          (s.expected = none ∨ s.expected = some (goal w)) then
+    if sub : s.owner = owner ∧ s.subject = .localName localName then
+      if fam : s.into = some (.imported familyId) ∧
+          (s.expected = none ∨ s.expected = some (motiveAt familyId localName)) then
         match e : s.arms with
         | [] => .error ⟨s.site, .missing⟩
         | [a] =>
-          if c : a.owner = w.owner ∧ a.constructor = "point" then
+          if c : a.owner = owner ∧ a.constructor = "point" then
             if ar : a.names.length = 1 ∧ "" ∉ a.names ∧ "_" ∉ a.names then
-              if b : a.body = a.applyAll w.methodId then .ok ⟨md, sub, fam, a, e, c, ar, b⟩
+              if b : a.body = a.applyAll methodId then .ok ⟨md, sub, fam, a, e, c, ar, b⟩
               else .error ⟨a.bodySite, .argument⟩
             else .error ⟨a.site, .arity⟩
           else .error ⟨a.site, .foreign⟩
         | a :: b :: _ =>
-          if a.owner ≠ w.owner ∨ a.constructor ≠ "point" then .error ⟨a.site, .foreign⟩
-          else if b.owner ≠ w.owner ∨ b.constructor ≠ "point" then .error ⟨b.site, .foreign⟩
+          if a.owner ≠ owner ∨ a.constructor ≠ "point" then .error ⟨a.site, .foreign⟩
+          else if b.owner ≠ owner ∨ b.constructor ≠ "point" then .error ⟨b.site, .foreign⟩
           else .error ⟨b.site, .duplicate⟩
       else .error ⟨s.motiveSite, .motive⟩
     else .error ⟨s.subjectSite, .subject⟩
   else .error ⟨s.site, .unsupported⟩
+
+structure Applied (w : Inputs f) (s : Match) extends
+    Spine w.owner w.localName w.familyId w.methodId s
+
+def compile (w : Inputs f) (s : Match) : Except Error (Applied w s) :=
+  (checkSpine w.owner w.localName w.familyId w.methodId s).map Applied.mk
 
 def Applied.term {w : Inputs f} (_ : Applied w s) := w.method.apply w.value
 

@@ -23,3 +23,36 @@ rzk typecheck tests/realization/ordinary.rzk
 ```
 
 Run each of `badpoint.rzk` and `badmethod.rzk` separately with the same Rzk command. Each must fail with a guard entailment diagnostic. The Lean test excludes every certificate for the two goals via the horizontal interval, and exercises a dependent restriction family, both endpoint substitutions of the triangle, and an ordinary substitution that changes the body.
+
+## Resolved point matches
+
+[ShapeMatch](../../RzkCore/ShapeReplay.lean) checks an ordinary
+`match x into Family (point i ⇒ at-point i)` at a supplied point.
+The owner and assignment of the local subject to that point are resolved
+inputs. The generic family and method must be earlier declarations
+under the same cube and guard. The checker compares the imported
+identities in the match and the exact instance keys in its children.
+Replay also checks the judgments, bounds and order. An inline proof or
+another method with the same type cannot stand in for a named entry.
+
+The [Lean example](../full-verify/ShapeMatch.lean) needs the guard to
+type the generic method. Both the restriction in its type and its body
+depend on the cube variable. The typed application reports both
+references as proof dependencies. Its point computation reports them
+as conversion dependencies. Run it with
+
+```sh
+lake env lean -DwarningAsError=true tests/full-verify/ShapeMatch.lean
+```
+
+The [paired source control](match-valid.rzk) uses a dependent identity
+family. It also checks a neutral match against `ind-Shape`, which goes
+beyond the local point replay. On both pinned Rzk revisions
+[the wrong guarded argument](match-wrong-binder.rzk) fails during
+conversion at `i ≡ j` and [an unguarded argument](match-unguarded.rzk)
+fails at `Ends k`. The [foreign constructor](match-foreign.rzk) and
+[extra binder](match-arity.rzk) fail at branch selection and arity.
+The resolved Lean spine requires the exact bound argument syntactically.
+Both argument changes therefore fail that earlier check. Source
+resolution, general inference, neutral scrutinees and identification
+of the source family with its specialization remain separate obligations.
