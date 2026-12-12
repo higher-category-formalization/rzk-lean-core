@@ -3,6 +3,7 @@ import RzkCore.IndexedModal
 import RzkCore.MixedReplay
 import RzkCore.PointReplay
 import RzkCore.OrderedPaths
+import RzkCore.OrderedShape
 
 /-!
 # Ordinary and modal matches in one declaration prefix
@@ -24,6 +25,7 @@ variable {L : UniverseLimits}
 inductive Error where
   | locked (e : Locked.Error)
   | path (e : Paths.Error)
+  | shape (e : Shapes.Error)
   | signature | entry | locals | collision
   | pattern (e : Patterns.Error)
   deriving DecidableEq, Repr
@@ -124,6 +126,8 @@ inductive Command (L : UniverseLimits) where
   | useCubes (u : Locked.Use)
   | declareIndexed (b : IndexedModal.Block)
   | useIndexed (u : IndexedModal.Use)
+  | declareShape (b : Shapes.Block)
+  | useShape (u : Shapes.Use)
   | declarePath (b : Paths.Block)
   | usePath (u : Paths.Use)
   | «match» {d : Checked L} {P : Parameters d} (slot : Nat) (w : Patterns.Prefix P)
@@ -134,7 +138,8 @@ inductive Command (L : UniverseLimits) where
 def Command.erase : Command L → Option Mixed.Command
   | .declare b => some (.declare b)
   | .use u => some (.use u)
-  | .declarePath _ | .usePath _ | .match .. | .declareCubes _ | .useCubes _ | .declareIndexed _ | .useIndexed _ => none
+  | .declareShape _ | .useShape _ | .declarePath _ | .usePath _
+  | .match .. | .declareCubes _ | .useCubes _ | .declareIndexed _ | .useIndexed _ => none
   | .split s => some (.split s)
   | .compare tel t r A => some (.compare tel t r A)
 
@@ -146,6 +151,7 @@ def Reports : List (Command L) → Type
   | _ :: cs => Reports cs
 
 inductive Lookup where
+  | shape (owner : DeclarationId) (deps : List DeclarationUse × List DeclarationUse)
   | path (slot : Nat) (source entry : DeclarationId) (mode : PointData.Mode)
   | indexed (slot : Nat) (family : DeclarationId) (mode : Modal.Mode) (argument : Modal.Tm)
   | cubes (slot : Nat) (family : DeclarationId) (mode : Modal.Mode)
@@ -160,15 +166,16 @@ def lookups : (cs : List (Command L)) → Reports cs → List Lookup
   | .use u :: cs, rs => .modal u.index u.family u.mode :: lookups cs rs
   | .useCubes u :: cs, rs => .cubes u.index u.family u.mode :: lookups cs rs
   | .useIndexed u :: cs, rs => .indexed u.index u.family u.mode u.argument :: lookups cs rs
+  | .useShape u :: cs, rs => .shape u.request.owner u.dependencies :: lookups cs rs
   | .usePath u :: cs, rs =>
     .path u.index u.step.signature.data.source u.entry u.step.mode :: lookups cs rs
-  | .declarePath _ :: cs, rs
+  | .declareShape _ :: cs, rs | .declarePath _ :: cs, rs
   | .declareIndexed _ :: cs, rs | .declareCubes _ :: cs, rs | .declare _ :: cs, rs
   | .split _ :: cs, rs | .compare .. :: cs, rs => lookups cs rs
 
 def Lookup.modalFamily : Lookup → Option DeclarationId
   | .modal _ family _ => some family
-  | .point .. | .cubes .. | .indexed .. | .path .. => none
+  | .point .. | .cubes .. | .indexed .. | .path .. | .shape .. => none
 
 /-- The point slot numbering stays unchanged when other kinds are installed.
 Their names still occupy one shared namespace. -/
@@ -176,10 +183,11 @@ structure Extra (L : UniverseLimits) where
   cubes : CubeFields.Prefix L
   indexed : IndexedModal.Prefix L
   paths : Paths.Prefix
+  shape : Option (Shapes.Entry L)
 
 def Extra.separate (x : Extra L) (names : List String) :=
   CubeFields.separate x.cubes names && IndexedModal.separate x.indexed names &&
-    Paths.separate x.paths names
+    Paths.separate x.paths names && Shapes.separate x.shape names
 
 inductive CheckedAt : Locked.Prefix L → Extra L →
     (cs : List (Command L)) → Reports cs → Prop where
@@ -189,6 +197,12 @@ inductive CheckedAt : Locked.Prefix L → Extra L →
       CheckedAt p x (.declare b :: cs) rs
   | use {p} {x : Extra L} {u cs rs} : Locked.Applied p u → CheckedAt p x cs rs →
       CheckedAt p x (.use u :: cs) rs
+  | declareShape {p} {x : Extra L} {next b cs rs} : Shapes.install p x.shape b = .ok next →
+      x.separate RealizedShape.names → CheckedAt p {x with shape := some next} cs rs →
+      CheckedAt p x (.declareShape b :: cs) rs
+  | useShape {p : Locked.Prefix L} {x : Extra L} {u cs rs} :
+      Shapes.Applied p.ordinary x.shape u → CheckedAt p x cs rs →
+      CheckedAt p x (.useShape u :: cs) rs
   | declarePath {p} {x : Extra L} {next b cs rs} : Paths.install p x.paths b = some next →
       x.separate b.signature.names → CheckedAt p {x with paths := next} cs rs →
       CheckedAt p x (.declarePath b :: cs) rs
@@ -212,13 +226,13 @@ inductive CheckedAt : Locked.Prefix L → Extra L →
   | compare {p} {x : Extra L} {tel t r A cs rs} : Locked.compareAt L.height tel t r A →
       CheckedAt p x cs rs → CheckedAt p x (.compare tel t r A :: cs) rs
 
-abbrev WithCubes (p : Locked.Prefix L) (cubes : CubeFields.Prefix L) := CheckedAt p ⟨cubes, [], []⟩
+abbrev WithCubes (p : Locked.Prefix L) (cubes : CubeFields.Prefix L) := CheckedAt p ⟨cubes, [], [], none⟩
 
 abbrev OrderedAt (p : Locked.Prefix L) := WithCubes p []
 
 variable {p : Locked.Prefix L} {cs : List (Command L)} {rs : Reports cs}
 
-/-- Removing ordinary matches, cube, indexed and path commands leaves the modal point lookups
+/-- Removing ordinary matches, non-point commands leaves the modal point lookups
 of the remaining commands, including repeated uses. -/
 theorem modalDependencies (cs : List (Command L)) (rs : Reports cs) :
     (lookups cs rs).filterMap Lookup.modalFamily =
@@ -229,7 +243,8 @@ theorem modalDependencies (cs : List (Command L)) (rs : Reports cs) :
     cases c with
     | «match» => exact ih rs.2
     | use u => exact congrArg (List.cons u.family) (ih rs)
-    | declare | declareCubes | useCubes | declareIndexed | useIndexed | declarePath | usePath | split | compare => exact ih rs
+    | declare | declareCubes | useCubes | declareIndexed | useIndexed | declarePath | usePath
+    | declareShape | useShape | split | compare => exact ih rs
 
 abbrev CubeUse := Nat × DeclarationId × Modal.Mode
 
@@ -251,7 +266,8 @@ theorem cubeDependencies (cs : List (Command L)) (rs : Reports cs) :
     cases c with
     | «match» => exact ih rs.2
     | useCubes u => exact congrArg (List.cons (u.index, u.family, u.mode)) (ih rs)
-    | declare | declareCubes | use | declareIndexed | useIndexed | declarePath | usePath | split | compare => exact ih rs
+    | declare | declareCubes | use | declareIndexed | useIndexed | declarePath | usePath
+    | declareShape | useShape | split | compare => exact ih rs
 
 abbrev IndexedUse := Nat × DeclarationId × Modal.Mode × Modal.Tm
 
@@ -271,7 +287,8 @@ theorem indexedDependencies (cs : List (Command L)) (rs : Reports cs) :
     cases c with
     | «match» => exact ih rs.2
     | useIndexed u => exact congrArg (List.cons (u.index, u.family, u.mode, u.argument)) (ih rs)
-    | declare | use | declareCubes | useCubes | declareIndexed | declarePath | usePath | split | compare => exact ih rs
+    | declare | use | declareCubes | useCubes | declareIndexed | declarePath | usePath
+    | declareShape | useShape | split | compare => exact ih rs
 
 abbrev PathUse := Nat × DeclarationId × DeclarationId × PointData.Mode
 
@@ -293,7 +310,48 @@ theorem pathDependencies (cs : List (Command L)) (rs : Reports cs) :
     | usePath u =>
       exact congrArg (List.cons (u.index, u.step.signature.data.source, u.entry, u.step.mode)) (ih rs)
     | declare | use | declareCubes | useCubes | declareIndexed | useIndexed
-    | declarePath | split | compare => exact ih rs
+    | declarePath
+    | declareShape | useShape | split | compare => exact ih rs
+
+abbrev ShapeUse := DeclarationId × List DeclarationUse × List DeclarationUse
+
+def Lookup.shapeUse : Lookup → Option ShapeUse
+  | .shape owner deps => some (owner, deps)
+  | _ => none
+
+def Command.shapeUse : Command L → Option ShapeUse
+  | .useShape u => some (u.request.owner, u.dependencies)
+  | _ => none
+
+theorem shapeDependencies (cs : List (Command L)) (rs : Reports cs) :
+    (lookups cs rs).filterMap Lookup.shapeUse = cs.filterMap Command.shapeUse := by
+  induction cs with
+  | nil => rfl
+  | cons c cs ih =>
+    cases c with
+    | «match» => exact ih rs.2
+    | useShape u => exact congrArg (List.cons (u.request.owner, u.dependencies)) (ih rs)
+    | declare | use | declareCubes | useCubes | declareIndexed | useIndexed
+    | declarePath | usePath | declareShape | split | compare => exact ih rs
+
+theorem CheckedAt.shapeTerms {x} (ok : CheckedAt p x cs rs)
+    (history : ∀ d ∈ p.ordinary, Proven d) (u : Shapes.Use) (mem : Command.useShape u ∈ cs) :
+    Derivable (Shapes.bounds L) u.goal := by
+  induction ok with
+  | nil => cases mem
+  | declare h _ _ ih =>
+    obtain ⟨_, _, _, _, rfl, _⟩ := Locked.installed h
+    exact ih history (by simpa using mem)
+  | use _ _ ih | «match» _ _ _ ih | compare _ _ ih | split _ _ ih
+  | declareCubes _ _ _ ih | useCubes _ _ ih
+  | declareIndexed _ _ _ ih | useIndexed _ _ ih
+  | declareShape _ _ _ ih | declarePath _ _ _ ih | usePath _ _ ih =>
+    exact ih history (by simpa using mem)
+  | useShape a _ ih =>
+    simp only [List.mem_cons, Command.useShape.injEq] at mem
+    rcases mem with rfl | tail
+    · exact a.typed history
+    · exact ih history tail
 
 /-- Every submitted witness in an accepted stream inhabits the specialized law. -/
 theorem CheckedAt.pathTerms {x} (ok : CheckedAt p x cs rs) (u : Paths.Use)
@@ -304,6 +362,7 @@ theorem CheckedAt.pathTerms {x} (ok : CheckedAt p x cs rs) (u : Paths.Use)
   | declare _ _ _ ih | use _ _ ih | «match» _ _ _ ih | compare _ _ ih | split _ _ ih
   | declareCubes _ _ _ ih | useCubes _ _ ih
   | declareIndexed _ _ _ ih | useIndexed _ _ ih
+  | declareShape _ _ _ ih | useShape _ _ ih
   | declarePath _ _ _ ih => exact ih (by simpa using mem)
   | usePath a _ ih =>
     simp only [List.mem_cons, Command.usePath.injEq] at mem
@@ -311,7 +370,7 @@ theorem CheckedAt.pathTerms {x} (ok : CheckedAt p x cs rs) (u : Paths.Use)
     · exact a.derivable
     · exact ih tail
 
-/-- Erase ordinary matches, cube, indexed and path commands. Every modal point lookup retains its
+/-- Erase ordinary matches, non-point commands. Every modal point lookup retains its
 position in the installed prefix, including after earlier uses. -/
 theorem CheckedAt.project {x} (ok : CheckedAt p x cs rs) :
     Locked.Checked p ((cs.filterMap Command.erase).map Mixed.Command.lower)
@@ -322,6 +381,7 @@ theorem CheckedAt.project {x} (ok : CheckedAt p x cs rs) :
   | use h _ ih => exact .use h ih
   | «match» _ _ _ ih | declareCubes _ _ _ ih | useCubes _ _ ih
   | declareIndexed _ _ _ ih | useIndexed _ _ ih
+  | declareShape _ _ _ ih | useShape _ _ ih
   | declarePath _ _ _ ih | usePath _ _ ih => exact ih
   | split h _ ih =>
     obtain ⟨_, valid⟩ := h.checked
@@ -337,6 +397,7 @@ theorem CheckedAt.splits {x} (ok : CheckedAt p x cs rs) (a : Mixed.Split)
   | declare _ _ _ ih | use _ _ ih | «match» _ _ _ ih | compare _ _ ih
   | declareCubes _ _ _ ih | useCubes _ _ ih
   | declareIndexed _ _ _ ih | useIndexed _ _ ih
+  | declareShape _ _ _ ih | useShape _ _ ih
   | declarePath _ _ _ ih | usePath _ _ ih =>
     exact ih (by simpa using mem)
   | split h _ ih =>
@@ -370,6 +431,18 @@ def executeAt (p : Locked.Prefix L) (x : Extra L) :
         let tail ← executeAt q x cs
         return ⟨tail.val, .declare ok sep tail.property⟩
       else throw .collision
+  | .declareShape b :: cs => do
+    match ok : Shapes.install p x.shape b with
+    | .error e => throw (.shape e)
+    | .ok next =>
+      if sep : x.separate RealizedShape.names then
+        let tail ← executeAt p {x with shape := some next} cs
+        return ⟨tail.val, .declareShape ok sep tail.property⟩
+      else throw .collision
+  | .useShape u :: cs => do
+    let a ← (Shapes.applyAt p.ordinary x.shape u).mapError Error.shape
+    let tail ← executeAt p x cs
+    return ⟨tail.val, .useShape a.down tail.property⟩
   | .declarePath b :: cs => do
     match ok : Paths.install p x.paths b with
     | none => throw (.locked .invalidBlock)
@@ -427,7 +500,7 @@ def executeAt (p : Locked.Prefix L) (x : Extra L) :
     else throw (.locked .comparison)
 
 def executeWith (p : Locked.Prefix L) (cubes : CubeFields.Prefix L) (cs : List (Command L)) :
-    Except Error {rs // WithCubes p cubes cs rs} := executeAt p ⟨cubes, [], []⟩ cs
+    Except Error {rs // WithCubes p cubes cs rs} := executeAt p ⟨cubes, [], [], none⟩ cs
 
 def execute (p : Locked.Prefix L) (cs : List (Command L)) :
     Except Error {rs // OrderedAt p cs rs} := executeWith p [] cs
@@ -458,5 +531,9 @@ theorem run_sound {inputs ds} (ok : run inputs cs = .ok (ds, rs)) : Sound inputs
       cases ok
       have valid := FullVerify.run_sound e
       exact ⟨e, valid.1, fun d hd => ⟨valid.2 d hd, closed_sound e d hd⟩, result.property⟩
+
+theorem Sound.shapeTerms {inputs ds} (ok : Sound inputs cs ds rs)
+    (u : Shapes.Use) (mem : Command.useShape u ∈ cs) : Derivable (Shapes.bounds L) u.goal :=
+  ok.ordered.shapeTerms (fun d hd => (ok.proven d hd).2) u mem
 
 end RzkCore.FullVerify.Ordered

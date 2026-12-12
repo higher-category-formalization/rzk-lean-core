@@ -56,3 +56,29 @@ The resolved Lean spine requires the exact bound argument syntactically.
 Both argument changes therefore fail that earlier check. Source
 resolution, general inference, neutral scrutinees and identification
 of the source family with its specialization remain separate obligations.
+
+## Ordered Shape declaration
+
+[OrderedShape](../../RzkCore/OrderedShape.lean) installs one Shape
+declaration in an ordered stream. Its owner, context, cube and guard
+are fixed at installation. The context proof is closed against named
+assumptions and references. The ordinary declaration history, point,
+cube, indexed and path blocks share the reserved names. Only an
+ordinary match at a supplied point is checked here.
+
+An application needs two earlier judgments under the generic guard.
+Both keys, including the full finite level valuation and height, and
+both judgments must agree. The limits use the same zero extension
+outside the declared arity as ordinary schema instances.
+`Shapes.bounds_agree` proves agreement at every in-scope variable.
+`Ordered.Sound.shapeTerms` discharges the two references from the
+validated ordinary history and recovers the bounded judgment of
+each match. In each lookup the family precedes the method. Typing
+charges both to proof and computation charges both to conversion.
+Intervening declarations preserve the order of repeated uses.
+
+Both Rzk pins accept [the ordered example](install-ordered-match.rzk)
+and reject [a different computed mark](install-compute-wrong-mark.rzk).
+In the corrected profile the declaration also reserves the singleton
+sharp eliminators. The release leaves these names free. The paired
+controls distinguish reserving a name from replaying a modal match.

@@ -1,0 +1,10 @@
+#lang rzk-1
+#data sharp-Shapes := earlier
+#data Shape (I : CUBE) (φ : I → TOPE) := point (i : φ)
+#data op-Shapes := later
+#data Ticket := rec-b-Shapes
+#def Face : 2 → TOPE := \ i → i ≡ 0₂
+#check rec-b-Shape 2 Face Unit (\ i → unit) (point 2 Face 0₂) : Unit
+#check rec-sharp-Shapes Unit unit earlier : Unit
+#check rec-op-Shapes Unit unit later : Unit
+#check rec-b-Shapes : Ticket
