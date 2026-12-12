@@ -9,6 +9,14 @@ of the type traces at each assignment, with no additional model hypothesis.
 [Hub #816](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/816)
 adds two typed product comparisons. The resulting 71-rule theorem has the
 extra `ProductComparison` hypothesis below.
+[Hub #825](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/825)
+extends the count to 75. The four added comparisons use the same model
+contract. Guarded application reuses sortedness, the guard and `atVal`.
+A canonical forget has the value of its argument by `coerceVal`.
+Consequently it respects equality, fixes an element already typed in
+the ambient type, and reflects equality between members of one restriction.
+Only `restrictBoundary` identifies this value with the boundary datum,
+and that step requires entailment of the face.
 
 For any fixed `L : UniverseLimits`, `M : CCTTWithShapes` and
 `I : PartialInterpretation M L`, [Presentation.sound](CoreSoundness.lean)

@@ -391,6 +391,37 @@ theorem fundamental (E : Evaluation D L) (R : D.Laws L.height)
     rw [E.prodVal] at u v
     exact C.shape hA.1.2 ⟨E.shapeFamily ρ A, fun _ hx => hA.2 (E.guard s hx)⟩ u v
       (C.applyCube (f := f) (g := g) (J := J) (φ := φ) e.2 s)
+  | shapeAppCongr sorted _ h e =>
+    constructor
+    · intro ρ s
+      have f := e.1 s
+      rw [E.prodVal] at f
+      rw [E.atVal, E.cubeSub]
+      exact R.applyShape f ⟨E.sorted s sorted, (E.guardSub ρ sorted _).mp (E.entails s h)⟩
+    · intro ρ s
+      rw [E.atVal, E.atVal, e.2 s]
+  | forgetCongr _ _ _ _ _ e =>
+    constructor
+    · intro ρ s
+      have h := e.1 s
+      rw [E.restrictVal] at h
+      rw [E.coerceVal]
+      exact (R.restrictMem.mp h).1
+    · intro ρ s
+      rw [E.coerceVal, E.coerceVal, e.2 s]
+  | forgetIntro _ _ _ _ _ _ _ ht =>
+    constructor
+    · intro ρ s
+      rw [E.coerceVal]
+      exact ht s
+    · intro ρ _
+      rw [E.coerceVal]
+  | restrictExt _ _ _ _ _ _ _ ht _ e =>
+    refine ⟨ht, ?_⟩
+    intro ρ s
+    have h := e.2 s
+    rw [E.coerceVal, E.coerceVal] at h
+    exact h
   | castCongr _ _ h e =>
     constructor
     · intro ρ s

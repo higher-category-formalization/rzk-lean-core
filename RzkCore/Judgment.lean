@@ -474,6 +474,38 @@ inductive Derivable (limits : UniverseLimits) : Judgment → Prop where
       Derivable limits (.termEq (ctx.withCubeGuard J φ)
         (f.atCubeVar J ctx.cubes) (g.atCubeVar J ctx.cubes) A) →
       Derivable limits (.termEq ctx f g (.shapePi J φ A))
+  /-- Equal guarded functions agree at a common sorted point satisfying their guard. -/
+  | shapeAppCongr {ctx : Context} {J : Cube} {guard : Tope} {A f g : Expr} {arg : CubeTerm}
+      (sorted : CubeTyping ctx.cubes arg J) :
+      Derivable limits (.termEq ctx f g (.shapePi J guard A)) →
+      TopeEntails ctx.cubes ctx.topes (guard.subst (CubeSubst.single sorted)) →
+      Derivable limits (.termEq ctx (.shapeApp f arg) (.shapeApp g arg)
+        (A.substCube (CubeSubst.single sorted)))
+  /-- Canonical forgetting respects equality in the same restriction. -/
+  | forgetCongr {ctx : Context} {A a t u : Expr} {φ : Tope} {l : Level} :
+      Derivable limits (.isType ctx A l) →
+      Derivable limits (.isType ctx (.restrict A φ a) l) →
+      Derivable limits (.termEq ctx t u (.restrict A φ a)) →
+      Derivable limits (.termEq ctx
+        (.coerce (.lam (.restrict A φ a) (.var 0)) A t)
+        (.coerce (.lam (.restrict A φ a) (.var 0)) A u) A)
+  /-- A section already typed in the ambient type is unchanged by forgetting. -/
+  | forgetIntro {ctx : Context} {A a t : Expr} {φ : Tope} {l : Level} :
+      Derivable limits (.isType ctx A l) →
+      Derivable limits (.isType ctx (.restrict A φ a) l) →
+      Derivable limits (.hasType ctx t (.restrict A φ a)) →
+      Derivable limits (.hasType ctx t A) →
+      Derivable limits (.termEq ctx (.coerce (.lam (.restrict A φ a) (.var 0)) A t) t A)
+  /-- Forgetting detects equality between two members of this very restriction. -/
+  | restrictExt {ctx : Context} {A a t u : Expr} {φ : Tope} {l : Level} :
+      Derivable limits (.isType ctx A l) →
+      Derivable limits (.isType ctx (.restrict A φ a) l) →
+      Derivable limits (.hasType ctx t (.restrict A φ a)) →
+      Derivable limits (.hasType ctx u (.restrict A φ a)) →
+      Derivable limits (.termEq ctx
+        (.coerce (.lam (.restrict A φ a) (.var 0)) A t)
+        (.coerce (.lam (.restrict A φ a) (.var 0)) A u) A) →
+      Derivable limits (.termEq ctx t u (.restrict A φ a))
   | castCongr {ctx : Context} {A B a b : Expr} {l : Level} :
       Derivable limits (.typeEq ctx A B l) → Derivable limits (.termEq ctx a b A) →
       Derivable limits (.termEq ctx
