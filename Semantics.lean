@@ -10,6 +10,7 @@ import Semantics.Examples.FiniteUniverses
 import Semantics.Bisimplicial
 import Semantics.ShapeContexts
 import Semantics.Examples.HorizontalInterval
+import Semantics.Examples.FaceAdmission
 import Semantics.Restriction
 import Semantics.BoundaryValidity
 import Semantics.Examples.BoundaryFamilies
