@@ -119,15 +119,28 @@ do not establish a concrete semantics for modal terms or completeness
 of the guard solver. Arbitrary term formation across fragments, paths
 and general source-level boundary elaboration remain open.
 
-At sharp, singleton Boolean enumeration alone would make every two
-auxiliary points comparable. The four sharp order and join fixtures in
-the runner compare the pinned checker with the additional obligation in
-`Valid.auxiliary`. If any coordinate is auxiliary, replay the same
-certificates with arbitrary Boolean factors representing one vertex.
-Explicit sharp at that vertex leaves the vertex unchanged. Each
-comparison must hold across all its factors. Coverage, both domains and
-boundary conversion still need a uniform choice. This check can reject
-some valid mixed inputs because it also lets directed coordinates vary
-across factors and requires the same evidence twice. The lower-level
+Singleton Boolean enumeration alone would make every two auxiliary
+points comparable and every directed point an endpoint. For every
+input, `Valid.vertex` replays the certificates at one vertex with
+arbitrary Boolean factors. Directed coordinates form a chain in the
+product order. Flat coordinates of either sort satisfy the endpoint
+axiom. Coverage has special cases for the two opposite directed
+comparisons and for a flat point's two endpoints. Domains and local
+equations still need a uniform choice. Structural agreement requires
+actual equality of the arm terms.
+
+Local hypotheses are introduced after the enclosing lock. A local
+sharp assumption cannot supply a plain comparison, even in a split
+already under sharp. `Valid.localUse` rechecks coverage, each domain
+and overlap after weakening explicit sharp subformulas of the premise
+and the two faces to truth wherever they are used as hypotheses.
+This happens before translating atoms, so their internal comparison
+tests are preserved. The paired hidden/local fixtures check all three
+uses against the pinned Rzk checker.
+
+The combined check is conservative. In particular, reusing a sharp
+assumption for a new sharp goal can require a separate change of
+context that this local replay does not implement. Other valid inputs
+may need different certificates for different checks. The lower-level
 `Locked.splitAt` proves the original row-relative judgment alone.
 Use `Mixed.verify` for the combined checks.

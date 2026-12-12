@@ -295,8 +295,29 @@ def Across (p q : Guard) := ∀ V, p.holds V → q.holds V
 private theorem across {p q c} (ok : Guard.replay false p q c) : Across p q :=
   fun V => Guard.replay_sound ok V (by intro e; contradiction)
 
-def Split.onOverlap (s : Split) : Guard :=
-  .both (.both s.premise.atVertex s.left.face.atVertex) s.right.face.atVertex
+/-- Local assumptions are introduced *after* the enclosing lock.
+Forget each explicit sharp hypothesis before using it for a plain
+consequence. This acts on source formulas before atom translation.
+In particular the internal universal comparison test remains intact. -/
+def Formula.localHyp : Formula → Guard
+  | .top => .top
+  | .bot => .bot
+  | .atom a => a.guard
+  | .both p q => .both p.localHyp q.localHyp
+  | .either p q => .either p.localHyp q.localHyp
+  | .sharp _ => .top
+
+theorem Formula.weaken (p : Formula) : Across p.atVertex p.localHyp := by
+  intro V
+  induction p with
+  | top | bot | atom => exact id
+  | sharp => exact fun _ => rfl
+  | both _ _ a b | either _ _ a b =>
+    simp only [atVertex, localHyp, Guard.holds, Bool.and_eq_true, Bool.or_eq_true]
+    grind
+
+def Split.onOverlap (s : Split) (view : Formula → Guard) : Guard :=
+  .both (.both (view s.premise) (view s.left.face)) (view s.right.face)
 
 def ordered (i j : Nat) : Formula := .atom ⟨.le, .two, .var i, .var j⟩
 def endpoint (k : Kind) (i : Nat) (b : Bool) : Formula :=
@@ -336,17 +357,17 @@ private def coverAtVertex (cs : Cubes) (p : Guard) (l r : Formula) (c : Guard.Ce
     else throw (.split .coverage)
   | _, _ => throw (.split .coverage)
 
-structure Uniform (s : Split) : Prop where
-  coverage : VertexCover s.cubes s.premise.atVertex s.left.face s.right.face
-  left : Across (.both s.premise.atVertex s.left.face.atVertex) s.left.domain.atVertex
-  right : Across (.both s.premise.atVertex s.right.face.atVertex) s.right.domain.atVertex
+structure Uniform (s : Split) (view : Formula → Guard) : Prop where
+  coverage : VertexCover s.cubes (view s.premise) s.left.face s.right.face
+  left : Across (.both (view s.premise) (view s.left.face)) s.left.domain.atVertex
+  right : Across (.both (view s.premise) (view s.right.face)) s.right.domain.atVertex
   agreement : s.left.term = s.right.term ∨ ∃ b, s.boundary = some b ∧
-    Across s.onOverlap (.either b.first.atVertex b.second.atVertex)
+    Across (s.onOverlap view) (.either b.first.atVertex b.second.atVertex)
 
-private def uniform (s : Split) : Except Locked.Error (PLift (Uniform s)) := do
-  let p := s.premise.atVertex
-  let l := s.left.face.atVertex
-  let r := s.right.face.atVertex
+private def uniform (s : Split) (view : Formula → Guard) : Except Locked.Error (PLift (Uniform s view)) := do
+  let p := view s.premise
+  let l := view s.left.face
+  let r := view s.right.face
   let cover ← coverAtVertex s.cubes p s.left.face s.right.face s.cover
   if left : Guard.replay false (.both p l) s.left.domain.atVertex s.left.available then
     if right : Guard.replay false (.both p r) s.right.domain.atVertex s.right.available then
@@ -359,7 +380,7 @@ private def uniform (s : Split) : Except Locked.Error (PLift (Uniform s)) := do
         match eq : s.boundary with
         | none => throw (.split .overlap)
         | some b =>
-          if ok : Guard.replay false s.onOverlap (.either b.first.atVertex b.second.atVertex) cert then
+          if ok : Guard.replay false (s.onOverlap view) (.either b.first.atVertex b.second.atVertex) cert then
             return ⟨cover.down, across left, across right, .inr ⟨b, eq, across ok⟩⟩
           else throw (.split .overlap)
     else throw (.split .right)
@@ -369,14 +390,16 @@ structure Valid (h : Nat) (s : Split) : Prop where
   accessible : ∀ p ∈ s.forms, p.access (Layer.lock (layer s.cubes) s.mode) = true
   typed : ∀ p ∈ s.forms, p.typed (s.cubes.map Prod.snd)
   checked : ∃ Γ, Locked.SplitAt h s.lower Γ
-  vertex : Uniform s
+  vertex : Uniform s Formula.atVertex
+  localUse : Uniform s Formula.localHyp
 
 def verify (h : Nat) (s : Split) : Except Locked.Error (PLift (Valid h s)) := do
   if a : s.access then
     let checked ← Locked.splitAt h s.lower
     have all := List.all_eq_true.mp a
-    let u ← uniform s
-    return ⟨all, fun p hp => Formula.scoped (all p hp), checked.down, u.down⟩
+    let u ← uniform s Formula.atVertex
+    let v ← uniform s Formula.localHyp
+    return ⟨all, fun p hp => Formula.scoped (all p hp), checked.down, u.down, v.down⟩
   else throw .context
 
 theorem verify_sound {h s} (ok : (verify h s).isOk) : Valid h s := by
@@ -413,7 +436,7 @@ theorem Valid.overlap {h s} (ok : Valid h s) {V : List Row} (i : Guard.Inside s.
 
 /-- Factorwise agreement at a single vertex uses the same scoped
 boundary as the locked judgment, including the two actual terms. -/
-theorem Valid.vertexOverlap {h s} (ok : Valid h s) {V : List Row} (p : s.onOverlap.holds V) :
+theorem Valid.vertexOverlap {h s} (ok : Valid h s) {V : List Row} (p : (s.onOverlap Formula.atVertex).holds V) :
     s.left.term = s.right.term ∨ ∃ b, s.boundary = some b ∧ b.stage = s.mode ∧
       s.left.term = b.lhs ∧ s.right.term = b.rhs ∧
       (b.first.atVertex.holds V ∨ b.second.atVertex.holds V) := by

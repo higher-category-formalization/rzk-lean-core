@@ -132,6 +132,46 @@ example : ¬Valid 2 {sharpBoundary with premise := p, agreement := .same} := by
   · cases Option.some.inj present
     rcases h with l|r <;> contradiction
 
+-- A local sharp hypothesis is introduced *after* the enclosing lock.
+private def mix := Formula.atom ⟨.eq,.aux,.sup y x,.bot .aux⟩
+private def tip := endpoint .two 0 false
+private def recover := {bad with
+  premise := mix
+  left := arm mix
+  right := arm tip
+  cover := .inl (.rows [0,1])}
+#guard diagnostic recover = none
+#guard diagnostic {recover with premise := .sharp mix} = some (.split .coverage)
+#guard diagnostic {recover with
+  premise := .both .top (.sharp mix)
+  cover := .inl (.snd (.rows [0,1]))} = some (.split .coverage)
+#guard diagnostic {recover with premise := .sharp .bot} = some (.split .coverage)
+
+private def useFace (m : Mode) (f : Formula) : Split :=
+  {bad with
+    mode := m
+    cubes := [(.flat,.two),(.flat,.aux)]
+    premise := .top
+    left := arm .top
+    right := ⟨f,tip,.unit,.snd (.rows [0])⟩
+    cover := .inl .same}
+
+private def agreeFace (m : Mode) (f : Formula) : Split :=
+  {useFace m f with
+    locals := [(.flat,.var 1),(.flat,.var 0),(.flat,.univ 0)]
+    target := .var 2
+    left := ⟨.top,.top,.var 1,.snd .same⟩
+    right := ⟨f,.top,.var 0,.fst .same⟩
+    agreement := .boundary (.snd (.inl (.rows [0])))
+    boundary := some ⟨m,.var 1,.var 0,tip,endpoint .aux 1 false⟩}
+
+#guard [Mode.id,.sharp,.flat,.op].all fun m =>
+  diagnostic (useFace m tip) == none &&
+  diagnostic (useFace m (.sharp tip)) == some (.split .right) &&
+  diagnostic (agreeFace m tip) == none &&
+  diagnostic (agreeFace m (.sharp tip)) == some (.split .overlap)
+
+#print axioms Formula.weaken
 #print axioms Valid.vertexOverlap
 #print axioms verify
 #print axioms certified

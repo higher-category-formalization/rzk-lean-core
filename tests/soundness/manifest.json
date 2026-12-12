@@ -624,6 +624,108 @@
         702,
         705
       ]
+    },
+    {
+      "id": "sharp-hidden-premise",
+      "checker": "postfix",
+      "mode": "off",
+      "source": {
+        "local": "cases/sharp-hidden-premise.rzk"
+      },
+      "expected": {
+        "outcome": "reject",
+        "code": "TypeErrorTopeNotSatisfied",
+        "line": 4
+      },
+      "issues": [
+        695,
+        702,
+        705
+      ]
+    },
+    {
+      "id": "sharp-local-premise",
+      "checker": "postfix",
+      "mode": "off",
+      "source": {
+        "local": "cases/sharp-local-premise.rzk"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        695,
+        702,
+        705
+      ]
+    },
+    {
+      "id": "sharp-hidden-domain",
+      "checker": "postfix",
+      "mode": "off",
+      "source": {
+        "local": "cases/sharp-hidden-domain.rzk"
+      },
+      "expected": {
+        "outcome": "reject",
+        "code": "TypeErrorTopeNotSatisfied",
+        "line": 3
+      },
+      "issues": [
+        695,
+        702,
+        705
+      ]
+    },
+    {
+      "id": "sharp-local-domain",
+      "checker": "postfix",
+      "mode": "off",
+      "source": {
+        "local": "cases/sharp-local-domain.rzk"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        695,
+        702,
+        705
+      ]
+    },
+    {
+      "id": "sharp-hidden-agreement",
+      "checker": "postfix",
+      "mode": "off",
+      "source": {
+        "local": "cases/sharp-hidden-agreement.rzk"
+      },
+      "expected": {
+        "outcome": "reject",
+        "code": "TypeErrorUnifyTerms",
+        "line": 4
+      },
+      "issues": [
+        695,
+        702,
+        705
+      ]
+    },
+    {
+      "id": "sharp-local-agreement",
+      "checker": "postfix",
+      "mode": "off",
+      "source": {
+        "local": "cases/sharp-local-agreement.rzk"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        695,
+        702,
+        705
+      ]
     }
   ]
 }
