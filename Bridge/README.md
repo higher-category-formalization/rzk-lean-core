@@ -164,3 +164,28 @@ Reedy fibration. Classify this map at ν using charts chosen once at μ.
 The same table is recovered at every admissible higher level, including
 after substitution. The cardinal estimate and lifts do not require the
 extension hypothesis. Proving it remains open.
+
+## Finite stacks of selected universes
+
+`ordinalSplit μ` takes realized tables at μ as types and uses their
+canonical total spaces for context extension. Substitution acts on the
+base coordinate and preserves the label. Sections of a universe type
+are equivalent to maps to its classifier. Under this equivalence,
+reindexing precomposes and the universe type morphism postcomposes
+with the level inclusion.
+
+`OrdinalHierarchy.decoded` supplies `Semantics.DecodedUniverses` for
+any shape and restriction structure whose underlying split category
+is `ordinalSplit μ`. For a supplied finite height the inputs are
+infinite cardinals κᵢ with `2 ^ κᵢ < κⱼ` for every i < j,
+`2 ^ κᵢ < μ` even at the top, and `ExtendsSmallReedyDisplays κᵢ`
+at every level. This construction leaves existence of those extensions,
+the concrete shape and restriction structure and closure under type
+formers open.
+
+Run `lake env lean tests/OrdinalHierarchy.lean` from `Bridge`.
+At height two the test chooses ℵ₀ and the successor cardinal of
+2^ℵ₀, then takes the successor of the upper power set cardinal for μ.
+Under the two extension hypotheses it classifies the singleton family,
+lifts its code and reindexes it, and decodes the lower universe after
+substitution. There is no level in the stack above level one.
