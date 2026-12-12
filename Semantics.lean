@@ -16,3 +16,5 @@ import Semantics.ImplicitCoercions
 import Semantics.ShapeProducts
 import Semantics.TopeElimination
 import Semantics.Examples.GuardedProductsAndTopeElimination
+import Semantics.CoreSoundness
+import Semantics.Examples.CoreSoundness
