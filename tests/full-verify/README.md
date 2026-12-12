@@ -87,3 +87,34 @@ and conditional splits. General mixed term formation, cross-fragment
 conversion and arbitrary lists of boundaries remain open in #705.
 Source elaboration, upstream implementation verification and model
 soundness are separate obligations.
+
+## Mixed interval atoms in a local split
+
+```sh
+lake env lean -DwarningAsError=true tests/full-verify/Mixed.lean
+```
+
+`Mixed.verify` takes a resolved local split and the same explicit
+hypotheses as `Locked.splitAt`. Its ordered coordinates are directed
+or auxiliary. Meet, join, both endpoints and directed inclusion use the
+[interval rules](../lattice/README.md) at Rzk 0.11.4. The lock and
+uniformity conventions are those of [the corrected modal checks](../modal/README.md)
+at 575d5954. Terms are already oriented at the local stage. There is no
+implicit reindexing of an outer assumption across a lock.
+
+For a comparison, the operands must be accessible in the source context.
+Then the translation tests the comparison at every Boolean row of the
+probe. The internal sharp guard implements the universal row test.
+It cannot grant access to an otherwise hidden coordinate. A disjunction
+between formulas needs a single alternative valid on the entire probe.
+This distinction persists for arm domains and local equations on overlaps.
+The two-row example refutes every possible certificate for splitting a
+join equality into a uniform choice between the two operand equalities.
+
+`Mixed.certified` specializes an accepted lattice inequality or equality
+to the row model. Its conclusion concerns truth at those rows. Sorting
+and lock access for a split are enforced separately by `Mixed.verify`.
+The specialization excludes the directed cover rule. These comparisons
+do not establish a concrete semantics for modal terms or completeness
+of the guard solver. Arbitrary term formation across fragments, paths
+and general source-level boundary elaboration remain open.

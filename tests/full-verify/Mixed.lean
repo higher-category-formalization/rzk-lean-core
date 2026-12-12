@@ -1,0 +1,81 @@
+import RzkCore.MixedGuards
+
+open RzkCore.MixedInterval RzkCore.Modal
+
+namespace RzkCore.FullVerify.Mixed
+namespace Tests
+
+private def x := Term.incl (.var 0)
+private def y := Term.var 1
+private def one (t : Term) := Formula.atom ⟨.eq, .aux, t, .top .aux⟩
+private def p := one (.sup x y)
+private def either := Formula.either (one x) (one y)
+private def V : List Row := [fun i => i == 0, fun i => i == 1]
+#guard p.holds V
+#guard !either.holds V
+#guard p.guard.holds V
+#guard !either.guard.holds V
+#guard (Formula.sharp either).holds V
+private def arm (a : Formula) : Arm := ⟨a, a, .unit, .snd .same⟩
+private def bad : Split :=
+  ⟨[], [(.id,.two),(.id,.aux)], .id, p, .unitType,
+    arm (one x), arm (one y), .rows [0,1], .same, none⟩
+private def diagnostic (s : Split) :=
+  match verify 2 s with
+  | .error e => some e
+  | .ok _ => none
+#guard diagnostic bad = some (.split .coverage)
+#guard diagnostic {bad with mode := .sharp} = none
+#guard diagnostic {bad with premise := either, cover := .cases (.inl .same) (.inr .same)} = none
+#guard diagnostic {bad with mode := .sharp, premise := one (.var 0)} = some .context
+#guard diagnostic {bad with mode := .sharp, premise := one (.incl y)} = some .context
+#guard diagnostic {bad with mode := .sharp, premise := one (.var 2)} = some .context
+
+private def low := Formula.atom ⟨.le, .aux, .inf x y, x⟩
+private def cover : Split :=
+  {bad with premise := .top, left := arm low, right := arm .bot, cover := .inl (.rows [0,1])}
+#guard diagnostic cover = none
+#guard diagnostic {cover with mode := .op} = some .context
+#guard diagnostic {cover with mode := .op, cubes := [(.flat,.two), (.op,.aux)]} = none
+
+-- No choice of certificate can turn pointwise join into a uniform split.
+example (c : Guard.Cert) : (verify 2 {bad with cover := c}).isOk = false := by
+  cases e : (verify 2 {bad with cover := c}).isOk with
+  | false => rfl
+  | true =>
+    have h := (verify_sound e).covered (V := V) (by intro h; contradiction) rfl
+    rcases h with h|h <;> cases h.1
+
+private def meet := Atom.mk .le ⟨.aux, .inf x y, x⟩
+example (rows : List Row) : meet.guard.holds rows :=
+  certified (Γ := [.two, .aux]) (Φ := []) (c := .le (.infL .refl)) rfl (by simp)
+
+-- Local boundary conversion on the actual overlap.
+private def dep : Telescope := [(.id, .var 1), (.id, .var 0), (.id, .univ 0)]
+private def eqn : Boundary := ⟨.id, .var 0, .var 1, one x, one y⟩
+private def localSplit : Split := {bad with
+  locals := dep
+  premise := either
+  target := .var 2
+  left := ⟨.top,.top,.var 0,.snd .same⟩
+  right := ⟨.top,.top,.var 1,.snd .same⟩
+  cover := .inl (.rows [0,1])
+  agreement := .boundary (.fst (.fst .same))
+  boundary := some eqn}
+#guard diagnostic localSplit = none
+#guard diagnostic {localSplit with boundary := none} = some (.split .overlap)
+#guard diagnostic {localSplit with premise := p, agreement := .boundary (.fst (.fst (.rows [0,1])))} = some (.split .overlap)
+
+#print axioms certified
+#print axioms test_bit
+#print axioms sorted
+#print axioms Atom.holds
+#print axioms Formula.exact
+#print axioms Formula.scoped
+#print axioms verify_sound
+#print axioms Valid.covered
+#print axioms Valid.overlap
+
+end Tests
+
+end RzkCore.FullVerify.Mixed

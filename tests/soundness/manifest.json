@@ -454,6 +454,22 @@
       "issues": [
         705
       ]
+    },
+    {
+      "id": "mixed-interval-modal-split",
+      "checker": "lean",
+      "mode": "bounded",
+      "source": {
+        "local": "../full-verify/Mixed.lean"
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "issues": [
+        695,
+        702,
+        705
+      ]
     }
   ]
 }
