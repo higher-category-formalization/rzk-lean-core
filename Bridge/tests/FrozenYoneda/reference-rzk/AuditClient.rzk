@@ -1,0 +1,19 @@
+#lang rzk-1
+
+#def audit-forward-without-ext
+  ( A : U) ( a : A) ( C : A → U)
+  : ((z : A) → hom A a z → C z) → C a
+  := evid A a C
+
+#def audit-right-triangle-without-ext
+  ( A : U) ( s : is-segal A) ( a : A) ( C : A → U)
+  ( c : is-covariant A C) ( u : C a)
+  : (evid A a C) ((yon A s a C c) u) = u
+  := evid-yon A s a C c u
+
+#def audit-uniform-source-client
+  ( external-funext : FunExt)
+  ( A : U) ( s : is-segal A) ( a : A) ( C : A → U)
+  ( c : is-covariant A C)
+  : is-equiv ((z : A) → hom A a z → C z) (C a) (evid A a C)
+  := yoneda-lemma external-funext A s a C c
