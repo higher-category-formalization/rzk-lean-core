@@ -76,6 +76,8 @@ Experimental sources for [the evaluation transport](https://github.com/higher-ca
 
 - **QII** puts both QIH obligations into the C2a interface: exactly two typed substitutions from the same one-coordinate checked observation. It constructs both open maps, their entailed shape equalities and typed equalities on every ordinary variable. `fromFunctionality` consumes the existing #1738 workstream’s functionality for this single observation; it does not prove that premise.
 
+- **QIJ–QIL | Converse, restricted to an actual displayed lift.** QIJ computes three typed β-steps of `yon u x f` for arbitrary `u,x,f`. QIK consumes an actual `d : dhom_f(u,v)` rather than assuming an identity, and projects the contraction of `(v,d)` through J, including after arbitrary typed substitutions. QIL takes literal frozen `evid φ` and `φ x f` as endpoints, checks the variable replacement and the exact three applications of `yon`, and obtains `Id_{C x}(yon(evid φ) x f, φ x f)` **conditional on that displayed lift**. Neither its construction for a neutral `φ,f` nor a function-level converse is claimed.
+
 The modules were checked natively with warnings fatal against warmed, pinned imports; their axiom audits use only the standard Lean axioms. Independent review, whole-package default builds, general dependent Π semantics, checked mRsk proof transport, the comparison with other model conventions and integration remain separate gates.
 
 To reproduce on an initialized checkout with the pinned imports built, run the following from the repository root. Output belongs to a temporary directory, not the tracked tree.
@@ -85,7 +87,7 @@ cd Bridge
 lake env sh -eu -c '
   w=$(mktemp -d)
   export LEAN_PATH="$w:$LEAN_PATH"
-  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX QGZ QHA QHB QHC QHD QHE QHF QHG QHH QHI QHJ QHK QHL QHM QHN QHO QHP QHQ QHU QHV QHW QHX QHY QHZ QIA QIB QIC QID QIE QIF QIG QIH QII; do
+  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX QGZ QHA QHB QHC QHD QHE QHF QHG QHH QHI QHJ QHK QHL QHM QHN QHO QHP QHQ QHU QHV QHW QHX QHY QHZ QIA QIB QIC QID QIE QIF QIG QIH QII QIJ QIK QIL; do
     lean -DwarningAsError=true -o "$w/$name.olean" "tests/FrozenYoneda/$name.lean"
   done
 
