@@ -51,6 +51,9 @@ Experimental sources for [the evaluation transport](https://github.com/higher-ca
 | `QHP` | Conditional inverse comparison: a **specified simplicial** right triangle on a candidate inverse lifts to a strict section while preserving the exact projected homotopy; the candidate is the two-sided inverse in Ho(Spaces). No source transport interpretation is assumed or constructed. |
 | `QHQ` | On the walking-arrow fixture, two based 2-families agree on every vertex/edge probe, yet evaluation separates their homotopy classes **relative to the full boundary**. This is not a claim about absolute homotopy. |
 
+| `QHR` (optional #2309 overlay) | Choose the center of actual lifts `E₁ → X₁ ×[X₀] E₀` **strictly degenerate on the whole identity family**, without an assumed cleavage. Its endpoint lies over the target, and any other lift is coherently connected over the same pair. |
+| `QHS`, `QHT` (same overlay) | For the literal frozen application at a moving arrow, compare its dependent output with the center's endpoint. One homotopy over the varying target on **the entire simplicial parameter of pairs (u,f)** compares normalized covariant transport to the moving-arrow component of a true coherent inverse. This is the row-zero analytic analogue of source `yon`; the Rzk parser, unrestricted C1 Π/FunExt and a strictly coherent extension of the chosen row operation are not supplied. |
+
 The modules were checked natively with warnings fatal against warmed, pinned imports; their axiom audits use only the standard Lean axioms. Independent review, whole-package default builds, general dependent Π semantics, checked mRsk proof transport, the comparison with other model conventions and integration remain separate gates.
 
 To reproduce on an initialized checkout with the pinned imports built, run the following from the repository root. Output belongs to a temporary directory, not the tracked tree.
@@ -90,7 +93,9 @@ lake env sh -eu -c '
     test "$(git hash-object "$w/$mod.lean")" = "$pin"
     here=$(pwd)
     lean -R "$w" -DwarningAsError=true -o "$w/$mod.olean" "$w/$mod.lean"
-    lean -DwarningAsError=true -o "$w/QGY.olean" "$here/tests/FrozenYoneda/QGY.lean"
+    for name in QGY QHR QHS QHT; do
+      lean -DwarningAsError=true -o "$w/$name.olean" "$here/tests/FrozenYoneda/$name.lean"
+    done
   fi
 '
 ```
