@@ -17,6 +17,9 @@ Experimental sources for [the evaluation transport](https://github.com/higher-ca
 | QFV | Over Δ[n] at 0, any Reedy *left* coefficient has genuine evaluation with all-mono RLP, a strict section and a coherent deformation retraction over its fiber; in particular it is a categorical equivalence of simplicial sets. Arbitrary base/vertex with Reedy-trivial coefficient is a separate corollary. |
 | QFW | At the last vertex of a standard simplex, the actual representable is a point; the actual evaluation is a *strict isomorphism for every coefficient*, with no Reedy fibration hypothesis. |
 | QFX | On the literal frozen two-application source spine, prove the relative test-extension property, a normalized whole-fiber section, and categorical equivalence in the two established classes. This specializes the separately verified source comparison; it does not construct general Π semantics. |
+| QFY | The literal evaluation in the two QFX cases becomes invertible in the pinned Kan homotopy category (not a separate geometric-realization comparison). |
+| QFZ | For a concrete strict product coefficient, the tested fiber is the nerve of the one-object permutation group of Bool; it is Kan and a nonidentity automorphism survives in its homotopy category. Actual evaluation is strictly invertible. The strict product is not assumed Reedy left. |
+| QGA | A different coefficient construction, the coherent nerve of any Kan complex over a terminal bisimplicial base, **is** Reedy left (absolute vs relative restriction, exterior initial-vertex test). Identification of the same nontrivial loop in that coefficient is not assumed here. |
 
 The modules were checked natively with warnings fatal against warmed, pinned imports; their axiom audits use only the standard Lean axioms. Independent review, whole-package default builds, general dependent Π semantics, the full left-fibration equivalence and integration remain separate gates.
 
@@ -27,8 +30,7 @@ cd Bridge
 lake env sh -eu -c '
   w=$(mktemp -d)
   export LEAN_PATH="$w:$LEAN_PATH"
-  for suffix in E F G H I J K L M N O P Q R Sglue S T U V W X; do
-    name=QF$suffix
+  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA; do
     lean -DwarningAsError=true -o "$w/$name.olean" "tests/FrozenYoneda/$name.lean"
   done
 '
