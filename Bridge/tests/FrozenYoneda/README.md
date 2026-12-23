@@ -20,6 +20,8 @@ Experimental sources for [the evaluation transport](https://github.com/higher-ca
 | QFY | The literal evaluation in the two QFX cases becomes invertible in the pinned Kan homotopy category (not a separate geometric-realization comparison). |
 | QFZ | For a concrete strict product coefficient, the tested fiber is the nerve of the one-object permutation group of Bool; it is Kan and a nonidentity automorphism survives in its homotopy category. Actual evaluation is strictly invertible. The strict product is not assumed Reedy left. |
 | QGA | A different coefficient construction, the coherent nerve of any Kan complex over a terminal bisimplicial base, **is** Reedy left (absolute vs relative restriction, exterior initial-vertex test). Identification of the same nontrivial loop in that coefficient is not assumed here. |
+| QGB | For any small groupoid C (universe 0), restriction of the ordinal-groupoid singular nerve to N(C) is a genuine simplicial isomorphism, with explicit extension of a composable chain along its groupoid completion. |
+| QGC, QGD | Identify the strict fiber of a genuine coherent-nerve Reedy-left coefficient with B(Perm Bool), first over the point, then over the walking arrow at its initial vertex. Its Kan fiber has a nonidentity loop in the homotopy category, and the literal evaluation is inverted in the Kan homotopy category. This verifies a π₁ example, not a π₂ example. |
 
 The modules were checked natively with warnings fatal against warmed, pinned imports; their axiom audits use only the standard Lean axioms. Independent review, whole-package default builds, general dependent Π semantics, the full left-fibration equivalence and integration remain separate gates.
 
@@ -30,7 +32,7 @@ cd Bridge
 lake env sh -eu -c '
   w=$(mktemp -d)
   export LEAN_PATH="$w:$LEAN_PATH"
-  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA; do
+  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD; do
     lean -DwarningAsError=true -o "$w/$name.olean" "tests/FrozenYoneda/$name.lean"
   done
 '
