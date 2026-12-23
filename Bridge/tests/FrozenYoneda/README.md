@@ -64,6 +64,8 @@ Experimental sources for [the evaluation transport](https://github.com/higher-ca
 
 | QIB | Reindex the preceding witness to the actual §8 global covariance declaration `Π(x,y:A)(f:hom x y)(u:C x), isContr(Σ v:C y, dhom ... u v)`. The original a is replaced by the bound x in the type, then the actual partial application h a is checked; the frame substitutes it for the fixed-a hypothesis. Both inverse and full C1 right homotopy follow without FunExt, extra postulates or a Shared overlay. No source-level converse triangle yet. |
 
+- **QIC** checks `f(s ∧ t)` for an arbitrary neutral source hom over the entire square and both constant faces. The other faces restrict geometrically to the variable interval and do not even entail the disjunction of the endpoints: a boundary-only attempt at the converse fails on a generic edge. This does not establish non-derivability or the other triangle.
+
 The modules were checked natively with warnings fatal against warmed, pinned imports; their axiom audits use only the standard Lean axioms. Independent review, whole-package default builds, general dependent Π semantics, checked mRsk proof transport, the comparison with other model conventions and integration remain separate gates.
 
 To reproduce on an initialized checkout with the pinned imports built, run the following from the repository root. Output belongs to a temporary directory, not the tracked tree.
@@ -73,7 +75,7 @@ cd Bridge
 lake env sh -eu -c '
   w=$(mktemp -d)
   export LEAN_PATH="$w:$LEAN_PATH"
-  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX QGZ QHA QHB QHC QHD QHE QHF QHG QHH QHI QHJ QHK QHL QHM QHN QHO QHP QHQ QHU QHV QHW QHX QHY QHZ QIA QIB; do
+  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX QGZ QHA QHB QHC QHD QHE QHF QHG QHH QHI QHJ QHK QHL QHM QHN QHO QHP QHQ QHU QHV QHW QHX QHY QHZ QIA QIB QIC; do
     lean -DwarningAsError=true -o "$w/$name.olean" "tests/FrozenYoneda/$name.lean"
   done
 
