@@ -48,6 +48,9 @@ Experimental sources for [the evaluation transport](https://github.com/higher-ca
 
 - **Same complete-Segal-space fixture throughout**: QHO employs the mounted poset-nerve comparison to prove every vertically discrete ordinal is CSS, including exactly the walking arrow in QHN, and bundles that base, the Reedy-left coefficient, the Kan fiber, and the two distinguished relative 2-spheres in `QHO.stress`.
 
+| `QHP` | Conditional inverse comparison: a **specified simplicial** right triangle on a candidate inverse lifts to a strict section while preserving the exact projected homotopy; the candidate is the two-sided inverse in Ho(Spaces). No source transport interpretation is assumed or constructed. |
+| `QHQ` | On the walking-arrow fixture, two based 2-families agree on every vertex/edge probe, yet evaluation separates their homotopy classes **relative to the full boundary**. This is not a claim about absolute homotopy. |
+
 The modules were checked natively with warnings fatal against warmed, pinned imports; their axiom audits use only the standard Lean axioms. Independent review, whole-package default builds, general dependent Π semantics, checked mRsk proof transport, the comparison with other model conventions and integration remain separate gates.
 
 To reproduce on an initialized checkout with the pinned imports built, run the following from the repository root. Output belongs to a temporary directory, not the tracked tree.
@@ -57,7 +60,7 @@ cd Bridge
 lake env sh -eu -c '
   w=$(mktemp -d)
   export LEAN_PATH="$w:$LEAN_PATH"
-  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX QGZ QHA QHB QHC QHD QHE QHF QHG QHH QHI QHJ QHK QHL QHM QHN QHO; do
+  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX QGZ QHA QHB QHC QHD QHE QHF QHG QHH QHI QHJ QHK QHL QHM QHN QHO QHP QHQ; do
     lean -DwarningAsError=true -o "$w/$name.olean" "tests/FrozenYoneda/$name.lean"
   done
 
