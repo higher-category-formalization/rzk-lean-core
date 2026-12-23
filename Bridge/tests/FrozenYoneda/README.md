@@ -1,0 +1,29 @@
+# Frozen dependent Yoneda evaluation: scoped checks
+
+Experimental sources for [the evaluation transport](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/706) and [the identity/hom comparison](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/2771). This branch is not a replacement pin or an integrated model. The frozen Core base is `fa7d28b79f31a23447420e94fc87be6c8e03eab0`, nested Shared is `db44b88b44d9e2020a6b55a57e3ff26b874a93ab`, and nested Mathlib is `56a005855ea17e0b0958f73ec801ae140b0a1679`; Lean 4.35.0. No checker rules or package configuration are changed.
+
+| Modules | What the check establishes |
+| --- | --- |
+| QFE, QFF | Actual identity as a degeneracy; original non-diagonal hom extension with ordered endpoints and its analytic mapping space on arbitrary simplicial tests. |
+| QFG, QFH | Source-spine application at the actual identity with value in the strict fiber of the supplied family; the stock evaluation agrees testwise. |
+| QFI, QFJ | Vertical data without horizontal coherence does not supply the requisite family, even for a Reedy left fibration. |
+| QFK, QFL | Strict evaluation isomorphism for a constant-horizontal product coefficient, and an actual lifted edge for each input of a coherent family. |
+| QFM, QFN | Mono evaluation under initial-vertex separation; strict evaluation isomorphism when all initial-vertex squares are strict pullbacks. |
+| QFO, QFP | A Reedy trivial fibration for which separation fails; a strict final-vertex inclusion over the walking arrow with genuinely differing fibers. Failure of separation is **not** failure of Yoneda. |
+| QFQ | Every Reedy trivial fibration has a simplicial section of the actual evaluation, without uniqueness of initial lifts. A section by itself does not give a weak equivalence. |
+
+The modules were checked natively with warnings fatal against warmed, pinned imports; their axiom audits use only the standard Lean axioms. Independent review, whole-package default builds, general dependent Π semantics, the full left-fibration equivalence and integration remain separate gates.
+
+To reproduce on an initialized checkout with the pinned imports built, run the following from the repository root. Output belongs to a temporary directory, not the tracked tree.
+
+```sh
+cd Bridge
+lake env sh -eu -c '
+  w=$(mktemp -d)
+  export LEAN_PATH="$w:$LEAN_PATH"
+  for suffix in E F G H I J K L M N O P Q; do
+    name=QF$suffix
+    lean -DwarningAsError=true -o "$w/$name.olean" "tests/FrozenYoneda/$name.lean"
+  done
+'
+```
