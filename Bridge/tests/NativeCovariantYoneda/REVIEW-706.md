@@ -10,6 +10,11 @@ A new direct proof eliminates Reedy fibrancy, the Segal condition and completene
 * `NativeYonedaPrefixLifting.lean`: tensor the retract with the prescribed vertical monomorphism, using the pushout-product associator. Relative initial-endpoint lifting against the given coefficient gives the required extension over X.
 * `NativeYonedaAnyBase.lean`: `relative_any` returns the *given* boundary family and *given* new fiber value, not freely chosen replacements. `evaluation_any` and `fat_any` give the all-monos lifting property of the literal comparison, and `transport_inverse_any` gives both triangles and a lifted directed arrow with prescribed input and terminal value. `NativeYonedaAnyNaturality.lean` compares independent inverse choices over the actual coefficient-on-fibers map without a base hypothesis. Do not transfer the old CSS-dependent representable-covariance assertion to arbitrary X.
 
+
+### Hypothesis counterexample: the walking composable pair without its composite
+
+For `X = verticallyDiscrete Λ[2,1]`, the first two edges 0→1 and 1→2 exist, but no 0→2 does. On the actual ordered-interval object H₀, `NoComposite.first` therefore gives a point over 1, while `missing` excludes any point over 2. The verified transport consequence `propagate` forces any Reedy-left coefficient with a point over 1 to admit a point over 2. Thus H₀→X is not Reedy-left (`not_left`); even the named eval for `Map_X(H₁,H₀) → (H₀)₁` can fail on connected components without this coefficient hypothesis. The target has a vertex, and any global family in the source would have to take the actual 1→2 argument to a nonexistent point over 2. This does not refute the arbitrary-base theorem *with* a Reedy-left coefficient.
+
 ## Where to start
 
 * **Which arguments?** `staged_round` and `native_round` (namespace `NativeYoneda.Staged`) identify the staged directed interval over X with the native fixed-source Hₐ. Its projection is the *terminal* endpoint; its marking is the *entire constant horizontal interval*. The staged witness is included verbatim as `YonedaStaged.lean`. No assumed C1 semantics.
@@ -44,7 +49,8 @@ lake env sh -ec '
       NativeYonedaIndependentTransport NativeYonedaSphereCocycles NativeYonedaSphereControl NativeYonedaAbsoluteSphere \
       NativeYonedaFatFibration NativeYonedaFatLeft NativeYonedaRepresentables NativeYonedaBaseChange \
       NativeYonedaRestriction NativeYonedaPrefixContraction NativeYonedaPrefixLifting \
-      NativeYonedaAnyBase NativeYonedaAnyNaturality; do
+      NativeYonedaAnyBase NativeYonedaAnyNaturality \
+      NativeYonedaPropagation NativeYonedaNoComposite NativeYonedaSharpness; do
     lean -j1 -M4096 -DwarningAsError=true -o "$n.olean" "$n.lean"
   done
 ' sh "$out"
