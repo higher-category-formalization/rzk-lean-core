@@ -25,9 +25,14 @@ Experimental sources for [the evaluation transport](https://github.com/higher-ca
 | QGE, QGF | The actual fixed-source join representable has a vertically natural extra degeneracy in every horizontal degree. Verify the augmentation, split face, every remaining face and degeneracy, and double-extra relation. |
 | QGG | Explicit horizontal interval labels give endomorphisms of every full vertical row, natural in arbitrary ordinal maps. The endpoints are the identity and the fixed-source constant chart. This is not a contraction over the moving base. |
 | QGH, QGI | Assemble a single horizontal interval cylinder on the actual bisimplicial representable, for every bisimplicial base. Its initial endpoint is the original marked Yoneda identity section, its terminal endpoint is the identity endomorphism, and it fixes the marked section throughout. The base is not stationary. |
-| QGJ, QGK | The actual marking is an arrow retract of its horizontal initial-endpoint pushout product. After tensoring by any vertical test arrow, the marked union is a retract of its corresponding initial-endpoint pushout product. Lifts against those endpoint cells imply lifts of the original evaluation. RLP against these cells has not been derived for every Reedy-left coefficient. |
+| QGJ, QGK | The actual marking is an arrow retract of its horizontal initial-endpoint pushout product. After tensoring by any vertical test arrow, the marked union is a retract of its corresponding initial-endpoint pushout product. Lifts against those endpoint cells imply lifts of the original evaluation. QGU–QGV below derive this lifting for every Reedy-left coefficient. |
+| QGL–QGO | Right cancellation for relative horizontal trivial fibrations under a Reedy coefficient, using the actual pullback square. Reedy-left implies all-mono lifting for rooted simplex monomorphisms, pushout gluing and both nonfinal triangle horns. |
+| QGP–QGS | First-vertex lifting for every finite union of rooted simplex faces. The cone-on-horn pushout and this gluing give **all nonfinal horizontal horns** (all dimensions), without Segal or base fibrancy assumptions. |
+| QGT–QGU | Each transposed relative restriction of a Reedy-left coefficient by a vertical mono is a left fibration of simplicial sets. Consequently the ambient Leibniz cotensor by a vertically discrete left-anodyne weight is Reedy trivial. |
+| QGV–QGW | **All-base analytic Yoneda.** For every bisimplicial base, vertex and Reedy left fibration, the *pinned evaluation map* has RLP against every mono of simplicial parameter spaces. At the literal frozen two-application spine in its coherent representable-family environment this yields testwise extension, an isomorphism in the Kan homotopy category, a strict right inverse and a coherent homotopy for the other triangle over the fiber. This is not arbitrary dependent Π semantics, a new mRsk derivation, or a complete #706 closure. |
 
-The modules were checked natively with warnings fatal against warmed, pinned imports; their axiom audits use only the standard Lean axioms. Independent review, whole-package default builds, general dependent Π semantics, the full left-fibration equivalence and integration remain separate gates.
+
+The modules were checked natively with warnings fatal against warmed, pinned imports; their axiom audits use only the standard Lean axioms. Independent review, whole-package default builds, general dependent Π semantics, checked mRsk proof transport, the comparison with other model conventions and integration remain separate gates.
 
 To reproduce on an initialized checkout with the pinned imports built, run the following from the repository root. Output belongs to a temporary directory, not the tracked tree.
 
@@ -36,7 +41,7 @@ cd Bridge
 lake env sh -eu -c '
   w=$(mktemp -d)
   export LEAN_PATH="$w:$LEAN_PATH"
-  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK; do
+  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW; do
     lean -DwarningAsError=true -o "$w/$name.olean" "tests/FrozenYoneda/$name.lean"
   done
 '
