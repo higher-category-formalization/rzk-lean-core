@@ -37,6 +37,8 @@ Experimental sources for [the evaluation transport](https://github.com/higher-ca
 | QGZ | The verifier accepts the original **outer** C1 lambda at its original type and context. In the same represented-family environment, its checked application's action on all test parameters defines a natural transformation of representables. Full faithfulness reconstructs a *unique* simplicial map; its beta law and equality to stock Yoneda evaluation imply all-mono lifting for this outer lambda. This is a bounded abstraction reader, not a general Pi binder interpretation, elaboration of arbitrary mRsk syntax, or synthetic proof of `isEquiv`. |
 
 
+| QHA–QHB | Genuine covariance negative control: the inclusion of the source vertex in the vertically discrete walking arrow is Reedy (indeed every map of vertically discrete simplicial spaces is Reedy) but its benchmark evaluation misses a connected component. Thus Reedy fibrancy alone does not suffice. |
+
 The modules were checked natively with warnings fatal against warmed, pinned imports; their axiom audits use only the standard Lean axioms. Independent review, whole-package default builds, general dependent Π semantics, checked mRsk proof transport, the comparison with other model conventions and integration remain separate gates.
 
 To reproduce on an initialized checkout with the pinned imports built, run the following from the repository root. Output belongs to a temporary directory, not the tracked tree.
@@ -46,7 +48,7 @@ cd Bridge
 lake env sh -eu -c '
   w=$(mktemp -d)
   export LEAN_PATH="$w:$LEAN_PATH"
-  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX QGZ; do
+  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX QGZ QHA QHB; do
     lean -DwarningAsError=true -o "$w/$name.olean" "tests/FrozenYoneda/$name.lean"
   done
 
