@@ -1,6 +1,14 @@
 # Independent review: covariant Yoneda in the bisimplicial model
 
-**Question.** Given a complete Segal space X, a point a and a Reedy left fibration p:E→X, evaluate a dependent family on the *specified* identity of a. Which transport supplies the inverse, how do its choices vary, and is the named evaluation itself an equivalence? The code in this directory is an isolated experimental answer for this model, not a merged implementation or a general typechecker.
+**Question.** Given a bisimplicial set X, a point a and a Reedy left fibration p:E→X, evaluate a dependent family on the *specified* identity of a. Which transport supplies the inverse, how do its choices vary, and is the named evaluation itself an equivalence? The code in this directory is an isolated experimental answer for this model, not a merged implementation or a general typechecker.
+
+### What remains true with no hypothesis on X?
+
+A new direct proof eliminates Reedy fibrancy, the Segal condition and completeness **on the base** from the evaluation, relative-family, transport-inverse, and coefficient-naturality statements. The coefficient `p:E→X` must still satisfy `IsReedyLeftFibration p`. This is not a theorem that the projection of the fixed-source arrow object is covariant over every base.
+
+* `NativeYonedaPrefixContraction.lean`: shorten a directed arrow g to s ↦ g(min(i,s)). At i=0 this is the full marked constant arrow, at i=1 it is g; the marking stays fixed for all i. In the arrow category, the marking is a retract of its pushout-product with the **initial**, not the final, endpoint.
+* `NativeYonedaPrefixLifting.lean`: tensor the retract with the prescribed vertical monomorphism, using the pushout-product associator. Relative initial-endpoint lifting against the given coefficient gives the required extension over X.
+* `NativeYonedaAnyBase.lean`: `relative_any` returns the *given* boundary family and *given* new fiber value, not freely chosen replacements. `evaluation_any` and `fat_any` give the all-monos lifting property of the literal comparison, and `transport_inverse_any` gives both triangles and a lifted directed arrow with prescribed input and terminal value. `NativeYonedaAnyNaturality.lean` compares independent inverse choices over the actual coefficient-on-fibers map without a base hypothesis. Do not transfer the old CSS-dependent representable-covariance assertion to arbitrary X.
 
 ## Where to start
 
@@ -35,7 +43,8 @@ lake env sh -ec '
       NativeYonedaStagedTransport NativeYonedaLiftedTransport NativeYonedaCoefficient NativeYonedaTransportCylinder \
       NativeYonedaIndependentTransport NativeYonedaSphereCocycles NativeYonedaSphereControl NativeYonedaAbsoluteSphere \
       NativeYonedaFatFibration NativeYonedaFatLeft NativeYonedaRepresentables NativeYonedaBaseChange \
-      NativeYonedaRestriction; do
+      NativeYonedaRestriction NativeYonedaPrefixContraction NativeYonedaPrefixLifting \
+      NativeYonedaAnyBase NativeYonedaAnyNaturality; do
     lean -j1 -M4096 -DwarningAsError=true -o "$n.olean" "$n.lean"
   done
 ' sh "$out"
