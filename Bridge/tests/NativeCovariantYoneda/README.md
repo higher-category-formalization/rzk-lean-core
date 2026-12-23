@@ -30,7 +30,7 @@ cp "$SRC"/NativeYoneda*.lean "$out"/
 lake env sh -ec '
   cd "$1"
   export LEAN_PATH="$PWD:${LEAN_PATH:-}"
-  for n in NativeYonedaA NativeYonedaB NativeYonedaC NativeYoneda NativeYonedaInverse NativeYonedaPointed NativeYonedaColumns; do
+  for n in NativeYonedaA NativeYonedaB NativeYonedaC NativeYoneda NativeYonedaInverse NativeYonedaPointed NativeYonedaColumns NativeYonedaVerticalZero NativeYonedaRowSection NativeYonedaVerticalRows; do
     lean -j1 -DwarningAsError=true -o "$n.olean" "$n.lean"
   done
 ' sh "$out"
@@ -51,3 +51,13 @@ Verified separately 2026-12-23 13:04:59 JST with the same isolated native import
 `NativeYonedaColumns.lean` identifies that comparison with Shared's pointed comparison, proves monicity, and proves that for a Segal space it is a categorical equivalence on every **horizontal** simplicial column. These assertions do not assert a vertical Reedy equivalence, invertibility of the restriction map, a syntactic transfer, or resolution of #706.
 
 Isolated warning-fatal checks passed on 2026-12-23 at 13:09:52 and 13:11:20 JST respectively; twelve additional named axiom checks reported only the three axioms above. All 210 transitively reached Shared source blobs matched the frozen target by the documented comparison. This remains a targeted replay, not a fresh build of the entire pinned dependency graph.
+
+## The vertical direction: all rows for a complete Segal base
+
+The earlier horizontal-column statement alone does not imply a vertical result. Three further isolated modules prove it:
+
+* `NativeYonedaVerticalZero`: the whole degree-zero vertical row of the actual comparison is an isomorphism, for every pointed base, without any fibrancy assumption.
+* `NativeYonedaRowSection`: Shared's split fat-to-ordinary join comparison has a section under the apex at every standard degree. It gives a strict retraction of each entire vertical row, natural in its vertical parameter. This degreewise choice is not assumed to commute with horizontal operators. The join section is a categorical anodyne monomorphism. In a **complete Segal space**, its horizontal restriction has RLP against every vertical monomorphism.
+* `NativeYonedaVerticalRows`: the chosen pointed row retraction is the actual pullback of that restriction, not a substitute with the same source/target types. Consequently it also lifts against all monos. Its specified section is the actual ordinary-to-fixed-source comparison. `vertical_rows_categorical` and `vertical_rows_spaces` show each vertical row is a categorical equivalence and becomes invertible in Ho(Spaces). `row_coherent_triangle` provides a coherent inverse triangle over the retraction.
+
+Verification on 2026-12-23: isolated Lean 4.35.0, warnings fatal, at 13:14:43, 13:16:48, and 13:18:58 JST, respectively. The twelve new axiom checks use only the three axioms listed above. The now 263 reached Shared source blobs all match the unchanged frozen pin under the documented audit. Still no full rebuild or integration. In particular these experiments do **not** on their own certify a comparison of derived section spaces, a global Reedy trivial cofibration on the chosen model, transport of the entire source theorem, or resolution of #706.
