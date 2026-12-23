@@ -11,6 +11,8 @@ Experimental sources for [the evaluation transport](https://github.com/higher-ca
 | QFM, QFN | Mono evaluation under initial-vertex separation; strict evaluation isomorphism when all initial-vertex squares are strict pullbacks. |
 | QFO, QFP | A Reedy trivial fibration for which separation fails; a strict final-vertex inclusion over the walking arrow with genuinely differing fibers. Failure of separation is **not** failure of Yoneda. |
 | QFQ | Every Reedy trivial fibration has a simplicial section of the actual evaluation, without uniqueness of initial lifts. A section by itself does not give a weak equivalence. |
+| QFR | For a mono of vertical test spaces, the union of the marked point and the smaller parameter is mono inside the full tested representable. |
+| QFT, QFU | Over every horizontal standard simplex at its first vertex, the actual representable projects isomorphically to it (inverse: prepend 0). The marked union is then exactly the exterior initial-vertex pushout-product, up to arrow isomorphism; every Reedy left fibration lifts against it. |
 
 The modules were checked natively with warnings fatal against warmed, pinned imports; their axiom audits use only the standard Lean axioms. Independent review, whole-package default builds, general dependent Π semantics, the full left-fibration equivalence and integration remain separate gates.
 
@@ -21,7 +23,7 @@ cd Bridge
 lake env sh -eu -c '
   w=$(mktemp -d)
   export LEAN_PATH="$w:$LEAN_PATH"
-  for suffix in E F G H I J K L M N O P Q; do
+  for suffix in E F G H I J K L M N O P Q R T U; do
     name=QF$suffix
     lean -DwarningAsError=true -o "$w/$name.olean" "tests/FrozenYoneda/$name.lean"
   done
