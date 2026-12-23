@@ -31,6 +31,9 @@ Experimental sources for [the evaluation transport](https://github.com/higher-ca
 | QGT–QGU | Each transposed relative restriction of a Reedy-left coefficient by a vertical mono is a left fibration of simplicial sets. Consequently the ambient Leibniz cotensor by a vertically discrete left-anodyne weight is Reedy trivial. |
 | QGV–QGW | **All-base analytic Yoneda.** For every bisimplicial base, vertex and Reedy left fibration, the *pinned evaluation map* has RLP against every mono of simplicial parameter spaces. At the literal frozen two-application spine in its coherent representable-family environment this yields testwise extension, an isomorphism in the Kan homotopy category, a strict right inverse and a coherent homotopy for the other triangle over the fiber. This is not arbitrary dependent Π semantics, a new mRsk derivation, or a complete #706 closure. |
 
+| QGX | Both actual spaces are Kan and evaluation is a Kan fibration. Its base change over any given family of target values still has mono-RLP. Over a single specified point the strict space of coherent extensions has an explicit coherent contraction. |
+| QGY (optional exact-source overlay) | Native two-tree compatibility with [Shared #812](https://github.com/higher-category-formalization/lean-formalizations/pull/812) / Hub #2309: using the unmodified reviewed `InitialVertexPullback.lean`, its explicit initial-vertex pullback arrows in all degrees plus the original Reedy fibration imply evaluation mono-RLP and Kan homotopy equivalence for the same frozen source map. Its sole import `YonedaEvaluation.lean` is byte-identical at both revisions (blob `5f9113d555b57ac23aa8739e0c30f37a4ab04a3c`). The original Shared lock does **not** ship the additional file; this is an isolated compatibility replay, not a new pin. Set `HCF_REVIEWED_SHARED` as described below to run this optional test. |
+
 
 The modules were checked natively with warnings fatal against warmed, pinned imports; their axiom audits use only the standard Lean axioms. Independent review, whole-package default builds, general dependent Π semantics, checked mRsk proof transport, the comparison with other model conventions and integration remain separate gates.
 
@@ -41,8 +44,37 @@ cd Bridge
 lake env sh -eu -c '
   w=$(mktemp -d)
   export LEAN_PATH="$w:$LEAN_PATH"
-  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW; do
+  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX; do
     lean -DwarningAsError=true -o "$w/$name.olean" "tests/FrozenYoneda/$name.lean"
   done
+
+  # Optional #2309 compatibility. HCF_REVIEWED_SHARED names an existing
+  # local Shared clone that contains the reviewed #812 commit.
+  if test -n "${HCF_REVIEWED_SHARED:-}"; then
+    mod=LeanFormalizations/CompleteSegalSpaces/InitialVertexPullback
+    sha=68e55fb7d41225729280b2aceff253a74128e8cf
+    pin=11ca3f895065d27e58068f596e2cd9b8cebac580
+    test "$(git -C "$HCF_REVIEWED_SHARED" rev-parse "$sha:$mod.lean")" = "$pin"
+    # Overlay the one file at its actual module path; leave packages read-only.
+    dirs=$IFS; IFS=:
+    source_lib=
+    for d in $LEAN_PATH; do
+      if test -e "$d/LeanFormalizations/CompleteSegalSpaces/YonedaEvaluation.olean"; then
+        source_lib=$(cd "$d" && pwd); break
+      fi
+    done
+    IFS=$dirs; test -n "$source_lib"
+    mkdir -p "$w/LeanFormalizations/CompleteSegalSpaces"
+    for f in "$source_lib"/LeanFormalizations/* "$source_lib"/LeanFormalizations/CompleteSegalSpaces/*; do
+      target=$w/${f#"$source_lib"/}
+      case "$f" in */InitialVertexPullback.*) continue ;; esac
+      test -e "$target" || ln -s "$f" "$target"
+    done
+    git -C "$HCF_REVIEWED_SHARED" show "$sha:$mod.lean" > "$w/$mod.lean"
+    test "$(git hash-object "$w/$mod.lean")" = "$pin"
+    here=$(pwd)
+    (cd "$w" && lean -DwarningAsError=true -o "$mod.olean" "$mod.lean")
+    lean -DwarningAsError=true -o "$w/QGY.olean" "$here/tests/FrozenYoneda/QGY.lean"
+  fi
 '
 ```
