@@ -46,6 +46,8 @@ Experimental sources for [the evaluation transport](https://github.com/higher-ca
 
 - **Higher-homotopy walking-arrow test** (independent of optional QGY): QHI defines the integral simplicial 2-cocycle coefficient; QHJ–QHK construct fillers for *every horn*, hence Kan. QHL triangulates `Δ[2] ⊗ Δ[1]` and shows evaluation on 012 descends to mathlib's relative-morphism homotopy classes and takes values 1 and 0 on explicit based spheres. QHM embeds this coefficient as a retract of the actual fiber of a Reedy left fibration over the walking arrow. QHN.detected constructs two distinct based sphere classes in the family space and proves that the **frozen lambda** sends them to distinct classes in that fiber. This tests nontrivial second homotopy, not just nondegenerate simplices or π₁. It does **not** compute the entire homotopy group, assert a full C1 model, or change any pin.
 
+- **Same complete-Segal-space fixture throughout**: QHO employs the mounted poset-nerve comparison to prove every vertically discrete ordinal is CSS, including exactly the walking arrow in QHN, and bundles that base, the Reedy-left coefficient, the Kan fiber, and the two distinguished relative 2-spheres in `QHO.stress`.
+
 The modules were checked natively with warnings fatal against warmed, pinned imports; their axiom audits use only the standard Lean axioms. Independent review, whole-package default builds, general dependent Π semantics, checked mRsk proof transport, the comparison with other model conventions and integration remain separate gates.
 
 To reproduce on an initialized checkout with the pinned imports built, run the following from the repository root. Output belongs to a temporary directory, not the tracked tree.
@@ -55,7 +57,7 @@ cd Bridge
 lake env sh -eu -c '
   w=$(mktemp -d)
   export LEAN_PATH="$w:$LEAN_PATH"
-  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX QGZ QHA QHB QHC QHD QHE QHF QHG QHH QHI QHJ QHK QHL QHM QHN; do
+  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX QGZ QHA QHB QHC QHD QHE QHF QHG QHH QHI QHJ QHK QHL QHM QHN QHO; do
     lean -DwarningAsError=true -o "$w/$name.olean" "tests/FrozenYoneda/$name.lean"
   done
 
