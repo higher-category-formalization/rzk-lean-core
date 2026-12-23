@@ -59,7 +59,8 @@ lake env sh -ec '
       NativeYonedaVerticalSM7 NativeYonedaStrictComparison NativeYonedaRelativeModel \
       NativeYonedaNerveRect NativeYonedaNerveStationary NativeYonedaOrdinaryNerve NativeYonedaStrictSegal NativeYonedaOrdinaryEvaluation NativeYonedaOrdinaryBoundary \
       NativeYonedaDiscreteParameters NativeYonedaDiscreteEvaluation NativeYonedaClassicalHom NativeYonedaClassicalControl \
-      NativeYonedaRelativeDiscreteness NativeYonedaRelativeStrictEvaluation NativeYonedaRelativeControl; do
+      NativeYonedaRelativeDiscreteness NativeYonedaRelativeStrictEvaluation NativeYonedaRelativeControl \
+      NativeYonedaCompositionSquare NativeYonedaCompositionPrefix NativeYonedaCompositionAction NativeYonedaCompositionLaw NativeYonedaCompositionColumns; do
     lean -j1 -M4096 -DwarningAsError=true -o "$n.olean" "$n.lean"
   done
 ' sh "$out"
@@ -72,3 +73,9 @@ For ordinary categorical nerves, replay the six final files as well. Challenge b
 For the classical control check the orientation C(b,a) and the two unequal noncommuting words. The proof checks identity; it does not by itself identify composition. Vertical local constancy means isomorphisms on *all* restriction maps.
 
 Relative replay: challenge the pointwise initial-vertex-plus-image injection, the degenerate-base-edge calculation and the walking-isomorphism separation. No homotopy-truncation-to-literal-uniqueness principle is assumed.
+
+### Actual composition in the ordinary nerve
+
+For a small ordinary category C, in its simplicial nerve let F:Hₐ→H_b be any map of the fixed-source arrow objects over N(C). Write v(F):b→a for its value on the literal constant cylinder representing idₐ. Applying F to the canonical prefix of g:a→z yields a commuting square in the nerve; the two 2-simplices sharing its diagonal force F(g)=v(F)≫g. Consequently v(F≫G)=v(G)≫v(F), also for the actual bisimplicial maps over the vertically discrete nerve in **each** vertical column. This is not composition imposed via an isomorphism, nor a composition theorem for arbitrary Reedy-left coefficients. The proof does not require isomorphism-only edges. No full source-checker proof, integration, or change of dependency pins is claimed.
+
+**Reviewer attack:** verify that the four sides in `action` use the same actual prefix and that the common diagonal in `paste` is the same simplex; then vary F and G with noncommuting values and check the order in `Columns.eval_comp`. Do not identify distinct sections of the abstract inverse without an actual uniqueness hypothesis.
