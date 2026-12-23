@@ -83,3 +83,8 @@ Both files independently elaborated with empty native C1 search path, no downloa
 ## Mixed parameters and the genuine oriented interval
 
 `NativeYonedaMixed.lean` works with **any horizontal simplicial shape L and any vertical simplicial test T**. Write W(X,L) for the horizontal weighted limit. A map T → W(Hₐ,L) over b:T → W(X,L) is naturally equivalent to a single T-family of cylinders in X of shape Δ[1] × L, whose entire initial side is constantly a and whose entire final side is b. `Mixed.ordered_pullback` is the actual pullback of the two endpoint maps along (constant a, id); `Mixed.simultaneous_restrict` proves the unrolling formula after changing T and L at once. This is not a pointwise-only equality or a general claim about syntax, marks or arbitrary mixed C1 substitution. Checked at 13:34:10 JST with three standard-only axiom reports and no change of pins.
+
+
+## Ambient endpoint square
+
+`NativeYonedaAmbient.lean` constructs the actual internal exponential by the horizontal interval J. It proves in bisimplicial sets, before any fibrancy assumption, that the native fixed-source arrow object Hₐ is the fiber at a of evaluation at the *source* of X^J. Its projection is evaluation at the other endpoint. The full square with (source,target) and (constant a, id) is a pullback, hence the identification works on arbitrary bisimplicial test objects, not just rectangles. Checked 2026-12-23 13:40:36 JST in Lean 4.35.0, warnings fatal; all five printed axiom sets consisted only of propext, Classical.choice and Quot.sound. The audited transitive native experiment closure is now 264 Shared modules with exact mounted source blobs. No global interpretation of mRsk syntax or source transport, clean parent build, review or integration is implied.
