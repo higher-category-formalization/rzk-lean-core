@@ -58,7 +58,8 @@ lake env sh -ec '
       NativeYonedaPropagation NativeYonedaNoComposite NativeYonedaSharpness NativeYonedaCovariantComparison \
       NativeYonedaVerticalSM7 NativeYonedaStrictComparison NativeYonedaRelativeModel \
       NativeYonedaNerveRect NativeYonedaNerveStationary NativeYonedaOrdinaryNerve NativeYonedaStrictSegal NativeYonedaOrdinaryEvaluation NativeYonedaOrdinaryBoundary \
-      NativeYonedaDiscreteParameters NativeYonedaDiscreteEvaluation NativeYonedaClassicalHom NativeYonedaClassicalControl; do
+      NativeYonedaDiscreteParameters NativeYonedaDiscreteEvaluation NativeYonedaClassicalHom NativeYonedaClassicalControl \
+      NativeYonedaRelativeDiscreteness NativeYonedaRelativeStrictEvaluation NativeYonedaRelativeControl; do
     lean -j1 -M4096 -DwarningAsError=true -o "$n.olean" "$n.lean"
   done
 ' sh "$out"
@@ -69,3 +70,5 @@ The checked source witness hash is SHA-256 `014e59f6c074e01a2ea19eceaf151e020849
 For ordinary categorical nerves, replay the six final files as well. Challenge both claims independently: strict equality on N(C) follows from stationary vertical *arrows*, not merely equal endpoint objects; the walking-isomorphism counterexample negates Rezk completeness without negating our Segal or actual Hₐ→H_b conclusions.
 
 For the classical control check the orientation C(b,a) and the two unequal noncommuting words. The proof checks identity; it does not by itself identify composition. Vertical local constancy means isomorphisms on *all* restriction maps.
+
+Relative replay: challenge the pointwise initial-vertex-plus-image injection, the degenerate-base-edge calculation and the walking-isomorphism separation. No homotopy-truncation-to-literal-uniqueness principle is assumed.
