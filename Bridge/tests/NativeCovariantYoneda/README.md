@@ -30,7 +30,7 @@ cp "$SRC"/NativeYoneda*.lean "$out"/
 lake env sh -ec '
   cd "$1"
   export LEAN_PATH="$PWD:${LEAN_PATH:-}"
-  for n in NativeYonedaA NativeYonedaB NativeYonedaC NativeYoneda NativeYonedaInverse; do
+  for n in NativeYonedaA NativeYonedaB NativeYonedaC NativeYoneda NativeYonedaInverse NativeYonedaPointed NativeYonedaColumns; do
     lean -j1 -DwarningAsError=true -o "$n.olean" "$n.lean"
   done
 ' sh "$out"
@@ -43,3 +43,11 @@ Native isolated replay passed at 13:00:47 JST on 2026-12-23; the seven axiom che
 `NativeYonedaInverse.lean` builds the strict section space of the *actual* evaluation over the identity of its target fiber, using Shared's `sectionSpace`. Its test families are lifts on the entire fiber times the simplicial parameter. Any such family extends from any subcomplex of parameters. Equivalently the entire space of strict right inverse choices is trivial Kan over the point, and its image is contractible in Ho(Spaces). Any supplied strict section admits the other triangle by a coherent homotopy over the same target fiber. This does not say that the strict choices are literally equal: a control with the walking isomorphism over a point supplies two distinct strict vertices despite the contractibility result. Working with choices in this way does not identify a particular synthetic syntax-level inverse.
 
 Verified separately 2026-12-23 13:04:59 JST with the same isolated native import set plus `TriangleSectionFamilies`; all 180 transitive Shared source blobs match the frozen target by the comparison above. Seven additional axiom checks report only the three listed axioms.
+
+## Comparison with fixed-source arrows
+
+`NativeYonedaPointed.lean` takes the mate of the point fat-join comparison. It compares the ordinary underobject with the fixed-source-arrow object over the very same base. The identity vertex goes to the independently specified constant-cylinder identity. For every family and in every simplicial parameter, restriction along this comparison commutes with evaluation at these marked vertices: `Pointed.evaluation_square` is equality of maps into the actual strict fiber, without a fibrancy assumption. In particular `fatEvaluation` is defined using the original vertical slice point, not as the composite whose equality is to be proved.
+
+`NativeYonedaColumns.lean` identifies that comparison with Shared's pointed comparison, proves monicity, and proves that for a Segal space it is a categorical equivalence on every **horizontal** simplicial column. These assertions do not assert a vertical Reedy equivalence, invertibility of the restriction map, a syntactic transfer, or resolution of #706.
+
+Isolated warning-fatal checks passed on 2026-12-23 at 13:09:52 and 13:11:20 JST respectively; twelve additional named axiom checks reported only the three axioms above. All 210 transitively reached Shared source blobs matched the frozen target by the documented comparison. This remains a targeted replay, not a fresh build of the entire pinned dependency graph.
