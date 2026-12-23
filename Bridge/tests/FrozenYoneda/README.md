@@ -54,6 +54,8 @@ Experimental sources for [the evaluation transport](https://github.com/higher-ca
 | `QHR` (optional #2309 overlay) | Choose the center of actual lifts `E₁ → X₁ ×[X₀] E₀` **strictly degenerate on the whole identity family**, without an assumed cleavage. Its endpoint lies over the target, and any other lift is coherently connected over the same pair. |
 | `QHS`, `QHT` (same overlay) | For the literal frozen application at a moving arrow, compare its dependent output with the center's endpoint. One homotopy over the varying target on **the entire simplicial parameter of pairs (u,f)** compares normalized covariant transport to the moving-arrow component of a true coherent inverse. This is the row-zero analytic analogue of source `yon`; the Rzk parser, unrestricted C1 Π/FunExt and a strictly coherent extension of the chosen row operation are not supplied. |
 
+| `QHU`, `QHV` (C1 only; no Shared, no Mathlib) | With `A,a,C,x,f,u,v` open, **replay** the formation of the actual two-patch extension `dhom(f,u,v)` with moving fiber `C(f(t))` and `Σ v, dhom(f,u,v)`. Forcing the wrong patch occurrence is rejected. In the context extended by genuine specialized covariance `is-contr(Σ v,dhom(f,u,v))`, the kernel types the source's `first(first witness)` at `C x`, and the accompanying dependent arrow ending in that same term. Neither an assumed endpoint nor a full synthetic equivalence proof. Rzk origins: sHoTT `76c5b0c`, `08-covariant` (blob `c9d8202d`), `07-contractible` (`c339ffb4`). |
+
 The modules were checked natively with warnings fatal against warmed, pinned imports; their axiom audits use only the standard Lean axioms. Independent review, whole-package default builds, general dependent Π semantics, checked mRsk proof transport, the comparison with other model conventions and integration remain separate gates.
 
 To reproduce on an initialized checkout with the pinned imports built, run the following from the repository root. Output belongs to a temporary directory, not the tracked tree.
@@ -63,7 +65,7 @@ cd Bridge
 lake env sh -eu -c '
   w=$(mktemp -d)
   export LEAN_PATH="$w:$LEAN_PATH"
-  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX QGZ QHA QHB QHC QHD QHE QHF QHG QHH QHI QHJ QHK QHL QHM QHN QHO QHP QHQ; do
+  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX QGZ QHA QHB QHC QHD QHE QHF QHG QHH QHI QHJ QHK QHL QHM QHN QHO QHP QHQ QHU QHV; do
     lean -DwarningAsError=true -o "$w/$name.olean" "tests/FrozenYoneda/$name.lean"
   done
 
