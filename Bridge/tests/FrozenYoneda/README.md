@@ -72,6 +72,8 @@ Experimental sources for [the evaluation transport](https://github.com/higher-ca
 
 - **QIF–QIG** construct the actual four-face uncurried representable square (sHoTT §8, identity input) for every path presented by an ordinary neutral `g : Marked → A`. QIG retains literal unreduced `(id a)(s)`, `f(s)`, `a`, `f(t)` and uses extension β on genuinely variable sides. Unlike QIC’s arbitrary extension variable, this source arc has a marked-line presentation; no converse or general curried lift is asserted.
 
+- **QIH** proves an iff for the literal four-sided square with arbitrary neutral `f` and body `f(s ∧ t)`: C1 typing is equivalent to just its two variable-face judgments `f(s ∧ t) ≡ f(t)` on `s=1`, and `≡ f(s)` on `t=1`. Necessity inverts extension typing through conversions; sufficiency constructs all ordered overlaps. This is a specific downstream test for Hub #1738’s entailed-equal shape-list functionality, not a new rule, an impossibility claim, an implementation of #1738, or the whole converse.
+
 The modules were checked natively with warnings fatal against warmed, pinned imports; their axiom audits use only the standard Lean axioms. Independent review, whole-package default builds, general dependent Π semantics, checked mRsk proof transport, the comparison with other model conventions and integration remain separate gates.
 
 To reproduce on an initialized checkout with the pinned imports built, run the following from the repository root. Output belongs to a temporary directory, not the tracked tree.
@@ -81,7 +83,7 @@ cd Bridge
 lake env sh -eu -c '
   w=$(mktemp -d)
   export LEAN_PATH="$w:$LEAN_PATH"
-  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX QGZ QHA QHB QHC QHD QHE QHF QHG QHH QHI QHJ QHK QHL QHM QHN QHO QHP QHQ QHU QHV QHW QHX QHY QHZ QIA QIB QIC QID QIE QIF QIG; do
+  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX QGZ QHA QHB QHC QHD QHE QHF QHG QHH QHI QHJ QHK QHL QHM QHN QHO QHP QHQ QHU QHV QHW QHX QHY QHZ QIA QIB QIC QID QIE QIF QIG QIH; do
     lean -DwarningAsError=true -o "$w/$name.olean" "tests/FrozenYoneda/$name.lean"
   done
 
