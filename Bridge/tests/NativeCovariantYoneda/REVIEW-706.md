@@ -56,10 +56,13 @@ lake env sh -ec '
       NativeYonedaRestriction NativeYonedaPrefixContraction NativeYonedaPrefixLifting \
       NativeYonedaAnyBase NativeYonedaAnyNaturality \
       NativeYonedaPropagation NativeYonedaNoComposite NativeYonedaSharpness NativeYonedaCovariantComparison \
-      NativeYonedaVerticalSM7 NativeYonedaStrictComparison NativeYonedaRelativeModel; do
+      NativeYonedaVerticalSM7 NativeYonedaStrictComparison NativeYonedaRelativeModel \
+      NativeYonedaNerveRect NativeYonedaNerveStationary NativeYonedaOrdinaryNerve NativeYonedaStrictSegal NativeYonedaOrdinaryEvaluation NativeYonedaOrdinaryBoundary; do
     lean -j1 -M4096 -DwarningAsError=true -o "$n.olean" "$n.lean"
   done
 ' sh "$out"
 ```
 
 The checked source witness hash is SHA-256 `014e59f6c074e01a2ea19eceaf151e02084920c9f80149b5771bace68025c3f9`. Standard reported axioms are `propext`, `Classical.choice`, `Quot.sound`; check the actual axiom reports and source for admissions. This script is for a fresh reviewer. A series of warning-fatal file checks with warmed dependency artifacts on the author's machine does **not** establish independent review, clean parent/Bridge builds, import into the normal library, or integration. No dependency mount changes are needed.
+
+For ordinary categorical nerves, replay the six final files as well. Challenge both claims independently: strict equality on N(C) follows from stationary vertical *arrows*, not merely equal endpoint objects; the walking-isomorphism counterexample negates Rezk completeness without negating our Segal or actual Hₐ→H_b conclusions.
