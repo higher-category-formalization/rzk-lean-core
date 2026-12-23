@@ -78,6 +78,8 @@ Experimental sources for [the evaluation transport](https://github.com/higher-ca
 
 - **QIJ–QIL | Converse, restricted to an actual displayed lift.** QIJ computes three typed β-steps of `yon u x f` for arbitrary `u,x,f`. QIK consumes an actual `d : dhom_f(u,v)` rather than assuming an identity, and projects the contraction of `(v,d)` through J, including after arbitrary typed substitutions. QIL takes literal frozen `evid φ` and `φ x f` as endpoints, checks the variable replacement and the exact three applications of `yon`, and obtains `Id_{C x}(yon(evid φ) x f, φ x f)` **conditional on that displayed lift**. Neither its construction for a neutral `φ,f` nor a function-level converse is claimed.
 
+- **QIM–QIN | Native represented-coefficient Yoneda (backend-independent).** QIM imports the mounted Shared `CompleteSegalSpaces.YonedaEvaluation` alone, constructs a strict simplicial isomorphism of the actual fiber of `X_{b/}→X` over `a` with the ordered mapping space `Map_X(b,a)`, and proves both inverse laws on the specific projections. QIN applies the all-mono theorem to this represented coefficient for a Segal space: `Map_/X(X_{a/},X_{b/})→Map_X(b,a)` has all mono lifts, becomes invertible in Ho(Spaces), and takes the identity section to the original degeneracy. On Δ[1] there is an actual point of Map(R₁,R₀), whereas a putative point of Map(R₀,R₁) would give a nonmonotone 1→0. This is a mapping-space theorem for each pair, not a constructed enriched Yoneda functor or an integration/closure claim.
+
 The modules were checked natively with warnings fatal against warmed, pinned imports; their axiom audits use only the standard Lean axioms. Independent review, whole-package default builds, general dependent Π semantics, checked mRsk proof transport, the comparison with other model conventions and integration remain separate gates.
 
 To reproduce on an initialized checkout with the pinned imports built, run the following from the repository root. Output belongs to a temporary directory, not the tracked tree.
@@ -87,7 +89,7 @@ cd Bridge
 lake env sh -eu -c '
   w=$(mktemp -d)
   export LEAN_PATH="$w:$LEAN_PATH"
-  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX QGZ QHA QHB QHC QHD QHE QHF QHG QHH QHI QHJ QHK QHL QHM QHN QHO QHP QHQ QHU QHV QHW QHX QHY QHZ QIA QIB QIC QID QIE QIF QIG QIH QII QIJ QIK QIL; do
+  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX QGZ QHA QHB QHC QHD QHE QHF QHG QHH QHI QHJ QHK QHL QHM QHN QHO QHP QHQ QHU QHV QHW QHX QHY QHZ QIA QIB QIC QID QIE QIF QIG QIH QII QIJ QIK QIL QIM QIN; do
     lean -DwarningAsError=true -o "$w/$name.olean" "tests/FrozenYoneda/$name.lean"
   done
 
