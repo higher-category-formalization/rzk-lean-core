@@ -60,6 +60,8 @@ Experimental sources for [the evaluation transport](https://github.com/higher-ca
 
 | QHX–QHZ | Core-only: based `J` gives `first-path-Σ` and the endpoint uniqueness path from actual covariance. The constant lift `t ↦ u` is typed in the moving family `C(id(a)(t))` on the whole interval, not just at the two endpoints. Specializing `h` to `a,id(a),u`, and using the concrete pair `(u,id-dhom)`, gives a C1 inhabitant of `Id(C(a), fst(fst(h a id u)), u)` (sHoTT §8 `id-arr-covariant-transport`, reduced §9 `evid-yon`). No FunExt or equality reflection assumed. This is not yet a separately certified comparison with the unreduced full application syntax, the opposite/source function-space homotopy or the full source equivalence. |
 
+| QIA | Closes the raw-application gap in the preceding row. `checkedHomotopy` gives **one checked C1 lambda** over `u:C(a)` with type `Id(C(a), evid (yon u), u)` whose left endpoint is precisely the unreduced mounted evaluation applied to QHW's source inverse. It uses four checked ordinary β steps with explicit variable substitutions, endpoint conversion and QHZ's internal path. Only fixed-base covariance is needed here; no FunExt and no other triangle. |
+
 The modules were checked natively with warnings fatal against warmed, pinned imports; their axiom audits use only the standard Lean axioms. Independent review, whole-package default builds, general dependent Π semantics, checked mRsk proof transport, the comparison with other model conventions and integration remain separate gates.
 
 To reproduce on an initialized checkout with the pinned imports built, run the following from the repository root. Output belongs to a temporary directory, not the tracked tree.
@@ -69,7 +71,7 @@ cd Bridge
 lake env sh -eu -c '
   w=$(mktemp -d)
   export LEAN_PATH="$w:$LEAN_PATH"
-  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX QGZ QHA QHB QHC QHD QHE QHF QHG QHH QHI QHJ QHK QHL QHM QHN QHO QHP QHQ QHU QHV QHW QHX QHY QHZ; do
+  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX QGZ QHA QHB QHC QHD QHE QHF QHG QHH QHI QHJ QHK QHL QHM QHN QHO QHP QHQ QHU QHV QHW QHX QHY QHZ QIA; do
     lean -DwarningAsError=true -o "$w/$name.olean" "tests/FrozenYoneda/$name.lean"
   done
 
