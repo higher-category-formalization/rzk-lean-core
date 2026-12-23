@@ -39,6 +39,9 @@ Experimental sources for [the evaluation transport](https://github.com/higher-ca
 
 | QHA–QHB | Genuine covariance negative control: the inclusion of the source vertex in the vertically discrete walking arrow is Reedy (indeed every map of vertically discrete simplicial spaces is Reedy) but its benchmark evaluation misses a connected component. Thus Reedy fibrancy alone does not suffice. |
 
+| QHC–QHD | The literal lambda gives a natural transformation on the entire coefficient slice over a fixed base, and a natural isomorphism after passage to the homotopy category of spaces for Reedy-left coefficients. No functorial choice of a strict section. |
+| QHE–QHF | Under every pointed change of base, the actual join representable preserves its projection and marked identity. For the genuine pullback coefficient, the original lambda commutes with reindexing on every vertical test. |
+
 The modules were checked natively with warnings fatal against warmed, pinned imports; their axiom audits use only the standard Lean axioms. Independent review, whole-package default builds, general dependent Π semantics, checked mRsk proof transport, the comparison with other model conventions and integration remain separate gates.
 
 To reproduce on an initialized checkout with the pinned imports built, run the following from the repository root. Output belongs to a temporary directory, not the tracked tree.
@@ -48,7 +51,7 @@ cd Bridge
 lake env sh -eu -c '
   w=$(mktemp -d)
   export LEAN_PATH="$w:$LEAN_PATH"
-  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX QGZ QHA QHB; do
+  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX QGZ QHA QHB QHC QHD QHE QHF; do
     lean -DwarningAsError=true -o "$w/$name.olean" "tests/FrozenYoneda/$name.lean"
   done
 
