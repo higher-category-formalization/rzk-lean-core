@@ -1,0 +1,44 @@
+# Independent review: covariant Yoneda in the bisimplicial model
+
+**Question.** Given a complete Segal space X, a point a and a Reedy left fibration p:E→X, evaluate a dependent family on the *specified* identity of a. Which transport supplies the inverse, how do its choices vary, and is the named evaluation itself an equivalence? The code in this directory is an isolated experimental answer for this model, not a merged implementation or a general typechecker.
+
+## Where to start
+
+* **Which arguments?** `staged_round` and `native_round` (namespace `NativeYoneda.Staged`) identify the staged directed interval over X with the native fixed-source Hₐ. Its projection is the *terminal* endpoint; its marking is the *entire constant horizontal interval*. The staged witness is included verbatim as `YonedaStaged.lean`. No assumed C1 semantics.
+* **Which map?** `NativeYoneda.Staged.at_argument`, `source_at_mark` and `evaluated` in `NativeYonedaStagedEvaluation.lean` compute the two actual Π applications at nested restrictions and compare the resulting identity evaluation in the *same strict fiber*. The comparison works for every vertical K, not just π₀. `exact_map`, `universal_rlp` and `relative` in `NativeYonedaStagedTransport.lean` identify the universal evaluation, prove the all-mono lifting property, and extend a prescribed staged family without changing it along the boundary.
+* **Why transport?** `transport_inverse` in `NativeYonedaLiftedTransport.lean` gives both triangles and represents the input by the actual simplex of the strict fiber. For each g, truncate its ordered interval to s ↦ g(min(i,s)); evaluating along that family gives a lift over g from the specified input to the inverse's output. `lift_over/lift_start/lift_finish` in `NativeYonedaTransportCylinder.lean` check this on actual bisimplicial cylinders. `compare_any` in `NativeYonedaIndependentTransport.lean` compares **another independently supplied lift**, not copies of a single chosen map. Both the starting value and projected arrow stay fixed along the homotopy; the entire lift-choice space lifts against every vertical mono.
+* **What naturality?** `NativeYoneda.Staged.Coefficient.square` compares the named evaluations on the nose over any coefficient map; `inverse_naturality` compares independent inverse choices by a coherent homotopy over that map on fibers, not by strict equality. `NativeYonedaRestriction.lean` handles the different operation of change of the whole pointed base. Neither proves a coherently assembled (∞,2)-functor.
+* **How to challenge this:** swap the ordered endpoints (the walking arrow rejects the reverse direction in `NativeYonedaRepresentables.lean`); restrict to a strict subcomplex with prescribed data (`relative`); test two distinct unbased sphere classes in `NativeYonedaAbsoluteSphere.lean`. The space of choices may be contractible without having literally one point.
+
+## Scoped replay
+
+Use the checked-out `Bridge/tests/NativeCovariantYoneda` directory as `SRC` and run the following **from** a prepared, already built `lean-formalizations` checkout at Shared `db44b88b44d9e2020a6b55a57e3ff26b874a93ab`, with mathlib `56a005855ea17e0b0958f73ec801ae140b0a1679`, Lean v4.35.0. An empty isolated output directory prevents pre-existing native-experiment oleans from hiding an ordering mistake. The ordered list is the local import closure of the staged evaluation, inverse/lift comparison, coefficient square, sphere, pairwise representables, and pointed base change. Reading files or executing the order below is not a clean build of Shared itself.
+
+```sh
+set -e
+: "${SRC:?set SRC to the absolute NativeCovariantYoneda directory}"
+test "$(git rev-parse HEAD)" = db44b88b44d9e2020a6b55a57e3ff26b874a93ab
+test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 56a005855ea17e0b0958f73ec801ae140b0a1679
+out=$(mktemp -d)
+cp "$SRC"/NativeYoneda*.lean "$SRC"/YonedaStaged.lean "$out"/
+lake env sh -ec '
+  case "$(lean --version)" in *"version 4.35.0"*) ;; *) exit 1 ;; esac
+  cd "$1"
+  export LEAN_PATH="$PWD:${LEAN_PATH:-}"
+  for n in \
+      NativeYonedaA NativeYonedaB NativeYonedaC NativeYoneda \
+      NativeYonedaPointed NativeYonedaColumns NativeYonedaVerticalZero NativeYonedaRowSection \
+      NativeYonedaVerticalRows NativeYonedaReedy NativeYonedaInverse NativeYonedaFatEvaluation \
+      NativeYonedaArguments NativeYonedaMixed NativeYonedaAmbient NativeYonedaFamilies \
+      YonedaStaged NativeYonedaStages NativeYonedaStageRealization NativeYonedaStageCylinder \
+      NativeYonedaStageArrows NativeYonedaStagedPi NativeYonedaStagedEvaluation NativeYonedaFamilyExtension \
+      NativeYonedaStagedTransport NativeYonedaLiftedTransport NativeYonedaCoefficient NativeYonedaTransportCylinder \
+      NativeYonedaIndependentTransport NativeYonedaSphereCocycles NativeYonedaSphereControl NativeYonedaAbsoluteSphere \
+      NativeYonedaFatFibration NativeYonedaFatLeft NativeYonedaRepresentables NativeYonedaBaseChange \
+      NativeYonedaRestriction; do
+    lean -j1 -M4096 -DwarningAsError=true -o "$n.olean" "$n.lean"
+  done
+' sh "$out"
+```
+
+The checked source witness hash is SHA-256 `014e59f6c074e01a2ea19eceaf151e02084920c9f80149b5771bace68025c3f9`. Standard reported axioms are `propext`, `Classical.choice`, `Quot.sound`; check the actual axiom reports and source for admissions. This script is for a fresh reviewer. A series of warning-fatal file checks with warmed dependency artifacts on the author's machine does **not** establish independent review, clean parent/Bridge builds, import into the normal library, or integration. No dependency mount changes are needed.

@@ -2,6 +2,8 @@
 
 **Experimental test, not integrated.** This directory gives a native simplicial proof for the concrete evaluation requested in [Hub #706](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/706). No file imports Rzk, a source interpreter, `FrozenYoneda`, or a newer Shared overlay. The result is about the specified analytic model; it is not a translation theorem about any syntax.
 
+**For the now-checked source-shaped evaluation, transport inverse and coefficient naturality:** [review map and full isolated replay order](REVIEW-706.md).
+
 ## Statement and direction
 
 For a Reedy left fibration `p : E ⟶ X` of bisimplicial sets and a vertex `a` of `X`, the existing Shared evaluation
