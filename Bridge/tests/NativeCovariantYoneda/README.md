@@ -106,3 +106,7 @@ Both files independently elaborated with empty native C1 search path, no downloa
 ### Mapping spaces between geometric representables
 
 `NativeYonedaRepresentables.lean` composes identity evaluation on maps H_a → H_b over X with an explicit isomorphism of its actual strict fiber with the repository's ordered mapping space from b to a (not a to b). The resulting map lifts against all simplicial monomorphisms in a complete Segal space. It takes the identity family to the literal horizontal degeneracy, and the walking arrow has no point of the mapping family in the wrong direction. This gives mapping-space full faithfulness for the displayed pairwise comparison, not a coherently constructed embedding functor or an mRsk semantic proof.
+
+### Pointed change of the entire base
+
+`NativeYonedaBaseChange.lean` pulls a dependent family back along an arbitrary pointed map f:X→Y, with the coefficient pulled back in bisimplicial sets. The original ordered argument and the marked constant horizontal interval are computed on all tests; actual evaluation at the mark commutes with this restriction. `NativeYonedaRestriction.lean` constructs the corresponding simplicial map of derived section spaces, shows the comparison of strict fibers is an isomorphism, and proves the restriction is a categorical equivalence for complete Segal bases and a Reedy-left coefficient over Y. We do not assert the arbitrary map f itself is an equivalence or that the induced restriction is always a trivial fibration. Same unchanged pins and small file checks only.
