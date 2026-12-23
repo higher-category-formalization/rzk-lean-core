@@ -24,6 +24,8 @@ Experimental sources for [the evaluation transport](https://github.com/higher-ca
 | QGC, QGD | Identify the strict fiber of a genuine coherent-nerve Reedy-left coefficient with B(Perm Bool), first over the point, then over the walking arrow at its initial vertex. Its Kan fiber has a nonidentity loop in the homotopy category, and the literal evaluation is inverted in the Kan homotopy category. This verifies a π₁ example, not a π₂ example. |
 | QGE, QGF | The actual fixed-source join representable has a vertically natural extra degeneracy in every horizontal degree. Verify the augmentation, split face, every remaining face and degeneracy, and double-extra relation. |
 | QGG | Explicit horizontal interval labels give endomorphisms of every full vertical row, natural in arbitrary ordinal maps. The endpoints are the identity and the fixed-source constant chart. This is not a contraction over the moving base. |
+| QGH, QGI | Assemble a single horizontal interval cylinder on the actual bisimplicial representable, for every bisimplicial base. Its initial endpoint is the original marked Yoneda identity section, its terminal endpoint is the identity endomorphism, and it fixes the marked section throughout. The base is not stationary. |
+| QGJ, QGK | The actual marking is an arrow retract of its horizontal initial-endpoint pushout product. After tensoring by any vertical test arrow, the marked union is a retract of its corresponding initial-endpoint pushout product. Lifts against those endpoint cells imply lifts of the original evaluation. RLP against these cells has not been derived for every Reedy-left coefficient. |
 
 The modules were checked natively with warnings fatal against warmed, pinned imports; their axiom audits use only the standard Lean axioms. Independent review, whole-package default builds, general dependent Π semantics, the full left-fibration equivalence and integration remain separate gates.
 
@@ -34,7 +36,7 @@ cd Bridge
 lake env sh -eu -c '
   w=$(mktemp -d)
   export LEAN_PATH="$w:$LEAN_PATH"
-  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG; do
+  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK; do
     lean -DwarningAsError=true -o "$w/$name.olean" "tests/FrozenYoneda/$name.lean"
   done
 '
