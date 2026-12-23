@@ -30,7 +30,7 @@ cp "$SRC"/NativeYoneda*.lean "$out"/
 lake env sh -ec '
   cd "$1"
   export LEAN_PATH="$PWD:${LEAN_PATH:-}"
-  for n in NativeYonedaA NativeYonedaB NativeYonedaC NativeYoneda NativeYonedaInverse NativeYonedaPointed NativeYonedaColumns NativeYonedaVerticalZero NativeYonedaRowSection NativeYonedaVerticalRows; do
+  for n in NativeYonedaA NativeYonedaB NativeYonedaC NativeYoneda NativeYonedaInverse NativeYonedaPointed NativeYonedaColumns NativeYonedaVerticalZero NativeYonedaRowSection NativeYonedaVerticalRows NativeYonedaReedy NativeYonedaFatEvaluation; do
     lean -j1 -DwarningAsError=true -o "$n.olean" "$n.lean"
   done
 ' sh "$out"
@@ -61,3 +61,11 @@ The earlier horizontal-column statement alone does not imply a vertical result. 
 * `NativeYonedaVerticalRows`: the chosen pointed row retraction is the actual pullback of that restriction, not a substitute with the same source/target types. Consequently it also lifts against all monos. Its specified section is the actual ordinary-to-fixed-source comparison. `vertical_rows_categorical` and `vertical_rows_spaces` show each vertical row is a categorical equivalence and becomes invertible in Ho(Spaces). `row_coherent_triangle` provides a coherent inverse triangle over the retraction.
 
 Verification on 2026-12-23: isolated Lean 4.35.0, warnings fatal, at 13:14:43, 13:16:48, and 13:18:58 JST, respectively. The twelve new axiom checks use only the three axioms listed above. The now 263 reached Shared source blobs all match the unchanged frozen pin under the documented audit. Still no full rebuild or integration. In particular these experiments do **not** on their own certify a comparison of derived section spaces, a global Reedy trivial cofibration on the chosen model, transport of the entire source theorem, or resolution of #706.
+
+## Evaluation on the actual fixed-source-arrow representation
+
+`NativeYonedaReedy.lean` proves the required lifts against a Reedy fibration with Reedy-fibrant target, also after taking the pushout-product of the pointed comparison with any vertical parameter monomorphism. It uses the pinned categorical-anodyne relative-latching theorem, proves the relative matching targets are Kan, and compares the evaluated pushout functor first. No assumption that degreewise inverse choices assemble horizontally is used.
+
+`NativeYonedaFatEvaluation.lean` turns that lifting proof into a relative statement about the **actual** map of strict vertical slice mapping spaces: for a complete Segal base and Reedy fibration over it, precomposition along the marked ordinary-to-fixed-source comparison is a trivial Kan fibration (`Pointed.restrict_rlp`). For a **Reedy left fibration**, `Pointed.fatEvaluation_rlp` and `Pointed.fatEvaluation_spaces` identify evaluation of a fixed-source-arrow family at its independently specified constant cylinder as a trivial Kan fibration and an isomorphism in Ho(Spaces). `fatEvaluation_coherent` gives a strict inverse triangle and a coherent other triangle over the same target; `fatInverseChoices_rlp` proves extension for the entire space of strict inverse choices. This recovers the analytic part of the #706/§9 proposed comparison without assuming that a fiberwise or objectwise equivalence commutes with evaluation.
+
+Latest isolated warning-fatal Lean checks: 2026-12-23 13:22:17 and 13:23:12 JST; eight additional standard-only axiom reports. All 263 transitively reached Shared source blobs match db44b88; the check used warmed artifacts and did not rebuild the full dependency graph. These are the two concrete analytic models under the stated hypotheses. The source interpretation of Π/hom, #2309/#1795 at the actual mount, fresh independent review, package build, and formal integration remain distinct. No claim of a completed source transport or closure of #706 or #2186.
