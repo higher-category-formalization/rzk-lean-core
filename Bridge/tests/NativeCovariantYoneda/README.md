@@ -20,7 +20,7 @@ The endpoint calculation uses the identity of the original slice evaluation, not
 
 ## Replay in isolation
 
-Target Shared: [`db44b88b44d9e2020a6b55a57e3ff26b874a93ab`](https://github.com/higher-category-formalization/lean-formalizations/commit/db44b88b44d9e2020a6b55a57e3ff26b874a93ab); mathlib `56a005855ea17e0b0958f73ec801ae140b0a1679`; Lean 4.35.0. No Core code is in these imports. Copy just the four source files to a fresh directory and run from an already built Shared checkout at the indicated pin:
+Target Shared: [`db44b88b44d9e2020a6b55a57e3ff26b874a93ab`](https://github.com/higher-category-formalization/lean-formalizations/commit/db44b88b44d9e2020a6b55a57e3ff26b874a93ab); mathlib `56a005855ea17e0b0958f73ec801ae140b0a1679`; Lean 4.35.0. No Core code is in these imports. Copy just the native source files to a fresh directory and run from an already built Shared checkout at the indicated pin:
 
 ```sh
 # Set SRC to the absolute path to this directory, then:
@@ -30,10 +30,16 @@ cp "$SRC"/NativeYoneda*.lean "$out"/
 lake env sh -ec '
   cd "$1"
   export LEAN_PATH="$PWD:${LEAN_PATH:-}"
-  for n in NativeYonedaA NativeYonedaB NativeYonedaC NativeYoneda; do
+  for n in NativeYonedaA NativeYonedaB NativeYonedaC NativeYoneda NativeYonedaInverse; do
     lean -j1 -DwarningAsError=true -o "$n.olean" "$n.lean"
   done
 ' sh "$out"
 ```
 
 Native isolated replay passed at 13:00:47 JST on 2026-12-23; the seven axiom checks at the end printed only `propext`, `Classical.choice`, and `Quot.sound`. No optional `InitialVertexPullback` overlay was present on the compile search path. The run used warmed Shared oleans rather than rebuilding Shared from scratch: all 179 transitively reached Shared Lean source blobs matched the git tree of `4fbf56bedba4c3ba71f35a710499d21a31347a10`, and none is changed on the complete [comparison from pinned Shared](https://github.com/higher-category-formalization/lean-formalizations/compare/db44b88b44d9e2020a6b55a57e3ff26b874a93ab...4fbf56bedba4c3ba71f35a710499d21a31347a10). An independent replay and integration review are separate gates.
+
+## The space of inverse choices
+
+`NativeYonedaInverse.lean` builds the strict section space of the *actual* evaluation over the identity of its target fiber, using Shared's `sectionSpace`. Its test families are lifts on the entire fiber times the simplicial parameter. Any such family extends from any subcomplex of parameters. Equivalently the entire space of strict right inverse choices is trivial Kan over the point, and its image is contractible in Ho(Spaces). Any supplied strict section admits the other triangle by a coherent homotopy over the same target fiber. This does not say that the strict choices are literally equal: a control with the walking isomorphism over a point supplies two distinct strict vertices despite the contractibility result. Working with choices in this way does not identify a particular synthetic syntax-level inverse.
+
+Verified separately 2026-12-23 13:04:59 JST with the same isolated native import set plus `TriangleSectionFamilies`; all 180 transitive Shared source blobs match the frozen target by the comparison above. Seven additional axiom checks report only the three listed axioms.
