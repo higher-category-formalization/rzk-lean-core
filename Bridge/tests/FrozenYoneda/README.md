@@ -42,6 +42,8 @@ Experimental sources for [the evaluation transport](https://github.com/higher-ca
 | QHC–QHD | The literal lambda gives a natural transformation on the entire coefficient slice over a fixed base, and a natural isomorphism after passage to the homotopy category of spaces for Reedy-left coefficients. No functorial choice of a strict section. |
 | QHE–QHF | Under every pointed change of base, the actual join representable preserves its projection and marked identity. For the genuine pullback coefficient, the original lambda commutes with reindexing on every vertical test. |
 
+| QHG–QHH | The actual strict fiber comparison is an isomorphism and pullback preserves Reedy-left coefficients. The single restriction map agrees with base substitution on every parameter and is inverted in Ho(Spaces). |
+
 The modules were checked natively with warnings fatal against warmed, pinned imports; their axiom audits use only the standard Lean axioms. Independent review, whole-package default builds, general dependent Π semantics, checked mRsk proof transport, the comparison with other model conventions and integration remain separate gates.
 
 To reproduce on an initialized checkout with the pinned imports built, run the following from the repository root. Output belongs to a temporary directory, not the tracked tree.
@@ -51,7 +53,7 @@ cd Bridge
 lake env sh -eu -c '
   w=$(mktemp -d)
   export LEAN_PATH="$w:$LEAN_PATH"
-  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX QGZ QHA QHB QHC QHD QHE QHF; do
+  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX QGZ QHA QHB QHC QHD QHE QHF QHG QHH; do
     lean -DwarningAsError=true -o "$w/$name.olean" "tests/FrozenYoneda/$name.lean"
   done
 
