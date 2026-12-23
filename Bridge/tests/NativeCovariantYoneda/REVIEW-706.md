@@ -15,6 +15,11 @@ A new direct proof eliminates Reedy fibrancy, the Segal condition and completene
 
 For `X = verticallyDiscrete Λ[2,1]`, the first two edges 0→1 and 1→2 exist, but no 0→2 does. On the actual ordered-interval object H₀, `NoComposite.first` therefore gives a point over 1, while `missing` excludes any point over 2. The verified transport consequence `propagate` forces any Reedy-left coefficient with a point over 1 to admit a point over 2. Thus H₀→X is not Reedy-left (`not_left`); even the named eval for `Map_X(H₁,H₀) → (H₀)₁` can fail on connected components without this coefficient hypothesis. The target has a vertex, and any global family in the source would have to take the actual 1→2 argument to a nonexistent point over 2. This does not refute the arbitrary-base theorem *with* a Reedy-left coefficient.
 
+
+### Ordinary join versus actual staged families
+
+`restrictMap` is precomposition by the explicit ordinary-to-fat comparison, not a chosen identification of abstract homotopy types. For arbitrary X, `RestrictAny.fibration` proves it is a Kan fibration for any Reedy-fibrant **map** p; `RestrictAny.rlp` strengthens this to a trivial Kan fibration for Reedy-left p. `extend_model` realizes the operational consequence: an ordinary-join family G on L agrees with a given literal nested-Π family on K⊆L; there exists a literal family on L restricting to that exact boundary and representing exactly G after precomposition, even before taking homotopy classes. The identity value is the same specified point in the strict fiber. `inverse` identifies both coherent triangles over evaluation, and the reusable `VerticalSM7.cotensor` proves the vertical anodyne Leibniz cotensor for arbitrary Reedy-fibrant maps. For merely Segal X, `paired_rlp` uses the literal staged Hₐ source with the **ordinary-join covariant coefficient** U_b, taking values in the ordered mapping space b→a; this does not assert fat H_b is Reedy-left for a noncomplete base.
+
 ## Where to start
 
 * **Which arguments?** `staged_round` and `native_round` (namespace `NativeYoneda.Staged`) identify the staged directed interval over X with the native fixed-source Hₐ. Its projection is the *terminal* endpoint; its marking is the *entire constant horizontal interval*. The staged witness is included verbatim as `YonedaStaged.lean`. No assumed C1 semantics.
@@ -50,7 +55,8 @@ lake env sh -ec '
       NativeYonedaFatFibration NativeYonedaFatLeft NativeYonedaRepresentables NativeYonedaBaseChange \
       NativeYonedaRestriction NativeYonedaPrefixContraction NativeYonedaPrefixLifting \
       NativeYonedaAnyBase NativeYonedaAnyNaturality \
-      NativeYonedaPropagation NativeYonedaNoComposite NativeYonedaSharpness; do
+      NativeYonedaPropagation NativeYonedaNoComposite NativeYonedaSharpness NativeYonedaCovariantComparison \
+      NativeYonedaVerticalSM7 NativeYonedaStrictComparison NativeYonedaRelativeModel; do
     lean -j1 -M4096 -DwarningAsError=true -o "$n.olean" "$n.lean"
   done
 ' sh "$out"
