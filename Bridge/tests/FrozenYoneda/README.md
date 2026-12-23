@@ -15,6 +15,8 @@ Experimental sources for [the evaluation transport](https://github.com/higher-ca
 | QFT, QFU | Over every horizontal standard simplex at its first vertex, the actual representable projects isomorphically to it (inverse: prepend 0). The marked union is then exactly the exterior initial-vertex pushout-product, up to arrow isomorphism; every Reedy left fibration lifts against it. |
 | QFSglue, QFS | A lift against the marked union gives a lift of the actual Yoneda evaluation against the corresponding vertical test. For Reedy *trivial* coefficients over any base, the evaluation therefore lifts against all monos. |
 | QFV | Over Δ[n] at 0, any Reedy *left* coefficient has genuine evaluation with all-mono RLP, a strict section and a coherent deformation retraction over its fiber; in particular it is a categorical equivalence of simplicial sets. Arbitrary base/vertex with Reedy-trivial coefficient is a separate corollary. |
+| QFW | At the last vertex of a standard simplex, the actual representable is a point; the actual evaluation is a *strict isomorphism for every coefficient*, with no Reedy fibration hypothesis. |
+| QFX | On the literal frozen two-application source spine, prove the relative test-extension property, a normalized whole-fiber section, and categorical equivalence in the two established classes. This specializes the separately verified source comparison; it does not construct general Π semantics. |
 
 The modules were checked natively with warnings fatal against warmed, pinned imports; their axiom audits use only the standard Lean axioms. Independent review, whole-package default builds, general dependent Π semantics, the full left-fibration equivalence and integration remain separate gates.
 
@@ -25,7 +27,7 @@ cd Bridge
 lake env sh -eu -c '
   w=$(mktemp -d)
   export LEAN_PATH="$w:$LEAN_PATH"
-  for suffix in E F G H I J K L M N O P Q R Sglue S T U V; do
+  for suffix in E F G H I J K L M N O P Q R Sglue S T U V W X; do
     name=QF$suffix
     lean -DwarningAsError=true -o "$w/$name.olean" "tests/FrozenYoneda/$name.lean"
   done
