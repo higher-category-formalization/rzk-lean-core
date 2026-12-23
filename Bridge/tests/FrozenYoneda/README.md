@@ -70,6 +70,8 @@ Experimental sources for [the evaluation transport](https://github.com/higher-ca
 
 - **QIE** is a frozen-pin consumer of exactly `CheckedTermEq Γ E YonedaEvaluation.term YonedaEvaluation.type`. It transfers the right homotopy to the literal different map E; its concrete non-identical β-expanded smoke is kernel checked. Merged Core [#280 / `correct.agrees`](https://github.com/higher-category-formalization/rzk-lean-core/blob/27eab37fe45a1f9605fe03c9b2582bdc67c0f36d/RzkSource/C1/YonedaProgram.lean#L114-L130) provides that open comparison for the named source identity in the newer core; reading its signature is not a same-revision integrated build. Its byte reconstruction is zero-level only.
 
+- **QIF–QIG** construct the actual four-face uncurried representable square (sHoTT §8, identity input) for every path presented by an ordinary neutral `g : Marked → A`. QIG retains literal unreduced `(id a)(s)`, `f(s)`, `a`, `f(t)` and uses extension β on genuinely variable sides. Unlike QIC’s arbitrary extension variable, this source arc has a marked-line presentation; no converse or general curried lift is asserted.
+
 The modules were checked natively with warnings fatal against warmed, pinned imports; their axiom audits use only the standard Lean axioms. Independent review, whole-package default builds, general dependent Π semantics, checked mRsk proof transport, the comparison with other model conventions and integration remain separate gates.
 
 To reproduce on an initialized checkout with the pinned imports built, run the following from the repository root. Output belongs to a temporary directory, not the tracked tree.
@@ -79,7 +81,7 @@ cd Bridge
 lake env sh -eu -c '
   w=$(mktemp -d)
   export LEAN_PATH="$w:$LEAN_PATH"
-  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX QGZ QHA QHB QHC QHD QHE QHF QHG QHH QHI QHJ QHK QHL QHM QHN QHO QHP QHQ QHU QHV QHW QHX QHY QHZ QIA QIB QIC QID QIE; do
+  for name in QFE QFF QFG QFH QFI QFJ QFK QFL QFM QFN QFO QFP QFQ QFR QFSglue QFS QFT QFU QFV QFW QFX QFY QFZ QGA QGB QGC QGD QGE QGF QGG QGH QGI QGJ QGK QGL QGM QGN QGO QGP QGQ QGR QGS QGT QGU QGV QGW QGX QGZ QHA QHB QHC QHD QHE QHF QHG QHH QHI QHJ QHK QHL QHM QHN QHO QHP QHQ QHU QHV QHW QHX QHY QHZ QIA QIB QIC QID QIE QIF QIG; do
     lean -DwarningAsError=true -o "$w/$name.olean" "tests/FrozenYoneda/$name.lean"
   done
 
