@@ -1,0 +1,39 @@
+# Native covariant Yoneda evaluation
+
+**Experimental test, not integrated.** This directory gives a native simplicial proof for the concrete evaluation requested in [Hub #706](https://github.com/higher-category-formalization/synthetic-and-analytic-higher-categories/issues/706). No file imports Rzk, a source interpreter, `FrozenYoneda`, or a newer Shared overlay. The result is about the specified analytic model; it is not a translation theorem about any syntax.
+
+## Statement and direction
+
+For a Reedy left fibration `p : E ⟶ X` of bisimplicial sets and a vertex `a` of `X`, the existing Shared evaluation
+`Map_/X(X_(a/),E) ⟶ Fiber(p,a)` has the right lifting property against **all simplicial monomorphisms** (`NativeYoneda.evaluation_rlp`). This concerns the evaluation function on the nose; no substitute representing map is chosen.
+
+For another vertex `b`, `NativeYoneda.representableFiberIso` strictly identifies the fiber of `X_(b/) ⟶ X` over `a` with `orderedMappingSpace X b a`. If `X` is Segal, the exhibited `NativeYoneda.representableEvaluation` therefore compares maps **from** the representable at `a` **to** that at `b` with arrows **from** `b` **to** `a`. It lifts against all monomorphisms (`representableEvaluation_rlp`), and its image in the Kan homotopy category is invertible (`representableEvaluation_spaces`).
+
+The endpoint calculation uses the identity of the original slice evaluation, not an externally chosen point (`NativeYoneda.QIN.identity`). On the walking arrow the forward represented family exists but its reversal does not (`NativeYoneda.QIN.Walking.good/reject`). No global enriched Yoneda functor, synthetic composition, or whole-project integration is claimed.
+
+## Proof map
+
+1. **NativeYonedaA.lean:** read the distinguished degeneracy and the actual slice family, then build the relative domain as a pushout and show its inclusion is monic.
+2. **NativeYonedaB.lean:** construct the horizontal contraction on the representable, with the identity point fixed; build the relative cylinder retract.
+3. **NativeYonedaC.lean:** transfer lifting through horn, Reedy, and pushout-product comparisons.
+4. **NativeYoneda.lean:** specialize the uncurried family at the actual identity, glue, and unpack the resulting diagonal lift. Then specialize to representables and prove the direction/identity controls. The named public entry points and axiom checks are at the end.
+
+## Replay in isolation
+
+Target Shared: [`db44b88b44d9e2020a6b55a57e3ff26b874a93ab`](https://github.com/higher-category-formalization/lean-formalizations/commit/db44b88b44d9e2020a6b55a57e3ff26b874a93ab); mathlib `56a005855ea17e0b0958f73ec801ae140b0a1679`; Lean 4.35.0. No Core code is in these imports. Copy just the four source files to a fresh directory and run from an already built Shared checkout at the indicated pin:
+
+```sh
+# Set SRC to the absolute path to this directory, then:
+set -e
+out=$(mktemp -d)
+cp "$SRC"/NativeYoneda*.lean "$out"/
+lake env sh -ec '
+  cd "$1"
+  export LEAN_PATH="$PWD:${LEAN_PATH:-}"
+  for n in NativeYonedaA NativeYonedaB NativeYonedaC NativeYoneda; do
+    lean -j1 -DwarningAsError=true -o "$n.olean" "$n.lean"
+  done
+' sh "$out"
+```
+
+Native isolated replay passed at 13:00:47 JST on 2026-12-23; the seven axiom checks at the end printed only `propext`, `Classical.choice`, and `Quot.sound`. No optional `InitialVertexPullback` overlay was present on the compile search path. The run used warmed Shared oleans rather than rebuilding Shared from scratch: all 179 transitively reached Shared Lean source blobs matched the git tree of `4fbf56bedba4c3ba71f35a710499d21a31347a10`, and none is changed on the complete [comparison from pinned Shared](https://github.com/higher-category-formalization/lean-formalizations/compare/db44b88b44d9e2020a6b55a57e3ff26b874a93ab...4fbf56bedba4c3ba71f35a710499d21a31347a10). An independent replay and integration review are separate gates.
