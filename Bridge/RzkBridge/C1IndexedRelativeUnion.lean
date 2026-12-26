@@ -1,7 +1,5 @@
 import RzkBridge.C1IndexedLifts
-import Mathlib.CategoryTheory.Adjunction.Evaluation
-import Mathlib.CategoryTheory.LiftingProperties.Adjunction
-import Mathlib.CategoryTheory.MorphismProperty.LiftingProperty
+import RzkBridge.C1IndexedMathlib
 import LeanFormalizations.CompleteSegalSpaces.CompleteSegalPullbacks
 
 /-!
