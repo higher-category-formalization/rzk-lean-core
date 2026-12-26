@@ -77,6 +77,8 @@ import Generated.Pick
 
 theorem usePick (x : Bool) : Generated.pick x (!x) = $1 :=
   Generated.pick_eq x (!x)
+
+theorem usePickGen {α : Type} (x y : α) : Generated.pick x y = $2 := by simp
 LEAN
 }
 cat >Audit.lean <<'LEAN'
@@ -86,11 +88,13 @@ import Lean
 #print axioms Generated.pick.accepted
 #print axioms Generated.pick_eq
 #print axioms usePick
+#print axioms usePickGen
 
 open Lean in
 run_cmd do
   let env ← getEnv
   for (thm, dep) in [(``usePick, ``Generated.pick_eq),
+                     (``usePickGen, ``Generated.pick_eq),
                      (``Generated.pick_eq, ``RzkSource.C1.Selector.Checked.denote_eq),
                      (``Generated.pick.accepted, ``RzkSource.C1.Selector.Source.check_sound)] do
     let some (.thmInfo info) := env.find? thm | throwError "missing theorem {thm}"
@@ -110,7 +114,7 @@ audit() {
 }
 
 program x
-consumer x
+consumer x x
 reject 1 'unknown module|object file.*does not exist' client env lean Client.lean
 generate export-lean
 audit
@@ -127,6 +131,6 @@ generate export-lean
 generate verify-lean
 client --wfail build Generated.Pick
 reject 1 'type mismatch' client env lean -DwarningAsError=true Client.lean
-consumer '(!x)'
+consumer '(!x)' y
 audit
 echo "Two-root mRsk selector acceptance passed"
