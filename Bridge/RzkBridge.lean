@@ -79,6 +79,7 @@ import RzkBridge.DirectProjected
 import RzkBridge.DirectRestriction
 import RzkBridge.DirectExtension
 import RzkBridge.DirectWorld
+import RzkBridge.OrdinalPathMap
 import RzkBridge.DirectActions
 import RzkBridge.DirectSoundness
 import RzkBridge.DirectLocalBranches
