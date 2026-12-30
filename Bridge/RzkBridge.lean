@@ -66,6 +66,7 @@ import RzkBridge.IntervalCoercion
 import RzkBridge.OrdinalShapeProduct
 import RzkBridge.OrdinalExtensionIntro
 import RzkBridge.OrdinalIdentity
+import RzkBridge.OrdinalProductPaths
 import RzkBridge.VerticalEdgeColors
 import RzkBridge.OrdinalBasedJ
 import RzkBridge.BasedTransport
