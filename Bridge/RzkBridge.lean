@@ -86,6 +86,7 @@ import RzkBridge.DirectSoundness
 import RzkBridge.DirectLocalBranches
 import RzkBridge.DirectShapes
 import RzkBridge.DirectFaces
+import RzkBridge.OrdinalPathBaseChange
 import RzkBridge.DirectRenaming
 import RzkBridge.DirectNested
 import RzkBridge.DirectBinder
