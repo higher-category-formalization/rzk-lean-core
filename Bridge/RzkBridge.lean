@@ -68,6 +68,7 @@ import RzkBridge.OrdinalExtensionIntro
 import RzkBridge.OrdinalIdentity
 import RzkBridge.VerticalEdgeColors
 import RzkBridge.OrdinalBasedJ
+import RzkBridge.BasedTransport
 import RzkBridge.DirectUniverses
 import RzkBridge.DirectInterval
 import RzkBridge.DirectApplication
